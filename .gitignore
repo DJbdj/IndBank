@@ -1,0 +1,47 @@
+# ================= 前端 / Bun（Windows 侧） =================
+node_modules/
+frontend/dist/
+frontend/coverage/
+frontend/.vite/
+frontend/*.tsbuildinfo
+.env.local
+.env.*.local
+
+# ============ C++ / CMake（产物在 WSL ~/build，这里防误提交） ============
+backend/build/
+backend/cmake-build-*/
+backend/compile_commands.json
+compile_commands.json
+*.o
+*.obj
+*.a
+*.so
+*.out
+
+# ================= 敏感信息：绝不入库 =================
+backend/config.json
+backend/config.*.local.json
+config.json
+.env
+!.env.example
+*.my.cnf
+database/*.local.sql
+database/backups/
+*.sql.gz
+*.sql.bak
+*.dump
+
+# ================= IDE / 系统 =================
+.idea/
+.vscode/*
+!.vscode/extensions.json
+!.vscode/settings.json
+*.swp
+Thumbs.db
+desktop.ini
+.DS_Store
+
+# ================= 日志 / 临时物 =================
+*.log
+logs/
+tmp/

@@ -1,0 +1,59 @@
+# ============================================================
+# IndBank 换行策略：跨 Windows（前端）/ WSL Kali（后端+DB）协作
+# 本文件是权威来源，优先级高于各人的 core.autocrlf 设置
+# ============================================================
+* text=auto eol=lf
+
+# ---- WSL 侧要执行或编译的：一个 CR 就能让 bash / mariadb CLI 报错 ----
+*.sh           text eol=lf
+*.sql          text eol=lf
+*.cc           text eol=lf
+*.cpp          text eol=lf
+*.cxx          text eol=lf
+*.c            text eol=lf
+*.h            text eol=lf
+*.hpp          text eol=lf
+CMakeLists.txt text eol=lf
+*.cmake        text eol=lf
+*.cnf          text eol=lf
+
+# ---- 前端 ----
+*.ts           text eol=lf
+*.tsx          text eol=lf
+*.js           text eol=lf
+*.jsx          text eol=lf
+*.mjs          text eol=lf
+*.cjs          text eol=lf
+*.json         text eol=lf
+*.css          text eol=lf
+*.scss         text eol=lf
+*.html         text eol=lf
+*.md           text eol=lf
+*.yml          text eol=lf
+*.yaml         text eol=lf
+*.svg          text eol=lf
+
+# ---- Windows 专用脚本必须 CRLF ----
+*.ps1          text eol=crlf
+*.psm1         text eol=crlf
+*.bat          text eol=crlf
+*.cmd          text eol=crlf
+
+# ---- 二进制：禁止任何换行转换 ----
+*.png    binary
+*.jpg    binary
+*.jpeg   binary
+*.gif    binary
+*.ico    binary
+*.webp   binary
+*.woff   binary
+*.woff2  binary
+*.ttf    binary
+*.eot    binary
+*.mp4    binary
+*.webm   binary
+*.zip    binary
+*.gz     binary
+*.docx   binary
+*.pdf    binary
+*.drawio binary

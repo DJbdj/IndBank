@@ -1,0 +1,33 @@
+{
+    "editor.fontSize": 18,
+    "terminal.integrated.fontSize": 17,
+    "files.eol": "\n",
+    "files.autoGuessEncoding": false,
+    "files.trimTrailingWhitespace": true,
+    "files.insertFinalNewline": true,
+    "files.trimFinalNewlines": true,
+    "[powershell]": {
+        "files.eol": "\r\n"
+    },
+    "[bat]": {
+        "files.eol": "\r\n"
+    },
+    "editor.formatOnSave": true,
+    "[cpp]": {
+        "editor.defaultFormatter": null
+    },
+    "[c]": {
+        "editor.defaultFormatter": null
+    },
+    "[shellscript]": {
+        "editor.defaultFormatter": null
+    },
+    "[sql]": {
+        "editor.defaultFormatter": null
+    },
+    "search.exclude": {
+        "**/node_modules": true,
+        "**/dist": true,
+        "**/build": true
+    }
+}
