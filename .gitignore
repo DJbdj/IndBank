@@ -18,6 +18,10 @@ compile_commands.json
 *.so
 *.out
 
+backend/*.bin
+backend/indbank_api.sha256
+docs/BUILD_REPORT.md
+
 # ================= 敏感信息：绝不入库 =================
 backend/config.json
 backend/config.*.local.json
