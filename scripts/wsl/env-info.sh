@@ -21,8 +21,10 @@ emit() {
   mount | grep ' /mnt/e ' || echo '(未挂载或不在 /mnt/e)'
   echo ""
   echo "--- MariaDB 关键变量 ---"
-  sudo mariadb -e "SHOW VARIABLES WHERE Variable_name IN ('version','character_set_server','collation_server','default_storage_engine','bind_address','innodb_flush_log_at_trx_commit','slow_query_log','long_query_time','max_connections');" 2>&1 \
-    || echo "(MariaDB 未启动或无权限)"
+  # -n：非交互。此脚本常被 Windows 侧 env-info.ps1 经 wsl.exe 调用，
+  # 无终端可输密码；若 sudo 需要密码必须立即失败而不是挂死等待输入。
+  sudo -n mariadb -e "SHOW VARIABLES WHERE Variable_name IN ('version','character_set_server','collation_server','default_storage_engine','bind_address','innodb_flush_log_at_trx_commit','slow_query_log','long_query_time','max_connections');" 2>&1 \
+    || echo "(MariaDB 未启动或无免密 sudo 权限——可先在 Kali 终端里 sudo -v 缓存凭据后重跑)"
   echo ""
   echo "--- systemd 状态 ---"
   ps -p 1 -o comm= 2>/dev/null

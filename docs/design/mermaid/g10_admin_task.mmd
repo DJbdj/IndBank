@@ -1,0 +1,73 @@
+erDiagram
+    USER ||--o{ APPROVAL_RECORD : "applicant_id"
+    USER ||--o{ APPROVAL_RECORD : "approver_id"
+    BATCH_JOB ||--o{ BATCH_JOB_LOG : "job_id"
+    USER ||--o{ SYSTEM_CONFIG : "updated_by"
+    APPROVAL_RECORD {
+        bigint approval_id PK
+        char public_id UK
+        char approval_no UK
+        varchar biz_type
+        bigint biz_id
+        varchar apply_detail
+        bigint applicant_id FK
+        bigint approver_id FK
+        varchar result
+        varchar reason
+        datetime applied_at
+        datetime reviewed_at
+        datetime created_at
+        datetime updated_at
+    }
+    BATCH_JOB {
+        bigint job_id PK
+        varchar job_no UK
+        varchar job_type
+        date biz_date
+        varchar status
+        int total_count
+        int success_count
+        int fail_count
+        smallint retry_count
+        datetime started_at
+        datetime finished_at
+        datetime created_at
+    }
+    BATCH_JOB_LOG {
+        bigint log_id PK
+        bigint job_id FK
+        varchar object_type
+        varchar object_id
+        varchar result
+        varchar error_message
+        datetime created_at
+    }
+    SYSTEM_CONFIG {
+        varchar config_key PK
+        varchar config_value
+        varchar value_type
+        varchar value_range
+        varchar description
+        bigint updated_by FK
+        datetime updated_at
+    }
+    USER {
+        bigint user_id PK
+        char public_id UK
+        varchar username UK
+        varchar real_name
+        varbinary id_card_cipher
+        char id_card_bidx UK
+        char phone UK
+        varchar status
+        tinyint must_change_password
+        datetime last_login_at
+        datetime created_at
+        datetime updated_at
+    }
+    WORKDAY_CALENDAR {
+        date cal_date PK
+        tinyint is_workday
+        varchar holiday_name
+        smallint cal_year
+    }

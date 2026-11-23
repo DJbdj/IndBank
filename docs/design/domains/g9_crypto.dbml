@@ -1,0 +1,206 @@
+// 数据域子图 E-R（dbdiagram.io 导入后导出 PNG）
+// 源：docs/design/schema.dbml（全域）；本文件含本域实体及其外键父表。
+
+
+Table bank_account {
+  account_id bigint [pk, increment]
+  public_id char(36) [unique, not null]
+  account_no char(16) [unique, not null, note: 'DI-06 前4位机构码+12位序列']
+  user_id bigint [not null]
+  currency_code char(3) [not null]
+  balance decimal(18,2) [not null, default: 0, note: 'CHECK>=0；D6冗余：与流水同事务+核对视图']
+  frozen_amount decimal(18,2) [not null, default: 0, note: 'DI-22 CHECK>=0且<=balance；可用=余额-冻结（BR-GEN-09）']
+  status varchar(20) [not null, default: 'ACTIVE', note: 'ACTIVE/FROZEN/LOST/CLOSED（13.1）；迁移受BR-ACC-02状态机']
+  active_marker tinyint [null, note: 'D1/M3：STORED 生成列 IF(status=ACTIVE,1,NULL)，DB 自动同步唯一性']
+  account_alias varchar(32) [null, note: 'BR-ACC-06 仅本人可见']
+  default_marker tinyint [null, note: 'D1同款NULL技巧：默认账户=1 其余NULL（BR-ACC-06）']
+  opened_at datetime(3) [not null]
+  closed_at datetime(3) [null]
+  created_at datetime(3) [not null]
+  updated_at datetime(3) [not null]
+
+  indexes {
+    (user_id, currency_code, active_marker) [unique, name: 'uk_user_ccy_active']
+    (user_id, default_marker) [unique, name: 'uk_user_default']
+    user_id
+  }
+
+  Note: '活期账户（7.1 bank_account）；审核通过后创建 初始ACTIVE（BR-ACC-01）；销户保留历史（7.7）'
+}
+
+Table crypto_asset {
+  asset_id bigint [pk, increment]
+  asset_code varchar(16) [unique, not null, note: 'BTC/ETH（BR-CR-01 seed 2）']
+  asset_name varchar(64) [not null]
+  display_decimals tinyint [not null, default: 8, note: '有效精度8位（DI-13 预研 display_decimals）']
+  is_active tinyint(1) [not null, default: 1]
+  sort_order int [not null, default: 0]
+  created_at datetime(3) [not null]
+
+  Note: '加密资产（7.1 crypto_asset）；真实行情/模拟交易/公开地址（4.13 边界）'
+}
+
+Table crypto_order {
+  order_id bigint [pk, increment]
+  public_id char(36) [unique, not null]
+  order_no char(18) [unique, not null, note: 'CR+yyyyMMdd+8位（13.2）']
+  user_id bigint [not null]
+  asset_id bigint [not null]
+  account_id bigint [not null, note: 'CNY结算账户']
+  direction varchar(4) [not null, note: 'BUY/SELL']
+  quantity decimal(36,18) [not null, note: 'CHECK>0 有效8位；买入=CNY金额/参考价（BR-CR-02）']
+  price_snapshot decimal(24,8) [not null, note: 'CNY参考价快照']
+  price_id bigint [not null, note: '来源价格记录 审计（预研：快照crypto_price_id）']
+  usd_price decimal(24,8) [null, note: 'USD源价']
+  usd_cny_rate decimal(18,8) [null, note: 'BR-CR-06 换算过程可追溯']
+  cny_amount decimal(18,2) [not null, note: '结算金额：买=扣款 卖=入账；卖=数量*参考价 2位（BR-CR-03）']
+  realized_income decimal(18,2) [null, note: '卖出确认 按平均成本（BR-CR-04）']
+  txn_id bigint [unique, not null, note: '资金交易 1:1；扣款+订单+持仓同事务（BR-CR-02）']
+  status varchar(20) [not null, note: 'SUCCESS/FAILED（13.1）']
+  created_at datetime(3) [not null]
+
+  indexes {
+    (user_id, created_at)
+    asset_id
+  }
+
+  Note: '模拟买卖订单（7.1 crypto_order）；不涉及私钥/链上转账（BR-CR-05）；限额按CNY计入（表4-8 加密买入）'
+}
+
+Table crypto_position {
+  position_id bigint [pk, increment]
+  user_id bigint [not null]
+  asset_id bigint [not null]
+  quantity decimal(36,18) [not null, default: 0, note: 'DI-13 有效8位；D6冗余']
+  avg_cost decimal(24,8) [not null, default: 0, note: 'CNY平均成本 移动加权（BR-CR-04）']
+  realized_income decimal(18,2) [not null, default: 0, note: 'D6冗余 累计已实现收益；与浮动收益分列不重复计入（BR-CR-04/BR-STAT-01）']
+  status varchar(20) [not null, note: 'HOLDING/CLOSED']
+  created_at datetime(3) [not null]
+  updated_at datetime(3) [not null]
+
+  indexes {
+    (user_id, asset_id) [unique]
+  }
+
+  Note: '模拟持仓（7.1 crypto_position）；卖出不得超持仓（BR-CR-03）'
+}
+
+Table crypto_price {
+  price_id bigint [pk, increment]
+  asset_id bigint [not null]
+  source varchar(16) [not null, note: 'coingecko/okx/binance/manual（预研 三级降级）']
+  symbol varchar(32) [not null, note: '源符号快照 bitcoin/BTC-USDT等']
+  quote_currency varchar(8) [not null, note: 'USD/USDT/CNY 显式区分（预研 OKX计价USDT）']
+  price decimal(24,8) [not null, note: '源币种价格（预研 覆盖8位小数）']
+  bid_price decimal(24,8) [null, note: 'OKX提供 CoinGecko无 NULLable']
+  ask_price decimal(24,8) [null]
+  usd_cny_rate decimal(18,8) [null, note: 'USD/CNY参考汇率快照（BR-CR-06 可追溯换算）']
+  fx_batch_id bigint [null, note: '中行折算价批次 审计追溯（预研§3/D5）']
+  cny_reference_price decimal(24,8) [null, note: '人民币参考价（7.1）=price*usd_cny_rate 口径']
+  market_ts datetime(3) [null, note: '交易所时间戳；手动发布为NULL']
+  collected_at datetime(3) [not null]
+  created_at datetime(3) [not null]
+
+  indexes {
+    (source, symbol, market_ts) [unique, name: 'uk_source_symbol_ts']
+    (asset_id, collected_at)
+  }
+
+  Note: '价格快照（7.1 crypto_price）；行情有效期30分钟 过期暂停新交易（BR-CR-01 表7-11）；不得把中行牌价当加密价格（10.7）'
+}
+
+Table demo_wallet_address {
+  address_id bigint [pk, increment]
+  asset_id bigint [not null]
+  network varchar(32) [not null, note: 'Bitcoin/Ethereum']
+  address varchar(128) [not null, note: '仅公开地址；Ethereum用EIP-55校验和（BR-CR-05）；不存私钥/助记词']
+  label varchar(64) [null]
+  explorer_url_template varchar(255) [null, note: '前端拼外链 新窗口+离开提示（10.7）']
+  status varchar(20) [not null, default: 'ACTIVE']
+  created_at datetime(3) [not null]
+  updated_at datetime(3) [not null]
+
+  indexes {
+    (asset_id, network) [unique]
+  }
+
+  Note: '演示钱包地址展示（7.1 demo_wallet_address）；二维码前端生成 内容仅地址（10.7）；链上余额不并入模拟持仓（4.13.1）'
+}
+
+Table fx_rate_batch {
+  batch_id bigint [pk, increment]
+  source_id bigint [null, note: '关联来源登记；手动批次可空']
+  source_type varchar(16) [not null, note: 'auto_boc/manual 同表降级（预研）']
+  published_at datetime(3) [not null, note: '中行发布时间；手动批次为生效时间']
+  collected_at datetime(3) [not null, note: '入库时间 监控采集延迟']
+  quote_unit smallint [not null, default: 100, note: '每quote_unit单位外币兑CNY（预研 源口径=100）']
+  status varchar(20) [not null, default: 'draft', note: 'draft/active/superseded；同一时刻仅一个active 新批激活旧批自动superseded']
+  need_confirm tinyint(1) [not null, default: 0, note: '波动>5%需管理员确认（BR-FX-07 表7-11阈值）']
+  confirmed_by bigint [null]
+  confirmed_at datetime(3) [null]
+  operator_id bigint [null, note: '手动批次发布人（BR-FX-06 标注来源/发布人/生效时间）']
+  source_url varchar(255) [null, note: '自动批次存证']
+  remark varchar(255) [null]
+  created_at datetime(3) [not null]
+
+  indexes {
+    (source_type, published_at) [unique, name: 'uk_source_published']
+    (status, published_at)
+  }
+
+  Note: '牌价批次（7.1 fx_rate_batch/DS-05来源）；行情有效期60分钟 过期暂停新报价（BR-FX-06）；采集每5分钟+指数退避（预研）'
+}
+
+Table transaction {
+  txn_id bigint [pk, increment]
+  public_id char(36) [unique, not null]
+  txn_no char(21) [unique, not null, note: 'DI-15 TXN+yyyyMMdd+10位 事务内生成（BR-GEN-10）']
+  user_id bigint [not null]
+  txn_type varchar(20) [not null, note: 'D7矩阵：TRANSFER/PAYMENT/DEPOSIT_IN/DEPOSIT_OUT/WM_BUY/WM_REDEEM/FUND_SUB/FUND_REDEEM/FX_EXCHANGE/CRYPTO_BUY/CRYPTO_SELL/CARD_PAY/CARD_REPAY/DEMO_DEPOSIT/INTEREST/REVERSAL']
+  amount decimal(18,2) [not null, note: 'CHECK>0（7.4）；JPY整数位由服务层保证（D11）']
+  currency_code char(3) [not null]
+  card_id bigint [null, note: 'CARD_PAY/CARD_REPAY 类型必填（SP账单归集/还款定位 设计阶段补全）']
+  merchant_id bigint [null, note: 'PAYMENT 类型必填（消费商户 账单明细快照来源）']
+  status varchar(20) [not null, note: 'PENDING/SUCCESS/FAILED/REVERSED（13.1）；成功不可改 只可冲正（BR-TXN-04）']
+  biz_order_no varchar(21) [null, note: '关联业务单号（DEP/WM/FD/FX/CR/BILL）；权威链接=各订单表txn_id']
+  counterparty_snapshot varchar(64) [null, note: 'BR-TXN-06 回单对手方快照（脱敏展示）']
+  remark varchar(128) [null]
+  txn_time datetime(3) [not null]
+  created_at datetime(3) [not null]
+
+  indexes {
+    (user_id, txn_time)
+    (txn_type, txn_time)
+    status
+  }
+
+  Note: '所有资金交易主记录（7.1 transaction/DS-03）；同事务完成余额+流水+订单状态（BR-GEN-03）；锁序=先转出后转入（BR-GEN-12）'
+}
+
+Table user {
+  user_id bigint [pk, increment, note: 'DI-01 不对外暴露']
+  public_id char(36) [unique, not null, note: 'UUID 对外标识（D4）']
+  username varchar(32) [unique, not null, note: 'DI-02 4-20位字母数字下划线']
+  real_name varchar(32) [not null, note: '实名；页面脱敏展示']
+  id_card_cipher varbinary(512) [not null, note: 'DI-04 密文 AES-GCM 密钥环境变量（D2）']
+  id_card_bidx char(64) [unique, not null, note: 'HMAC-SHA256 盲索引 支撑唯一约束（D2）']
+  phone char(11) [unique, not null, note: 'DI-03 登录标识故置于 user（7.1 关键属性非穷尽）']
+  status varchar(20) [not null, default: 'ACTIVE', note: 'ACTIVE/DISABLED/LOCKED（13.1）']
+  must_change_password tinyint(1) [not null, default: 0, note: '管理员首登强制改密（表7-12）']
+  last_login_at datetime(3) [null]
+  created_at datetime(3) [not null]
+  updated_at datetime(3) [not null]
+
+  Note: '普通用户与管理员账号（7.1 user）；密码哈希不存本表，规范化后统一落 security_credential（第5章转换说明）'
+}
+
+Ref: crypto_price.asset_id > crypto_asset.asset_id
+Ref: crypto_price.fx_batch_id > fx_rate_batch.batch_id
+Ref: crypto_position.user_id > user.user_id
+Ref: crypto_position.asset_id > crypto_asset.asset_id
+Ref: crypto_order.user_id > user.user_id
+Ref: crypto_order.asset_id > crypto_asset.asset_id
+Ref: crypto_order.account_id > bank_account.account_id
+Ref: crypto_order.price_id > crypto_price.price_id
+Ref: crypto_order.txn_id - transaction.txn_id
+Ref: demo_wallet_address.asset_id > crypto_asset.asset_id

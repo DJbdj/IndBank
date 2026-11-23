@@ -1,0 +1,153 @@
+// 数据域子图 E-R（dbdiagram.io 导入后导出 PNG）
+// 源：docs/design/schema.dbml（全域）；本文件含本域实体及其外键父表。
+
+
+Table bank_account {
+  account_id bigint [pk, increment]
+  public_id char(36) [unique, not null]
+  account_no char(16) [unique, not null, note: 'DI-06 前4位机构码+12位序列']
+  user_id bigint [not null]
+  currency_code char(3) [not null]
+  balance decimal(18,2) [not null, default: 0, note: 'CHECK>=0；D6冗余：与流水同事务+核对视图']
+  frozen_amount decimal(18,2) [not null, default: 0, note: 'DI-22 CHECK>=0且<=balance；可用=余额-冻结（BR-GEN-09）']
+  status varchar(20) [not null, default: 'ACTIVE', note: 'ACTIVE/FROZEN/LOST/CLOSED（13.1）；迁移受BR-ACC-02状态机']
+  active_marker tinyint [null, note: 'D1/M3：STORED 生成列 IF(status=ACTIVE,1,NULL)，DB 自动同步唯一性']
+  account_alias varchar(32) [null, note: 'BR-ACC-06 仅本人可见']
+  default_marker tinyint [null, note: 'D1同款NULL技巧：默认账户=1 其余NULL（BR-ACC-06）']
+  opened_at datetime(3) [not null]
+  closed_at datetime(3) [null]
+  created_at datetime(3) [not null]
+  updated_at datetime(3) [not null]
+
+  indexes {
+    (user_id, currency_code, active_marker) [unique, name: 'uk_user_ccy_active']
+    (user_id, default_marker) [unique, name: 'uk_user_default']
+    user_id
+  }
+
+  Note: '活期账户（7.1 bank_account）；审核通过后创建 初始ACTIVE（BR-ACC-01）；销户保留历史（7.7）'
+}
+
+Table fund {
+  fund_id bigint [pk, increment]
+  fund_code varchar(16) [unique, not null]
+  fund_name varchar(64) [not null]
+  fund_type varchar(32) [not null, note: '股票型/债券型/货币型等']
+  risk_level varchar(4) [not null]
+  status varchar(20) [not null, default: 'ACTIVE', note: 'ACTIVE/DISABLED']
+  created_at datetime(3) [not null]
+  updated_at datetime(3) [not null]
+
+  Note: '基金基本信息（7.1 fund）；seed 5只（表7-12）'
+}
+
+Table fund_nav {
+  nav_id bigint [pk, increment]
+  fund_id bigint [not null]
+  nav_date date [not null, note: '不得晚于业务日期（BR-FUND-03）']
+  unit_nav decimal(18,6) [not null, note: 'DI-11 CHECK>0']
+  published_by bigint [not null, note: '管理员按日发布（A-12）']
+  published_at datetime(3) [not null]
+  created_at datetime(3) [not null]
+
+  indexes {
+    (fund_id, nav_date) [unique]
+  }
+
+  Note: '每日净值（7.1 fund_nav）；重复发布拒绝或走更正流程（BR-FUND-03）；seed 近90交易日450条'
+}
+
+Table fund_order {
+  order_id bigint [pk, increment]
+  public_id char(36) [unique, not null]
+  order_no char(18) [unique, not null, note: 'FD+yyyyMMdd+8位（13.2）']
+  user_id bigint [not null]
+  fund_id bigint [not null]
+  account_id bigint [not null, note: '扣款/入账账户']
+  direction varchar(10) [not null, note: 'SUBSCRIBE/REDEEM']
+  amount decimal(18,2) [null, note: '申购=扣款金额 赎回=到账金额']
+  units decimal(18,4) [null, note: 'DI-12 份额=金额/净值 4位']
+  nav_snapshot decimal(18,6) [not null, note: '成交净值快照 历史不随最新净值变化（BR-FUND-03）']
+  rounding_diff decimal(18,2) [null, note: 'BR-FUND-01 舍入差额计入基金损益调整并记录']
+  realized_income decimal(18,2) [null, note: '赎回时确认（BR-FUND-04）']
+  status varchar(20) [not null, note: 'PENDING/CONFIRMED/REDEEMED/CANCELLED（13.1）']
+  txn_id bigint [unique, null, note: '资金交易 1:1']
+  created_at datetime(3) [not null]
+  updated_at datetime(3) [not null]
+
+  indexes {
+    (user_id, created_at)
+    fund_id
+  }
+
+  Note: '申购/赎回（7.1 fund_order/DS-07）；起购1000 追加1元 单笔上限100万（BR-FUND-01）；最小赎回0.0001份（BR-FUND-02）；T+0模拟即时确认（BR-FUND-05）'
+}
+
+Table fund_position {
+  position_id bigint [pk, increment]
+  user_id bigint [not null]
+  fund_id bigint [not null]
+  units decimal(18,4) [not null, default: 0, note: 'D6冗余；<0.0001视为清仓（DI-12）']
+  avg_cost decimal(18,6) [not null, default: 0, note: '移动加权平均成本；浮动收益=(最新净值-均本)*份额（BR-FUND-04）']
+  status varchar(20) [not null, note: 'HOLDING/CLOSED']
+  created_at datetime(3) [not null]
+  updated_at datetime(3) [not null]
+
+  indexes {
+    (user_id, fund_id) [unique]
+  }
+
+  Note: '基金当前份额（7.1 fund_position）'
+}
+
+Table transaction {
+  txn_id bigint [pk, increment]
+  public_id char(36) [unique, not null]
+  txn_no char(21) [unique, not null, note: 'DI-15 TXN+yyyyMMdd+10位 事务内生成（BR-GEN-10）']
+  user_id bigint [not null]
+  txn_type varchar(20) [not null, note: 'D7矩阵：TRANSFER/PAYMENT/DEPOSIT_IN/DEPOSIT_OUT/WM_BUY/WM_REDEEM/FUND_SUB/FUND_REDEEM/FX_EXCHANGE/CRYPTO_BUY/CRYPTO_SELL/CARD_PAY/CARD_REPAY/DEMO_DEPOSIT/INTEREST/REVERSAL']
+  amount decimal(18,2) [not null, note: 'CHECK>0（7.4）；JPY整数位由服务层保证（D11）']
+  currency_code char(3) [not null]
+  card_id bigint [null, note: 'CARD_PAY/CARD_REPAY 类型必填（SP账单归集/还款定位 设计阶段补全）']
+  merchant_id bigint [null, note: 'PAYMENT 类型必填（消费商户 账单明细快照来源）']
+  status varchar(20) [not null, note: 'PENDING/SUCCESS/FAILED/REVERSED（13.1）；成功不可改 只可冲正（BR-TXN-04）']
+  biz_order_no varchar(21) [null, note: '关联业务单号（DEP/WM/FD/FX/CR/BILL）；权威链接=各订单表txn_id']
+  counterparty_snapshot varchar(64) [null, note: 'BR-TXN-06 回单对手方快照（脱敏展示）']
+  remark varchar(128) [null]
+  txn_time datetime(3) [not null]
+  created_at datetime(3) [not null]
+
+  indexes {
+    (user_id, txn_time)
+    (txn_type, txn_time)
+    status
+  }
+
+  Note: '所有资金交易主记录（7.1 transaction/DS-03）；同事务完成余额+流水+订单状态（BR-GEN-03）；锁序=先转出后转入（BR-GEN-12）'
+}
+
+Table user {
+  user_id bigint [pk, increment, note: 'DI-01 不对外暴露']
+  public_id char(36) [unique, not null, note: 'UUID 对外标识（D4）']
+  username varchar(32) [unique, not null, note: 'DI-02 4-20位字母数字下划线']
+  real_name varchar(32) [not null, note: '实名；页面脱敏展示']
+  id_card_cipher varbinary(512) [not null, note: 'DI-04 密文 AES-GCM 密钥环境变量（D2）']
+  id_card_bidx char(64) [unique, not null, note: 'HMAC-SHA256 盲索引 支撑唯一约束（D2）']
+  phone char(11) [unique, not null, note: 'DI-03 登录标识故置于 user（7.1 关键属性非穷尽）']
+  status varchar(20) [not null, default: 'ACTIVE', note: 'ACTIVE/DISABLED/LOCKED（13.1）']
+  must_change_password tinyint(1) [not null, default: 0, note: '管理员首登强制改密（表7-12）']
+  last_login_at datetime(3) [null]
+  created_at datetime(3) [not null]
+  updated_at datetime(3) [not null]
+
+  Note: '普通用户与管理员账号（7.1 user）；密码哈希不存本表，规范化后统一落 security_credential（第5章转换说明）'
+}
+
+Ref: fund_nav.fund_id > fund.fund_id
+Ref: fund_nav.published_by > user.user_id
+Ref: fund_order.user_id > user.user_id
+Ref: fund_order.fund_id > fund.fund_id
+Ref: fund_order.account_id > bank_account.account_id
+Ref: fund_order.txn_id > transaction.txn_id
+Ref: fund_position.user_id > user.user_id
+Ref: fund_position.fund_id > fund.fund_id

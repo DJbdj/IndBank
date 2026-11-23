@@ -1,0 +1,134 @@
+erDiagram
+    USER ||--o{ TRANSACTION : "user_id"
+    CURRENCY ||--o{ TRANSACTION : "currency_code"
+    CREDIT_CARD ||--o{ TRANSACTION : "card_id"
+    MERCHANT ||--o{ TRANSACTION : "merchant_id"
+    BANK_ACCOUNT ||--o{ ACCOUNT_FLOW : "account_id"
+    TRANSACTION ||--o{ ACCOUNT_FLOW : "txn_id"
+    CURRENCY ||--o{ ACCOUNT_FLOW : "currency_code"
+    USER ||--o{ PAYEE : "user_id"
+    TRANSACTION ||--o{ REVERSAL : "original_txn_id"
+    TRANSACTION ||--o{ REVERSAL : "reversal_txn_id"
+    USER ||--o{ REVERSAL : "operator_id"
+    USER ||--o{ IDEMPOTENCY_KEY : "user_id"
+    ACCOUNT_FLOW {
+        bigint flow_id PK
+        bigint account_id FK
+        bigint txn_id FK
+        varchar direction
+        decimal amount
+        char currency_code FK
+        decimal balance_after
+        datetime flow_time
+        datetime created_at
+    }
+    BANK_ACCOUNT {
+        bigint account_id PK
+        char public_id UK
+        char account_no UK
+        bigint user_id
+        char currency_code
+        decimal balance
+        decimal frozen_amount
+        varchar status
+        tinyint active_marker
+        varchar account_alias
+        tinyint default_marker
+        datetime opened_at
+        datetime closed_at
+        datetime created_at
+        datetime updated_at
+    }
+    CREDIT_CARD {
+        bigint card_id PK
+        char public_id UK
+        char card_no UK
+        bigint user_id
+        bigint application_id UK
+        bigint card_product_id
+        decimal total_limit
+        decimal used_limit
+        tinyint bill_day
+        tinyint due_day
+        tinyint active_marker
+        varchar status
+        datetime issued_at
+        datetime created_at
+        datetime updated_at
+    }
+    CURRENCY {
+        char currency_code PK
+        varchar currency_name_cn
+        varchar currency_name_en
+        tinyint decimal_places
+        tinyint is_active
+        int sort_order
+        datetime created_at
+    }
+    IDEMPOTENCY_KEY {
+        bigint idem_id PK
+        bigint user_id FK
+        varchar api_path
+        char idem_key
+        char request_digest
+        text response_body
+        datetime expires_at
+        datetime created_at
+    }
+    MERCHANT {
+        bigint merchant_id PK
+        varchar merchant_name
+        varchar category
+        varchar status
+        datetime created_at
+        datetime updated_at
+    }
+    PAYEE {
+        bigint payee_id PK
+        char public_id UK
+        bigint user_id FK
+        varchar payee_name
+        char payee_account_no
+        varchar remark
+        tinyint is_deleted
+        datetime created_at
+    }
+    REVERSAL {
+        bigint reversal_id PK
+        bigint original_txn_id UK,FK
+        bigint reversal_txn_id UK,FK
+        varchar reason
+        bigint operator_id FK
+        datetime created_at
+    }
+    TRANSACTION {
+        bigint txn_id PK
+        char public_id UK
+        char txn_no UK
+        bigint user_id FK
+        varchar txn_type
+        decimal amount
+        char currency_code FK
+        bigint card_id FK
+        bigint merchant_id FK
+        varchar status
+        varchar biz_order_no
+        varchar counterparty_snapshot
+        varchar remark
+        datetime txn_time
+        datetime created_at
+    }
+    USER {
+        bigint user_id PK
+        char public_id UK
+        varchar username UK
+        varchar real_name
+        varbinary id_card_cipher
+        char id_card_bidx UK
+        char phone UK
+        varchar status
+        tinyint must_change_password
+        datetime last_login_at
+        datetime created_at
+        datetime updated_at
+    }

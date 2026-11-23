@@ -1,0 +1,97 @@
+erDiagram
+    USER ||--o{ USER_ROLE : "user_id"
+    ROLE ||--o{ USER_ROLE : "role_id"
+    USER ||--|| USER_PROFILE : "user_id"
+    USER ||--o{ SECURITY_CREDENTIAL : "user_id"
+    USER ||--o{ PRIVACY_CONSENT : "user_id"
+    USER ||--o{ USER_SESSION : "user_id"
+    USER ||--o{ LOGIN_LOG : "user_id"
+    USER ||--o{ AUDIT_LOG : "operator_id"
+    AUDIT_LOG {
+        bigint log_id PK
+        bigint operator_id FK
+        varchar operator_role
+        varchar action_type
+        varchar object_type
+        varchar object_id
+        text before_value
+        text after_value
+        char request_id
+        varchar ip_address
+        varchar result
+        datetime created_at
+    }
+    LOGIN_LOG {
+        bigint log_id PK
+        bigint user_id FK
+        varchar username_attempt
+        varchar login_type
+        varchar ip_address
+        varchar device_info
+        varchar result
+        varchar fail_reason
+        datetime created_at
+    }
+    PRIVACY_CONSENT {
+        bigint consent_id PK
+        bigint user_id FK
+        varchar policy_version
+        datetime consented_at
+        varchar ip_address
+    }
+    ROLE {
+        bigint role_id PK
+        varchar role_code UK
+        varchar role_name
+        varchar status
+        datetime created_at
+    }
+    SECURITY_CREDENTIAL {
+        bigint credential_id PK
+        bigint user_id FK
+        varchar credential_type
+        varchar credential_hash
+        int fail_count
+        datetime lock_until
+        datetime updated_at
+    }
+    USER {
+        bigint user_id PK
+        char public_id UK
+        varchar username UK
+        varchar real_name
+        varbinary id_card_cipher
+        char id_card_bidx UK
+        char phone UK
+        varchar status
+        tinyint must_change_password
+        datetime last_login_at
+        datetime created_at
+        datetime updated_at
+    }
+    USER_PROFILE {
+        bigint user_id PK,FK
+        varchar email
+        varchar address
+        varchar occupation
+        datetime updated_at
+    }
+    USER_ROLE {
+        bigint id PK
+        bigint user_id FK
+        bigint role_id FK
+        datetime assigned_at
+    }
+    USER_SESSION {
+        bigint session_id PK
+        char public_id UK
+        bigint user_id FK
+        varchar endpoint
+        char token_hash UK
+        varchar ip_address
+        varchar user_agent
+        datetime last_active_at
+        datetime expires_at
+        datetime revoked_at
+        datetime created_at
+    }

@@ -1,0 +1,141 @@
+erDiagram
+    CRYPTO_ASSET ||--o{ CRYPTO_PRICE : "asset_id"
+    FX_RATE_BATCH ||--o{ CRYPTO_PRICE : "fx_batch_id"
+    USER ||--o{ CRYPTO_POSITION : "user_id"
+    CRYPTO_ASSET ||--o{ CRYPTO_POSITION : "asset_id"
+    USER ||--o{ CRYPTO_ORDER : "user_id"
+    CRYPTO_ASSET ||--o{ CRYPTO_ORDER : "asset_id"
+    BANK_ACCOUNT ||--o{ CRYPTO_ORDER : "account_id"
+    CRYPTO_PRICE ||--o{ CRYPTO_ORDER : "price_id"
+    TRANSACTION ||--|| CRYPTO_ORDER : "txn_id"
+    CRYPTO_ASSET ||--o{ DEMO_WALLET_ADDRESS : "asset_id"
+    BANK_ACCOUNT {
+        bigint account_id PK
+        char public_id UK
+        char account_no UK
+        bigint user_id
+        char currency_code
+        decimal balance
+        decimal frozen_amount
+        varchar status
+        tinyint active_marker
+        varchar account_alias
+        tinyint default_marker
+        datetime opened_at
+        datetime closed_at
+        datetime created_at
+        datetime updated_at
+    }
+    CRYPTO_ASSET {
+        bigint asset_id PK
+        varchar asset_code UK
+        varchar asset_name
+        tinyint display_decimals
+        tinyint is_active
+        int sort_order
+        datetime created_at
+    }
+    CRYPTO_ORDER {
+        bigint order_id PK
+        char public_id UK
+        char order_no UK
+        bigint user_id FK
+        bigint asset_id FK
+        bigint account_id FK
+        varchar direction
+        decimal quantity
+        decimal price_snapshot
+        bigint price_id FK
+        decimal usd_price
+        decimal usd_cny_rate
+        decimal cny_amount
+        decimal realized_income
+        bigint txn_id UK,FK
+        varchar status
+        datetime created_at
+    }
+    CRYPTO_POSITION {
+        bigint position_id PK
+        bigint user_id FK
+        bigint asset_id FK
+        decimal quantity
+        decimal avg_cost
+        decimal realized_income
+        varchar status
+        datetime created_at
+        datetime updated_at
+    }
+    CRYPTO_PRICE {
+        bigint price_id PK
+        bigint asset_id FK
+        varchar source
+        varchar symbol
+        varchar quote_currency
+        decimal price
+        decimal bid_price
+        decimal ask_price
+        decimal usd_cny_rate
+        bigint fx_batch_id FK
+        decimal cny_reference_price
+        datetime market_ts
+        datetime collected_at
+        datetime created_at
+    }
+    DEMO_WALLET_ADDRESS {
+        bigint address_id PK
+        bigint asset_id FK
+        varchar network
+        varchar address
+        varchar label
+        varchar explorer_url_template
+        varchar status
+        datetime created_at
+        datetime updated_at
+    }
+    FX_RATE_BATCH {
+        bigint batch_id PK
+        bigint source_id
+        varchar source_type
+        datetime published_at
+        datetime collected_at
+        smallint quote_unit
+        varchar status
+        tinyint need_confirm
+        bigint confirmed_by
+        datetime confirmed_at
+        bigint operator_id
+        varchar source_url
+        varchar remark
+        datetime created_at
+    }
+    TRANSACTION {
+        bigint txn_id PK
+        char public_id UK
+        char txn_no UK
+        bigint user_id
+        varchar txn_type
+        decimal amount
+        char currency_code
+        bigint card_id
+        bigint merchant_id
+        varchar status
+        varchar biz_order_no
+        varchar counterparty_snapshot
+        varchar remark
+        datetime txn_time
+        datetime created_at
+    }
+    USER {
+        bigint user_id PK
+        char public_id UK
+        varchar username UK
+        varchar real_name
+        varbinary id_card_cipher
+        char id_card_bidx UK
+        char phone UK
+        varchar status
+        tinyint must_change_password
+        datetime last_login_at
+        datetime created_at
+        datetime updated_at
+    }

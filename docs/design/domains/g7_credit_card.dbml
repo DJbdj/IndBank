@@ -1,0 +1,223 @@
+// 数据域子图 E-R（dbdiagram.io 导入后导出 PNG）
+// 源：docs/design/schema.dbml（全域）；本文件含本域实体及其外键父表。
+
+
+Table bank_account {
+  account_id bigint [pk, increment]
+  public_id char(36) [unique, not null]
+  account_no char(16) [unique, not null, note: 'DI-06 前4位机构码+12位序列']
+  user_id bigint [not null]
+  currency_code char(3) [not null]
+  balance decimal(18,2) [not null, default: 0, note: 'CHECK>=0；D6冗余：与流水同事务+核对视图']
+  frozen_amount decimal(18,2) [not null, default: 0, note: 'DI-22 CHECK>=0且<=balance；可用=余额-冻结（BR-GEN-09）']
+  status varchar(20) [not null, default: 'ACTIVE', note: 'ACTIVE/FROZEN/LOST/CLOSED（13.1）；迁移受BR-ACC-02状态机']
+  active_marker tinyint [null, note: 'D1/M3：STORED 生成列 IF(status=ACTIVE,1,NULL)，DB 自动同步唯一性']
+  account_alias varchar(32) [null, note: 'BR-ACC-06 仅本人可见']
+  default_marker tinyint [null, note: 'D1同款NULL技巧：默认账户=1 其余NULL（BR-ACC-06）']
+  opened_at datetime(3) [not null]
+  closed_at datetime(3) [null]
+  created_at datetime(3) [not null]
+  updated_at datetime(3) [not null]
+
+  indexes {
+    (user_id, currency_code, active_marker) [unique, name: 'uk_user_ccy_active']
+    (user_id, default_marker) [unique, name: 'uk_user_default']
+    user_id
+  }
+
+  Note: '活期账户（7.1 bank_account）；审核通过后创建 初始ACTIVE（BR-ACC-01）；销户保留历史（7.7）'
+}
+
+Table bill_item {
+  item_id bigint [pk, increment]
+  bill_id bigint [not null]
+  txn_id bigint [unique, not null, note: '一笔消费只入一期账单']
+  merchant_id bigint [null]
+  merchant_name_snapshot varchar(64) [not null, note: 'BR-TXN-06 商户名快照']
+  amount decimal(18,2) [not null]
+  posted_at datetime(3) [not null, note: '入账时间']
+  created_at datetime(3) [not null]
+
+  indexes {
+    (bill_id, txn_id) [unique]
+  }
+
+  Note: '账单消费明细（7.1 bill_item）；出账后消费进下期（批量按 txn_time 窗口+未入账筛选）'
+}
+
+Table card_product {
+  product_id bigint [pk, increment]
+  product_name varchar(64) [not null, note: '普卡/金卡（表7-12 seed 2）']
+  card_level varchar(16) [not null]
+  credit_limit_min decimal(18,2) [not null, note: '5000（BR-CARD-01）']
+  credit_limit_max decimal(18,2) [not null, note: '50000（BR-CARD-01）']
+  annual_fee_rule varchar(128) [not null]
+  status varchar(20) [not null, default: 'ACTIVE']
+  created_at datetime(3) [not null]
+  updated_at datetime(3) [not null]
+
+  Note: '信用卡卡产品配置（7.1 card_product/DS-09，A-24 维护）'
+}
+
+Table credit_card {
+  card_id bigint [pk, increment]
+  public_id char(36) [unique, not null]
+  card_no char(19) [unique, not null, note: 'Luhn；脱敏展示']
+  user_id bigint [not null]
+  application_id bigint [unique, not null, note: '1:1（7.2）']
+  card_product_id bigint [not null]
+  total_limit decimal(18,2) [not null, note: 'CHECK 5000-50000']
+  used_limit decimal(18,2) [not null, default: 0, note: 'D6冗余；可用=总额度-已用-未还利息费用（BR-CARD-05）']
+  bill_day tinyint [not null, default: 5, note: '每月5日（BR-CARD-01）']
+  due_day tinyint [not null, default: 25, note: '每月25日 不顺延（BR-CARD-03）']
+  active_marker tinyint [null, note: 'D1/M3：STORED 生成列 IF(status=ACTIVE,1,NULL)，DB 自动同步']
+  status varchar(20) [not null, note: 'ACTIVE/FROZEN/CLOSED（13.1）；冻结禁消费允许还款（BR-TXN-02）']
+  issued_at datetime(3) [not null]
+  created_at datetime(3) [not null]
+  updated_at datetime(3) [not null]
+
+  indexes {
+    (user_id, active_marker) [unique, name: 'uk_user_active']
+  }
+
+  Note: '信用卡账户（7.1 credit_card）；额度调整仅管理员+审计 不追溯已发生交易（BR-CARD-05）'
+}
+
+Table credit_card_application {
+  application_id bigint [pk, increment]
+  public_id char(36) [unique, not null]
+  application_no char(19) [unique, not null, note: 'APP+yyyyMMdd+8位（13.2 业务申请号）']
+  user_id bigint [not null]
+  card_product_id bigint [not null]
+  occupation varchar(32) [not null, note: '7.1 申请资料']
+  annual_income decimal(18,2) [not null]
+  approved_limit decimal(18,2) [null, note: '审批额度5000-50000（BR-CARD-01）']
+  status varchar(20) [not null, default: 'PENDING', note: 'PENDING/APPROVED/REJECTED/CANCELLED（13.1）；通过后才建卡（7.2 1:1）']
+  pending_marker tinyint [null, note: 'D1/M3：STORED 生成列 IF(status=PENDING,1,NULL)，DB 自动同步']
+  reject_reason varchar(255) [null]
+  applied_at datetime(3) [not null]
+  reviewed_by bigint [null]
+  reviewed_at datetime(3) [null]
+  created_at datetime(3) [not null]
+  updated_at datetime(3) [not null]
+
+  indexes {
+    (user_id, pending_marker) [unique, name: 'uk_user_pending']
+    (status, applied_at)
+  }
+
+  Note: '信用卡申请与审批过程（7.1 credit_card_application）；同用户最多一张正常或待审核（BR-CARD-01）'
+}
+
+Table credit_card_bill {
+  bill_id bigint [pk, increment]
+  public_id char(36) [unique, not null]
+  bill_no char(16) [unique, not null, note: 'BILL+yyyyMM+6位（13.2）']
+  card_id bigint [not null]
+  bill_period char(6) [not null, note: 'DI-21 yyyyMM']
+  period_start date [not null, note: '上月6日（BR-CARD-03）']
+  period_end date [not null, note: '本月5日']
+  bill_amount decimal(18,2) [not null]
+  paid_amount decimal(18,2) [not null, default: 0]
+  unpaid_amount decimal(18,2) [not null, note: 'D6冗余=账单-已还 CHECK>=0']
+  due_date date [not null, note: '账单日后第20天=25日 不顺延（BR-CARD-03）']
+  overdue_interest decimal(18,2) [null, note: 'P2 日利率0.05%（BR-CARD-06）']
+  status varchar(20) [not null, note: 'UNPAID/PARTIALLY_PAID/PAID/OVERDUE（13.1）']
+  generated_at datetime(3) [not null]
+  created_at datetime(3) [not null]
+  updated_at datetime(3) [not null]
+
+  indexes {
+    (card_id, bill_period) [unique]
+    (status, due_date)
+  }
+
+  Note: '月度账单（7.1 credit_card_bill/DS-06）；sp_generate_credit_card_bill 每月5日生成 按卡+账期幂等（D8）；账单周期不重叠（7.4）'
+}
+
+Table merchant {
+  merchant_id bigint [pk, increment]
+  merchant_name varchar(64) [not null]
+  category varchar(32) [not null, note: '餐饮/零售/交通等（表7-12 seed 10个）']
+  status varchar(20) [not null, default: 'ACTIVE', note: 'ACTIVE/DISABLED 基础数据可停用（BR-GEN-05）']
+  created_at datetime(3) [not null]
+  updated_at datetime(3) [not null]
+
+  Note: '模拟商户（7.1 merchant）；消费仅经系统内商户（2.5）；手续费0（BR-TXN-07）'
+}
+
+Table repayment {
+  repayment_id bigint [pk, increment]
+  card_id bigint [not null]
+  bill_id bigint [not null]
+  account_id bigint [not null, note: '借记账户扣款']
+  amount decimal(18,2) [not null, note: 'CHECK>0 且<=未还金额（BR-CARD-04）']
+  txn_id bigint [unique, not null, note: '资金交易主记录 1:1']
+  status varchar(20) [not null, note: 'SUCCESS/FAILED']
+  repaid_at datetime(3) [not null]
+  created_at datetime(3) [not null]
+
+  indexes {
+    (card_id, repaid_at)
+  }
+
+  Note: '信用卡还款记录（7.1 repayment）；支持部分/全额 还款恢复可用额度（BR-CARD-04）'
+}
+
+Table transaction {
+  txn_id bigint [pk, increment]
+  public_id char(36) [unique, not null]
+  txn_no char(21) [unique, not null, note: 'DI-15 TXN+yyyyMMdd+10位 事务内生成（BR-GEN-10）']
+  user_id bigint [not null]
+  txn_type varchar(20) [not null, note: 'D7矩阵：TRANSFER/PAYMENT/DEPOSIT_IN/DEPOSIT_OUT/WM_BUY/WM_REDEEM/FUND_SUB/FUND_REDEEM/FX_EXCHANGE/CRYPTO_BUY/CRYPTO_SELL/CARD_PAY/CARD_REPAY/DEMO_DEPOSIT/INTEREST/REVERSAL']
+  amount decimal(18,2) [not null, note: 'CHECK>0（7.4）；JPY整数位由服务层保证（D11）']
+  currency_code char(3) [not null]
+  card_id bigint [null, note: 'CARD_PAY/CARD_REPAY 类型必填（SP账单归集/还款定位 设计阶段补全）']
+  merchant_id bigint [null, note: 'PAYMENT 类型必填（消费商户 账单明细快照来源）']
+  status varchar(20) [not null, note: 'PENDING/SUCCESS/FAILED/REVERSED（13.1）；成功不可改 只可冲正（BR-TXN-04）']
+  biz_order_no varchar(21) [null, note: '关联业务单号（DEP/WM/FD/FX/CR/BILL）；权威链接=各订单表txn_id']
+  counterparty_snapshot varchar(64) [null, note: 'BR-TXN-06 回单对手方快照（脱敏展示）']
+  remark varchar(128) [null]
+  txn_time datetime(3) [not null]
+  created_at datetime(3) [not null]
+
+  indexes {
+    (user_id, txn_time)
+    (txn_type, txn_time)
+    status
+  }
+
+  Note: '所有资金交易主记录（7.1 transaction/DS-03）；同事务完成余额+流水+订单状态（BR-GEN-03）；锁序=先转出后转入（BR-GEN-12）'
+}
+
+Table user {
+  user_id bigint [pk, increment, note: 'DI-01 不对外暴露']
+  public_id char(36) [unique, not null, note: 'UUID 对外标识（D4）']
+  username varchar(32) [unique, not null, note: 'DI-02 4-20位字母数字下划线']
+  real_name varchar(32) [not null, note: '实名；页面脱敏展示']
+  id_card_cipher varbinary(512) [not null, note: 'DI-04 密文 AES-GCM 密钥环境变量（D2）']
+  id_card_bidx char(64) [unique, not null, note: 'HMAC-SHA256 盲索引 支撑唯一约束（D2）']
+  phone char(11) [unique, not null, note: 'DI-03 登录标识故置于 user（7.1 关键属性非穷尽）']
+  status varchar(20) [not null, default: 'ACTIVE', note: 'ACTIVE/DISABLED/LOCKED（13.1）']
+  must_change_password tinyint(1) [not null, default: 0, note: '管理员首登强制改密（表7-12）']
+  last_login_at datetime(3) [null]
+  created_at datetime(3) [not null]
+  updated_at datetime(3) [not null]
+
+  Note: '普通用户与管理员账号（7.1 user）；密码哈希不存本表，规范化后统一落 security_credential（第5章转换说明）'
+}
+
+Ref: credit_card_application.user_id > user.user_id
+Ref: credit_card_application.card_product_id > card_product.product_id
+Ref: credit_card_application.reviewed_by > user.user_id
+Ref: credit_card.user_id > user.user_id
+Ref: credit_card.application_id - credit_card_application.application_id
+Ref: credit_card.card_product_id > card_product.product_id
+Ref: credit_card_bill.card_id > credit_card.card_id
+Ref: bill_item.bill_id > credit_card_bill.bill_id
+Ref: bill_item.txn_id - transaction.txn_id
+Ref: bill_item.merchant_id > merchant.merchant_id
+Ref: repayment.card_id > credit_card.card_id
+Ref: repayment.bill_id > credit_card_bill.bill_id
+Ref: repayment.account_id > bank_account.account_id
+Ref: repayment.txn_id - transaction.txn_id

@@ -1,0 +1,43 @@
+---
+config:
+  theme: base
+  flowchart:
+    curve: basis
+    nodeSpacing: 40
+    rankSpacing: 70
+---
+flowchart TB
+    USER["用户"]
+    ROLE["角色"]
+    ACCT["账户"]
+    CARD["借记卡"]
+    CUR["币种"]
+    TXN["交易"]
+    FLOW["账户流水"]
+    DEP["存款合同"]
+    WM["理财订单"]
+    FD["基金订单"]
+    CC["信用卡"]
+    FX["外汇订单"]
+    CRY["加密订单"]
+    APR["审核记录"]
+
+    USER ---|"M"| R_assign{"分配"} ---|"N"| ROLE
+    USER ---|"1"| R_own{"拥有"} ---|"N"| ACCT
+    ACCT ---|"1"| R_link{"关联"} ---|"1"| CARD
+    ACCT ---|"N"| R_belong{"属于"} ---|"1"| CUR
+    ACCT ---|"1"| R_rec{"记录"} ---|"N"| FLOW
+    USER ---|"1"| R_init{"发起"} ---|"N"| TXN
+    TXN ---|"1"| R_gen{"产生"} ---|"N"| FLOW
+    USER ---|"1"| R_dep{"持有"} ---|"N"| DEP
+    USER ---|"1"| R_wm{"购买"} ---|"N"| WM
+    USER ---|"1"| R_fd{"申购"} ---|"N"| FD
+    USER ---|"1"| R_cc{"持有"} ---|"1"| CC
+    USER ---|"1"| R_fx{"兑换"} ---|"N"| FX
+    USER ---|"1"| R_cry{"买卖"} ---|"N"| CRY
+    USER ---|"1"| R_apr{"提交"} ---|"N"| APR
+
+    classDef ent fill:#EBF2FA,stroke:#1F4E79,stroke-width:2px,color:#1F4E79;
+    classDef rel fill:#FCF6E4,stroke:#C9A227,stroke-width:2px,color:#785A0A;
+    class USER,ROLE,ACCT,CARD,CUR,TXN,FLOW,DEP,WM,FD,CC,FX,CRY,APR ent;
+    class R_assign,R_own,R_link,R_belong,R_rec,R_init,R_gen,R_dep,R_wm,R_fd,R_cc,R_fx,R_cry,R_apr rel;

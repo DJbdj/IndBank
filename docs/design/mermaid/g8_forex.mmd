@@ -1,0 +1,147 @@
+erDiagram
+    MARKET_DATA_SOURCE ||--o{ FX_RATE_BATCH : "source_id"
+    USER ||--o{ FX_RATE_BATCH : "operator_id"
+    USER ||--o{ FX_RATE_BATCH : "confirmed_by"
+    FX_RATE_BATCH ||--o{ FX_RATE_ITEM : "batch_id"
+    CURRENCY ||--o{ FX_RATE_ITEM : "currency_code"
+    USER ||--o{ FX_QUOTE : "user_id"
+    FX_RATE_BATCH ||--o{ FX_QUOTE : "batch_id"
+    USER ||--o{ FX_ORDER : "user_id"
+    FX_QUOTE ||--|| FX_ORDER : "quote_id"
+    BANK_ACCOUNT ||--o{ FX_ORDER : "from_account_id"
+    BANK_ACCOUNT ||--o{ FX_ORDER : "to_account_id"
+    FX_RATE_BATCH ||--o{ FX_ORDER : "batch_id"
+    TRANSACTION ||--|| FX_ORDER : "txn_id"
+    BANK_ACCOUNT {
+        bigint account_id PK
+        char public_id UK
+        char account_no UK
+        bigint user_id
+        char currency_code
+        decimal balance
+        decimal frozen_amount
+        varchar status
+        tinyint active_marker
+        varchar account_alias
+        tinyint default_marker
+        datetime opened_at
+        datetime closed_at
+        datetime created_at
+        datetime updated_at
+    }
+    CURRENCY {
+        char currency_code PK
+        varchar currency_name_cn
+        varchar currency_name_en
+        tinyint decimal_places
+        tinyint is_active
+        int sort_order
+        datetime created_at
+    }
+    FX_ORDER {
+        bigint order_id PK
+        char public_id UK
+        char order_no UK
+        bigint user_id FK
+        bigint quote_id UK,FK
+        bigint batch_id FK
+        bigint from_account_id FK
+        bigint to_account_id FK
+        char from_currency
+        char to_currency
+        decimal from_amount
+        decimal to_amount
+        decimal rate_snapshot
+        decimal rounding_diff
+        decimal cny_equivalent
+        bigint txn_id UK,FK
+        varchar status
+        datetime created_at
+    }
+    FX_QUOTE {
+        bigint quote_id PK
+        char public_id UK
+        bigint user_id FK
+        varchar direction
+        char from_currency
+        char to_currency
+        decimal from_amount
+        decimal to_amount_estimated
+        decimal rate
+        varchar rate_type
+        bigint batch_id FK
+        datetime expires_at
+        varchar status
+        datetime created_at
+    }
+    FX_RATE_BATCH {
+        bigint batch_id PK
+        bigint source_id FK
+        varchar source_type
+        datetime published_at
+        datetime collected_at
+        smallint quote_unit
+        varchar status
+        tinyint need_confirm
+        bigint confirmed_by FK
+        datetime confirmed_at
+        bigint operator_id FK
+        varchar source_url
+        varchar remark
+        datetime created_at
+    }
+    FX_RATE_ITEM {
+        bigint item_id PK
+        bigint batch_id FK
+        char currency_code FK
+        varchar currency_cn_name
+        decimal spot_buy
+        decimal cash_buy
+        decimal spot_sell
+        decimal cash_sell
+        decimal boc_conversion
+        decimal norm_spot_buy
+        decimal norm_spot_sell
+        decimal norm_conversion
+        datetime created_at
+    }
+    MARKET_DATA_SOURCE {
+        bigint source_id PK
+        varchar source_name
+        varchar source_type
+        varchar url
+        varchar status
+        datetime created_at
+        datetime updated_at
+    }
+    TRANSACTION {
+        bigint txn_id PK
+        char public_id UK
+        char txn_no UK
+        bigint user_id
+        varchar txn_type
+        decimal amount
+        char currency_code
+        bigint card_id
+        bigint merchant_id
+        varchar status
+        varchar biz_order_no
+        varchar counterparty_snapshot
+        varchar remark
+        datetime txn_time
+        datetime created_at
+    }
+    USER {
+        bigint user_id PK
+        char public_id UK
+        varchar username UK
+        varchar real_name
+        varbinary id_card_cipher
+        char id_card_bidx UK
+        char phone UK
+        varchar status
+        tinyint must_change_password
+        datetime last_login_at
+        datetime created_at
+        datetime updated_at
+    }

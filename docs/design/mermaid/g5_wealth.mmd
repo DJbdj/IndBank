@@ -1,0 +1,110 @@
+erDiagram
+    USER ||--o{ WEALTH_ORDER : "user_id"
+    WEALTH_PRODUCT ||--o{ WEALTH_ORDER : "product_id"
+    BANK_ACCOUNT ||--o{ WEALTH_ORDER : "account_id"
+    TRANSACTION ||--o{ WEALTH_ORDER : "txn_id"
+    USER ||--o{ WEALTH_POSITION : "user_id"
+    WEALTH_PRODUCT ||--o{ WEALTH_POSITION : "product_id"
+    WEALTH_ORDER ||--|| WEALTH_POSITION : "order_id"
+    WEALTH_ORDER ||--o{ WEALTH_INCOME : "order_id"
+    TRANSACTION ||--o{ WEALTH_INCOME : "txn_id"
+    BANK_ACCOUNT {
+        bigint account_id PK
+        char public_id UK
+        char account_no UK
+        bigint user_id
+        char currency_code
+        decimal balance
+        decimal frozen_amount
+        varchar status
+        tinyint active_marker
+        varchar account_alias
+        tinyint default_marker
+        datetime opened_at
+        datetime closed_at
+        datetime created_at
+        datetime updated_at
+    }
+    TRANSACTION {
+        bigint txn_id PK
+        char public_id UK
+        char txn_no UK
+        bigint user_id
+        varchar txn_type
+        decimal amount
+        char currency_code
+        bigint card_id
+        bigint merchant_id
+        varchar status
+        varchar biz_order_no
+        varchar counterparty_snapshot
+        varchar remark
+        datetime txn_time
+        datetime created_at
+    }
+    USER {
+        bigint user_id PK
+        char public_id UK
+        varchar username UK
+        varchar real_name
+        varbinary id_card_cipher
+        char id_card_bidx UK
+        char phone UK
+        varchar status
+        tinyint must_change_password
+        datetime last_login_at
+        datetime created_at
+        datetime updated_at
+    }
+    WEALTH_INCOME {
+        bigint income_id PK
+        bigint order_id FK
+        date accrual_date
+        decimal amount
+        varchar status
+        bigint txn_id FK
+        datetime paid_at
+        datetime created_at
+    }
+    WEALTH_ORDER {
+        bigint order_id PK
+        char public_id UK
+        char order_no UK
+        bigint user_id FK
+        bigint product_id FK
+        bigint account_id FK
+        decimal amount
+        decimal annual_yield_snapshot
+        smallint term_days_snapshot
+        date start_date
+        date maturity_date
+        decimal actual_income
+        varchar status
+        bigint txn_id UK,FK
+        datetime created_at
+        datetime updated_at
+    }
+    WEALTH_POSITION {
+        bigint position_id PK
+        bigint user_id FK
+        bigint product_id FK
+        bigint order_id UK,FK
+        decimal principal
+        date start_date
+        date maturity_date
+        varchar status
+        datetime created_at
+        datetime updated_at
+    }
+    WEALTH_PRODUCT {
+        bigint product_id PK
+        varchar product_name
+        varchar risk_level
+        smallint term_days
+        decimal annual_yield
+        decimal min_amount
+        tinyint early_redeem_enabled
+        varchar status
+        datetime created_at
+        datetime updated_at
+    }

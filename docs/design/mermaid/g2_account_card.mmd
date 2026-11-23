@@ -1,0 +1,135 @@
+erDiagram
+    USER ||--o{ BANK_ACCOUNT : "user_id"
+    CURRENCY ||--o{ BANK_ACCOUNT : "currency_code"
+    BANK_ACCOUNT ||--|| BANK_CARD : "account_id"
+    USER ||--o{ ACCOUNT_APPLICATION : "user_id"
+    CURRENCY ||--o{ ACCOUNT_APPLICATION : "currency_code"
+    USER ||--o{ ACCOUNT_APPLICATION : "reviewed_by"
+    BANK_ACCOUNT ||--o{ ACCOUNT_STATUS_LOG : "account_id"
+    APPROVAL_RECORD ||--o{ ACCOUNT_STATUS_LOG : "approval_id"
+    USER ||--o{ ACCOUNT_STATUS_LOG : "operator_id"
+    USER ||--o{ USER_LIMIT : "user_id"
+    USER ||--o{ LIMIT_CHANGE_LOG : "user_id"
+    USER ||--o{ LIMIT_CHANGE_LOG : "changed_by"
+    ACCOUNT_APPLICATION {
+        bigint application_id PK
+        char public_id UK
+        char application_no UK
+        bigint user_id FK
+        char currency_code FK
+        varchar status
+        tinyint pending_marker
+        varchar reject_reason
+        datetime applied_at
+        bigint reviewed_by FK
+        datetime reviewed_at
+        datetime created_at
+        datetime updated_at
+    }
+    ACCOUNT_STATUS_LOG {
+        bigint log_id PK
+        bigint account_id FK
+        varchar old_status
+        varchar new_status
+        varchar reason
+        bigint approval_id FK
+        bigint operator_id FK
+        datetime created_at
+    }
+    APPROVAL_RECORD {
+        bigint approval_id PK
+        char public_id UK
+        char approval_no UK
+        varchar biz_type
+        bigint biz_id
+        varchar apply_detail
+        bigint applicant_id
+        bigint approver_id
+        varchar result
+        varchar reason
+        datetime applied_at
+        datetime reviewed_at
+        datetime created_at
+        datetime updated_at
+    }
+    BANK_ACCOUNT {
+        bigint account_id PK
+        char public_id UK
+        char account_no UK
+        bigint user_id FK
+        char currency_code FK
+        decimal balance
+        decimal frozen_amount
+        varchar status
+        tinyint active_marker
+        varchar account_alias
+        tinyint default_marker
+        datetime opened_at
+        datetime closed_at
+        datetime created_at
+        datetime updated_at
+    }
+    BANK_CARD {
+        bigint card_id PK
+        char public_id UK
+        char card_no UK
+        bigint account_id UK,FK
+        varchar status
+        datetime issued_at
+        datetime created_at
+        datetime updated_at
+    }
+    CURRENCY {
+        char currency_code PK
+        varchar currency_name_cn
+        varchar currency_name_en
+        tinyint decimal_places
+        tinyint is_active
+        int sort_order
+        datetime created_at
+    }
+    LIMIT_CHANGE_LOG {
+        bigint log_id PK
+        bigint user_id FK
+        varchar txn_type
+        decimal old_per_txn
+        decimal old_daily
+        decimal new_per_txn
+        decimal new_daily
+        bigint changed_by FK
+        varchar change_reason
+        datetime created_at
+    }
+    LIMIT_CONFIG {
+        varchar txn_type PK
+        decimal per_txn_default
+        decimal per_txn_max
+        decimal daily_default
+        decimal daily_max
+        tinyint is_enabled
+        datetime updated_at
+    }
+    USER {
+        bigint user_id PK
+        char public_id UK
+        varchar username UK
+        varchar real_name
+        varbinary id_card_cipher
+        char id_card_bidx UK
+        char phone UK
+        varchar status
+        tinyint must_change_password
+        datetime last_login_at
+        datetime created_at
+        datetime updated_at
+    }
+    USER_LIMIT {
+        bigint limit_id PK
+        bigint user_id FK
+        varchar txn_type
+        decimal per_txn_limit
+        decimal daily_limit
+        decimal used_amount
+        date used_date
+        datetime updated_at
+    }

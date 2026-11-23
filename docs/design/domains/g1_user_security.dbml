@@ -1,0 +1,155 @@
+// 数据域子图 E-R（dbdiagram.io 导入后导出 PNG）
+// 源：docs/design/schema.dbml（全域）；本文件含本域实体及其外键父表。
+
+
+Table audit_log {
+  log_id bigint [pk, increment]
+  operator_id bigint [null, note: '系统批量任务时为空']
+  operator_role varchar(32) [null]
+  action_type varchar(32) [not null, note: '登录/资金/审核/基础数据/批量/冲正等（BR-GEN-07）']
+  object_type varchar(32) [not null]
+  object_id varchar(64) [null]
+  before_value text [null, note: '修改前后值（FR-ADM-07）']
+  after_value text [null]
+  request_id char(36) [null, note: '10.2 requestId 日志追踪']
+  ip_address varchar(45) [null]
+  result varchar(20) [not null, note: 'SUCCESS/FAILED']
+  created_at datetime(3) [not null]
+
+  indexes {
+    (operator_id, created_at)
+    (object_type, object_id)
+    created_at
+  }
+
+  Note: '关键操作审计（7.1 audit_log，D7 存储）；只写不改；不含密码/令牌/完整敏感信息（7.6）'
+}
+
+Table login_log {
+  log_id bigint [pk, increment]
+  user_id bigint [null, note: '用户名不存在时为空']
+  username_attempt varchar(32) [not null]
+  login_type varchar(10) [not null, note: 'USER/ADMIN（DF-01/DF-26）']
+  ip_address varchar(45) [not null]
+  device_info varchar(255) [null]
+  result varchar(20) [not null, note: 'SUCCESS/FAILED']
+  fail_reason varchar(128) [null]
+  created_at datetime(3) [not null]
+
+  indexes {
+    (user_id, created_at)
+    created_at
+  }
+
+  Note: '登录成功/失败记录（7.1 login_log）；保留≥1年（7.7）'
+}
+
+Table privacy_consent {
+  consent_id bigint [pk, increment]
+  user_id bigint [not null]
+  policy_version varchar(16) [not null, note: '条款版本（U-44）']
+  consented_at datetime(3) [not null]
+  ip_address varchar(45) [null]
+
+  indexes {
+    (user_id, policy_version) [unique]
+  }
+
+  Note: '隐私条款确认留痕（7.1 privacy_consent，FR-PROF-05）'
+}
+
+Table role {
+  role_id bigint [pk, increment]
+  role_code varchar(32) [unique, not null, note: 'USER/ADMIN（3.1 RBAC）']
+  role_name varchar(64) [not null]
+  status varchar(20) [not null, default: 'ACTIVE']
+  created_at datetime(3) [not null]
+
+  Note: 'RBAC 角色定义（7.1 role）；角色在服务端判定（3.1）'
+}
+
+Table security_credential {
+  credential_id bigint [pk, increment]
+  user_id bigint [not null]
+  credential_type varchar(20) [not null, note: 'LOGIN/TRADE 登录密码/交易密码']
+  credential_hash varchar(255) [not null, note: 'DI-05 Argon2id 或 bcrypt（D12 方案报告给出 实测B3）']
+  fail_count int [not null, default: 0, note: '连续失败次数']
+  lock_until datetime(3) [null, note: '登录5次锁15分钟；交易密码5次锁30分钟（表7-11）']
+  updated_at datetime(3) [not null]
+
+  indexes {
+    (user_id, credential_type) [unique]
+  }
+
+  Note: '凭据与失败锁定（7.1 security_credential）；不存明文或可逆密文（7.6）'
+}
+
+Table user {
+  user_id bigint [pk, increment, note: 'DI-01 不对外暴露']
+  public_id char(36) [unique, not null, note: 'UUID 对外标识（D4）']
+  username varchar(32) [unique, not null, note: 'DI-02 4-20位字母数字下划线']
+  real_name varchar(32) [not null, note: '实名；页面脱敏展示']
+  id_card_cipher varbinary(512) [not null, note: 'DI-04 密文 AES-GCM 密钥环境变量（D2）']
+  id_card_bidx char(64) [unique, not null, note: 'HMAC-SHA256 盲索引 支撑唯一约束（D2）']
+  phone char(11) [unique, not null, note: 'DI-03 登录标识故置于 user（7.1 关键属性非穷尽）']
+  status varchar(20) [not null, default: 'ACTIVE', note: 'ACTIVE/DISABLED/LOCKED（13.1）']
+  must_change_password tinyint(1) [not null, default: 0, note: '管理员首登强制改密（表7-12）']
+  last_login_at datetime(3) [null]
+  created_at datetime(3) [not null]
+  updated_at datetime(3) [not null]
+
+  Note: '普通用户与管理员账号（7.1 user）；密码哈希不存本表，规范化后统一落 security_credential（第5章转换说明）'
+}
+
+Table user_profile {
+  user_id bigint [pk, note: '1:1 于 user']
+  email varchar(64) [null]
+  address varchar(128) [null]
+  occupation varchar(32) [null]
+  updated_at datetime(3) [not null]
+
+  Note: '非关键个人资料（7.1 user_profile）；手机号为登录标识上移至 user；实名信息变更走审核（FR-PROF-03 + approval_record）'
+}
+
+Table user_role {
+  id bigint [pk, increment]
+  user_id bigint [not null]
+  role_id bigint [not null]
+  assigned_at datetime(3) [not null]
+
+  indexes {
+    (user_id, role_id) [unique]
+  }
+
+  Note: '用户-角色分配（7.1 user_role）；管理员默认不办理个人业务（2.3 角色边界）'
+}
+
+Table user_session {
+  session_id bigint [pk, increment]
+  public_id char(36) [unique, not null, note: '会话管理页撤销用（U-05）']
+  user_id bigint [not null]
+  endpoint varchar(10) [not null, note: 'USER/ADMIN 双端会话隔离（DF-27）']
+  token_hash char(64) [unique, not null, note: '令牌SHA-256；明文不入URL/日志（10.3）']
+  ip_address varchar(45) [null]
+  user_agent varchar(255) [null]
+  last_active_at datetime(3) [not null]
+  expires_at datetime(3) [not null, note: '空闲30分钟/绝对12小时（表7-11）']
+  revoked_at datetime(3) [null]
+  created_at datetime(3) [not null]
+
+  indexes {
+    (user_id, endpoint)
+    expires_at
+  }
+
+  Note: '登录会话（7.1 user_session）；超时与失效由参数驱动'
+}
+
+Ref: user_role.user_id > user.user_id
+Ref: user_role.role_id > role.role_id
+Ref: user_profile.user_id - user.user_id
+Ref: security_credential.user_id > user.user_id
+Ref: privacy_consent.user_id > user.user_id
+Ref: user_session.user_id > user.user_id
+Ref: login_log.user_id > user.user_id
+Ref: audit_log.operator_id > user.user_id

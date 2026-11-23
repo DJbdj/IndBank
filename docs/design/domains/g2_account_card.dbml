@@ -1,0 +1,196 @@
+// 数据域子图 E-R（dbdiagram.io 导入后导出 PNG）
+// 源：docs/design/schema.dbml（全域）；本文件含本域实体及其外键父表。
+
+
+Table account_application {
+  application_id bigint [pk, increment]
+  public_id char(36) [unique, not null]
+  application_no char(19) [unique, not null, note: 'APP+yyyyMMdd+8位（13.2/DI-23）']
+  user_id bigint [not null]
+  currency_code char(3) [not null]
+  status varchar(20) [not null, default: 'PENDING', note: 'PENDING/APPROVED/REJECTED/CANCELLED（13.1 业务申请）']
+  pending_marker tinyint [null, note: 'D1/M3：STORED 生成列 IF(status=PENDING,1,NULL)，DB 自动同步']
+  reject_reason varchar(255) [null]
+  applied_at datetime(3) [not null]
+  reviewed_by bigint [null]
+  reviewed_at datetime(3) [null]
+  created_at datetime(3) [not null]
+  updated_at datetime(3) [not null]
+
+  indexes {
+    (user_id, currency_code, pending_marker) [unique, name: 'uk_user_ccy_pending']
+    (status, applied_at)
+  }
+
+  Note: '开户审核流程（7.1 account_application）；同用户同币种最多一个待审核（BR-ACC-01）；通过后建户建卡；M2：与 bank_account 的 ACTIVE 账户互斥属跨表不变量，DB 唯一索引仅管单表，须服务层在提交申请与审核通过时复查'
+}
+
+Table account_status_log {
+  log_id bigint [pk, increment]
+  account_id bigint [not null]
+  old_status varchar(20) [not null]
+  new_status varchar(20) [not null]
+  reason varchar(255) [null]
+  approval_id bigint [null, note: '关联审核（解挂/解冻/销户）']
+  operator_id bigint [null, note: '触发器写入时可为空=系统']
+  created_at datetime(3) [not null]
+
+  indexes {
+    (account_id, created_at)
+  }
+
+  Note: '账户状态变更留痕（7.1 account_status_log）；由触发器 trg_account_status_log 写入（D8）'
+}
+
+Table approval_record {
+  approval_id bigint [pk, increment]
+  public_id char(36) [unique, not null]
+  approval_no char(19) [unique, not null, note: 'APV+yyyyMMdd+8位（13.2；需求原文yyyMMdd为笔误 D4已记录）']
+  biz_type varchar(32) [not null, note: 'ACCOUNT_OPEN/UNLOSS/UNFREEZE/CLOSE_ACCOUNT/CREDIT_CARD/REAL_NAME_CHANGE']
+  biz_id bigint [not null, note: '业务对象ID（申请表或账户）']
+  apply_detail varchar(512) [null, note: '挂失/解挂/销户/实名变更等申请数据摘要 JSON（无独立申请表的流程承载于此）']
+  applicant_id bigint [not null]
+  approver_id bigint [null]
+  result varchar(20) [not null, default: 'PENDING', note: 'PENDING/APPROVED/REJECTED（13.1）；重复审核拒绝']
+  reason varchar(255) [null, note: '拒绝理由/审核意见 保留（13.1）']
+  applied_at datetime(3) [not null]
+  reviewed_at datetime(3) [null]
+  created_at datetime(3) [not null]
+  updated_at datetime(3) [not null]
+
+  indexes {
+    (biz_type, biz_id) [unique, name: 'uk_biz']
+    (result, applied_at)
+  }
+
+  Note: '各类业务审核（7.1 approval_record）；申请:审核=1:1（7.2）；审核通过触发业务对象创建/状态变更（13.1）；审核期间账户保持LOST/FROZEN原状态'
+}
+
+Table bank_account {
+  account_id bigint [pk, increment]
+  public_id char(36) [unique, not null]
+  account_no char(16) [unique, not null, note: 'DI-06 前4位机构码+12位序列']
+  user_id bigint [not null]
+  currency_code char(3) [not null]
+  balance decimal(18,2) [not null, default: 0, note: 'CHECK>=0；D6冗余：与流水同事务+核对视图']
+  frozen_amount decimal(18,2) [not null, default: 0, note: 'DI-22 CHECK>=0且<=balance；可用=余额-冻结（BR-GEN-09）']
+  status varchar(20) [not null, default: 'ACTIVE', note: 'ACTIVE/FROZEN/LOST/CLOSED（13.1）；迁移受BR-ACC-02状态机']
+  active_marker tinyint [null, note: 'D1/M3：STORED 生成列 IF(status=ACTIVE,1,NULL)，DB 自动同步唯一性']
+  account_alias varchar(32) [null, note: 'BR-ACC-06 仅本人可见']
+  default_marker tinyint [null, note: 'D1同款NULL技巧：默认账户=1 其余NULL（BR-ACC-06）']
+  opened_at datetime(3) [not null]
+  closed_at datetime(3) [null]
+  created_at datetime(3) [not null]
+  updated_at datetime(3) [not null]
+
+  indexes {
+    (user_id, currency_code, active_marker) [unique, name: 'uk_user_ccy_active']
+    (user_id, default_marker) [unique, name: 'uk_user_default']
+    user_id
+  }
+
+  Note: '活期账户（7.1 bank_account）；审核通过后创建 初始ACTIVE（BR-ACC-01）；销户保留历史（7.7）'
+}
+
+Table bank_card {
+  card_id bigint [pk, increment]
+  public_id char(36) [unique, not null]
+  card_no char(19) [unique, not null, note: 'DI-07 Luhn校验；展示脱敏']
+  account_id bigint [unique, not null, note: '1:1 于账户（7.2）']
+  status varchar(20) [not null, default: 'ACTIVE', note: 'ACTIVE/LOST/FROZEN/CLOSED（13.1）；挂失即时生效与账户联动（BR-ACC-03）']
+  issued_at datetime(3) [not null]
+  created_at datetime(3) [not null]
+  updated_at datetime(3) [not null]
+
+  Note: '借记卡（7.1 bank_card）；开户审核通过随账户创建'
+}
+
+Table currency {
+  currency_code char(3) [pk, note: 'DI-08 ISO4217；seed CNY/USD/EUR/JPY/GBP/HKD']
+  currency_name_cn varchar(32) [not null]
+  currency_name_en varchar(32) [null, note: '英文名我方维护（预研：源不提供）']
+  decimal_places tinyint [not null, note: 'JPY=0 其余=2（DI-09）']
+  is_active tinyint(1) [not null, default: 1, note: '开放兑换子集控制（预研）']
+  sort_order int [not null, default: 0]
+  created_at datetime(3) [not null]
+
+  Note: '币种与精度维表（7.1 currency）；表可容纳45币种 系统开放6种'
+}
+
+Table limit_change_log {
+  log_id bigint [pk, increment]
+  user_id bigint [not null]
+  txn_type varchar(20) [not null]
+  old_per_txn decimal(18,2) [not null]
+  old_daily decimal(18,2) [not null]
+  new_per_txn decimal(18,2) [not null]
+  new_daily decimal(18,2) [not null]
+  changed_by bigint [not null, note: '本人或管理员']
+  change_reason varchar(255) [null]
+  created_at datetime(3) [not null]
+
+  indexes {
+    (user_id, created_at)
+  }
+
+  Note: '限额调整留痕（7.1 limit_change_log，FR-LIM-02/03）'
+}
+
+Table limit_config {
+  txn_type varchar(20) [pk, note: 'TRANSFER/PAYMENT/FX/CRYPTO_BUY']
+  per_txn_default decimal(18,2) [not null, note: '表4-8：转账5万/消费2万/外汇5万等值/加密2万']
+  per_txn_max decimal(18,2) [not null, note: '表4-8：50万/10万/20万等值/10万']
+  daily_default decimal(18,2) [not null, note: '表4-8：20万/5万/20万等值/5万']
+  daily_max decimal(18,2) [not null, note: '表4-8：100万/20万/50万等值/20万']
+  is_enabled tinyint(1) [not null, default: 1, note: 'FR-LIM-03 启用状态']
+  updated_at datetime(3) [not null]
+
+  Note: '各交易类型默认值与系统上限（7.1 limit_config）；管理员维护写审计（FR-LIM-03）；seed 按表4-8'
+}
+
+Table user {
+  user_id bigint [pk, increment, note: 'DI-01 不对外暴露']
+  public_id char(36) [unique, not null, note: 'UUID 对外标识（D4）']
+  username varchar(32) [unique, not null, note: 'DI-02 4-20位字母数字下划线']
+  real_name varchar(32) [not null, note: '实名；页面脱敏展示']
+  id_card_cipher varbinary(512) [not null, note: 'DI-04 密文 AES-GCM 密钥环境变量（D2）']
+  id_card_bidx char(64) [unique, not null, note: 'HMAC-SHA256 盲索引 支撑唯一约束（D2）']
+  phone char(11) [unique, not null, note: 'DI-03 登录标识故置于 user（7.1 关键属性非穷尽）']
+  status varchar(20) [not null, default: 'ACTIVE', note: 'ACTIVE/DISABLED/LOCKED（13.1）']
+  must_change_password tinyint(1) [not null, default: 0, note: '管理员首登强制改密（表7-12）']
+  last_login_at datetime(3) [null]
+  created_at datetime(3) [not null]
+  updated_at datetime(3) [not null]
+
+  Note: '普通用户与管理员账号（7.1 user）；密码哈希不存本表，规范化后统一落 security_credential（第5章转换说明）'
+}
+
+Table user_limit {
+  limit_id bigint [pk, increment]
+  user_id bigint [not null]
+  txn_type varchar(20) [not null, note: 'TRANSFER/PAYMENT/FX/CRYPTO_BUY（表4-8四类）']
+  per_txn_limit decimal(18,2) [not null, note: '不得超过 limit_config 上限（FR-LIM-02）']
+  daily_limit decimal(18,2) [not null]
+  used_amount decimal(18,2) [not null, default: 0, note: 'D6冗余/D9原子更新；只计SUCCESS；FX/CRYPTO按CNY等值（BR-FX-08）']
+  used_date date [not null, note: '日累计惰性重置参照（BR-GEN-02 00:00口径）']
+  updated_at datetime(3) [not null]
+
+  indexes {
+    (user_id, txn_type) [unique]
+  }
+
+  Note: '用户交易限额（7.1 user_limit）；行于开户或首次调整时创建 默认取 limit_config；调整留痕 limit_change_log'
+}
+
+Ref: bank_account.user_id > user.user_id
+Ref: bank_account.currency_code > currency.currency_code
+Ref: bank_card.account_id - bank_account.account_id
+Ref: account_application.user_id > user.user_id
+Ref: account_application.currency_code > currency.currency_code
+Ref: account_application.reviewed_by > user.user_id
+Ref: account_status_log.account_id > bank_account.account_id
+Ref: account_status_log.approval_id > approval_record.approval_id
+Ref: account_status_log.operator_id > user.user_id
+Ref: user_limit.user_id > user.user_id
+Ref: limit_change_log.user_id > user.user_id
+Ref: limit_change_log.changed_by > user.user_id

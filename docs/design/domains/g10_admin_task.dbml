@@ -1,0 +1,112 @@
+// 数据域子图 E-R（dbdiagram.io 导入后导出 PNG）
+// 源：docs/design/schema.dbml（全域）；本文件含本域实体及其外键父表。
+
+
+Table approval_record {
+  approval_id bigint [pk, increment]
+  public_id char(36) [unique, not null]
+  approval_no char(19) [unique, not null, note: 'APV+yyyyMMdd+8位（13.2；需求原文yyyMMdd为笔误 D4已记录）']
+  biz_type varchar(32) [not null, note: 'ACCOUNT_OPEN/UNLOSS/UNFREEZE/CLOSE_ACCOUNT/CREDIT_CARD/REAL_NAME_CHANGE']
+  biz_id bigint [not null, note: '业务对象ID（申请表或账户）']
+  apply_detail varchar(512) [null, note: '挂失/解挂/销户/实名变更等申请数据摘要 JSON（无独立申请表的流程承载于此）']
+  applicant_id bigint [not null]
+  approver_id bigint [null]
+  result varchar(20) [not null, default: 'PENDING', note: 'PENDING/APPROVED/REJECTED（13.1）；重复审核拒绝']
+  reason varchar(255) [null, note: '拒绝理由/审核意见 保留（13.1）']
+  applied_at datetime(3) [not null]
+  reviewed_at datetime(3) [null]
+  created_at datetime(3) [not null]
+  updated_at datetime(3) [not null]
+
+  indexes {
+    (biz_type, biz_id) [unique, name: 'uk_biz']
+    (result, applied_at)
+  }
+
+  Note: '各类业务审核（7.1 approval_record）；申请:审核=1:1（7.2）；审核通过触发业务对象创建/状态变更（13.1）；审核期间账户保持LOST/FROZEN原状态'
+}
+
+Table batch_job {
+  job_id bigint [pk, increment]
+  job_no varchar(24) [unique, not null, note: 'JOB+yyyyMMdd+类型+4位（13.2）']
+  job_type varchar(32) [not null, note: 'DEPOSIT_MATURITY/DEMAND_INTEREST/CREDIT_BILL/WEALTH_MATURITY/IDEM_CLEANUP/LIMIT_RESET/FX_COLLECT/CRYPTO_COLLECT']
+  biz_date date [not null, note: '业务日期（BR-GEN-02）']
+  status varchar(20) [not null, note: 'RUNNING/SUCCESS/FAILED/PARTIAL（13.1）；PARTIAL只重试失败对象']
+  total_count int [not null, default: 0]
+  success_count int [not null, default: 0]
+  fail_count int [not null, default: 0]
+  retry_count smallint [not null, default: 0, note: '最多3次（表7-11）']
+  started_at datetime(3) [not null]
+  finished_at datetime(3) [null]
+  created_at datetime(3) [not null]
+
+  indexes {
+    (job_type, biz_date) [unique, name: 'uk_type_bizdate']
+    status
+  }
+
+  Note: '批量任务（7.1 batch_job/DS-08）；按业务日期幂等 不可重复触发（13.1）；1万账户5分钟（NFR-PERF-06）'
+}
+
+Table batch_job_log {
+  log_id bigint [pk, increment]
+  job_id bigint [not null]
+  object_type varchar(32) [not null, note: 'CONTRACT/ORDER/ACCOUNT/CARD等']
+  object_id varchar(64) [not null]
+  result varchar(20) [not null, note: 'SUCCESS/FAILED/SKIPPED']
+  error_message varchar(512) [null]
+  created_at datetime(3) [not null]
+
+  indexes {
+    (job_id, object_type, object_id) [unique, name: 'uk_job_object']
+  }
+
+  Note: '任务执行明细（7.1 batch_job_log）；保留≥1年 失败留至问题关闭（7.7）'
+}
+
+Table system_config {
+  config_key varchar(64) [pk, note: '表7-11 共13项']
+  config_value varchar(255) [not null]
+  value_type varchar(16) [not null, note: 'INT/DECIMAL/BOOL/DURATION/STRING']
+  value_range varchar(64) [null, note: '可调范围（表7-11）如 10-60']
+  description varchar(255) [null]
+  updated_by bigint [null]
+  updated_at datetime(3) [not null]
+
+  Note: '系统参数（7.1 system_config/D9存储）；不硬编码 管理员范围内调整+审计（FR-ADM-08）'
+}
+
+Table user {
+  user_id bigint [pk, increment, note: 'DI-01 不对外暴露']
+  public_id char(36) [unique, not null, note: 'UUID 对外标识（D4）']
+  username varchar(32) [unique, not null, note: 'DI-02 4-20位字母数字下划线']
+  real_name varchar(32) [not null, note: '实名；页面脱敏展示']
+  id_card_cipher varbinary(512) [not null, note: 'DI-04 密文 AES-GCM 密钥环境变量（D2）']
+  id_card_bidx char(64) [unique, not null, note: 'HMAC-SHA256 盲索引 支撑唯一约束（D2）']
+  phone char(11) [unique, not null, note: 'DI-03 登录标识故置于 user（7.1 关键属性非穷尽）']
+  status varchar(20) [not null, default: 'ACTIVE', note: 'ACTIVE/DISABLED/LOCKED（13.1）']
+  must_change_password tinyint(1) [not null, default: 0, note: '管理员首登强制改密（表7-12）']
+  last_login_at datetime(3) [null]
+  created_at datetime(3) [not null]
+  updated_at datetime(3) [not null]
+
+  Note: '普通用户与管理员账号（7.1 user）；密码哈希不存本表，规范化后统一落 security_credential（第5章转换说明）'
+}
+
+Table workday_calendar {
+  cal_date date [pk]
+  is_workday tinyint(1) [not null]
+  holiday_name varchar(64) [null]
+  cal_year smallint [not null]
+
+  indexes {
+    cal_year
+  }
+
+  Note: '工作日历（7.1 workday_calendar）；到期顺延（BR-DEP-05）与批量业务日期；信用卡还款日不顺延（BR-CARD-03）不使用本表'
+}
+
+Ref: approval_record.applicant_id > user.user_id
+Ref: approval_record.approver_id > user.user_id
+Ref: batch_job_log.job_id > batch_job.job_id
+Ref: system_config.updated_by > user.user_id

@@ -1,0 +1,766 @@
+erDiagram
+    USER ||--o{ USER_ROLE : "user_id"
+    ROLE ||--o{ USER_ROLE : "role_id"
+    USER ||--|| USER_PROFILE : "user_id"
+    USER ||--o{ SECURITY_CREDENTIAL : "user_id"
+    USER ||--o{ PRIVACY_CONSENT : "user_id"
+    USER ||--o{ USER_SESSION : "user_id"
+    USER ||--o{ LOGIN_LOG : "user_id"
+    USER ||--o{ AUDIT_LOG : "operator_id"
+    USER ||--o{ BANK_ACCOUNT : "user_id"
+    CURRENCY ||--o{ BANK_ACCOUNT : "currency_code"
+    BANK_ACCOUNT ||--|| BANK_CARD : "account_id"
+    USER ||--o{ ACCOUNT_APPLICATION : "user_id"
+    CURRENCY ||--o{ ACCOUNT_APPLICATION : "currency_code"
+    USER ||--o{ ACCOUNT_APPLICATION : "reviewed_by"
+    BANK_ACCOUNT ||--o{ ACCOUNT_STATUS_LOG : "account_id"
+    APPROVAL_RECORD ||--o{ ACCOUNT_STATUS_LOG : "approval_id"
+    USER ||--o{ ACCOUNT_STATUS_LOG : "operator_id"
+    USER ||--o{ USER_LIMIT : "user_id"
+    USER ||--o{ LIMIT_CHANGE_LOG : "user_id"
+    USER ||--o{ LIMIT_CHANGE_LOG : "changed_by"
+    USER ||--o{ TRANSACTION : "user_id"
+    CURRENCY ||--o{ TRANSACTION : "currency_code"
+    CREDIT_CARD ||--o{ TRANSACTION : "card_id"
+    MERCHANT ||--o{ TRANSACTION : "merchant_id"
+    BANK_ACCOUNT ||--o{ ACCOUNT_FLOW : "account_id"
+    TRANSACTION ||--o{ ACCOUNT_FLOW : "txn_id"
+    CURRENCY ||--o{ ACCOUNT_FLOW : "currency_code"
+    USER ||--o{ PAYEE : "user_id"
+    TRANSACTION ||--o{ REVERSAL : "original_txn_id"
+    TRANSACTION ||--o{ REVERSAL : "reversal_txn_id"
+    USER ||--o{ REVERSAL : "operator_id"
+    USER ||--o{ IDEMPOTENCY_KEY : "user_id"
+    USER ||--o{ DEPOSIT_CONTRACT : "user_id"
+    BANK_ACCOUNT ||--o{ DEPOSIT_CONTRACT : "account_id"
+    DEPOSIT_PRODUCT ||--o{ DEPOSIT_CONTRACT : "product_id"
+    BANK_ACCOUNT ||--o{ INTEREST_RECORD : "account_id"
+    DEPOSIT_CONTRACT ||--o{ INTEREST_RECORD : "contract_id"
+    TRANSACTION ||--o{ INTEREST_RECORD : "txn_id"
+    USER ||--o{ WEALTH_ORDER : "user_id"
+    WEALTH_PRODUCT ||--o{ WEALTH_ORDER : "product_id"
+    BANK_ACCOUNT ||--o{ WEALTH_ORDER : "account_id"
+    TRANSACTION ||--o{ WEALTH_ORDER : "txn_id"
+    USER ||--o{ WEALTH_POSITION : "user_id"
+    WEALTH_PRODUCT ||--o{ WEALTH_POSITION : "product_id"
+    WEALTH_ORDER ||--|| WEALTH_POSITION : "order_id"
+    WEALTH_ORDER ||--o{ WEALTH_INCOME : "order_id"
+    TRANSACTION ||--o{ WEALTH_INCOME : "txn_id"
+    FUND ||--o{ FUND_NAV : "fund_id"
+    USER ||--o{ FUND_NAV : "published_by"
+    USER ||--o{ FUND_ORDER : "user_id"
+    FUND ||--o{ FUND_ORDER : "fund_id"
+    BANK_ACCOUNT ||--o{ FUND_ORDER : "account_id"
+    TRANSACTION ||--o{ FUND_ORDER : "txn_id"
+    USER ||--o{ FUND_POSITION : "user_id"
+    FUND ||--o{ FUND_POSITION : "fund_id"
+    USER ||--o{ CREDIT_CARD_APPLICATION : "user_id"
+    CARD_PRODUCT ||--o{ CREDIT_CARD_APPLICATION : "card_product_id"
+    USER ||--o{ CREDIT_CARD_APPLICATION : "reviewed_by"
+    USER ||--o{ CREDIT_CARD : "user_id"
+    CREDIT_CARD_APPLICATION ||--|| CREDIT_CARD : "application_id"
+    CARD_PRODUCT ||--o{ CREDIT_CARD : "card_product_id"
+    CREDIT_CARD ||--o{ CREDIT_CARD_BILL : "card_id"
+    CREDIT_CARD_BILL ||--o{ BILL_ITEM : "bill_id"
+    TRANSACTION ||--|| BILL_ITEM : "txn_id"
+    MERCHANT ||--o{ BILL_ITEM : "merchant_id"
+    CREDIT_CARD ||--o{ REPAYMENT : "card_id"
+    CREDIT_CARD_BILL ||--o{ REPAYMENT : "bill_id"
+    BANK_ACCOUNT ||--o{ REPAYMENT : "account_id"
+    TRANSACTION ||--|| REPAYMENT : "txn_id"
+    MARKET_DATA_SOURCE ||--o{ FX_RATE_BATCH : "source_id"
+    USER ||--o{ FX_RATE_BATCH : "operator_id"
+    USER ||--o{ FX_RATE_BATCH : "confirmed_by"
+    FX_RATE_BATCH ||--o{ FX_RATE_ITEM : "batch_id"
+    CURRENCY ||--o{ FX_RATE_ITEM : "currency_code"
+    USER ||--o{ FX_QUOTE : "user_id"
+    FX_RATE_BATCH ||--o{ FX_QUOTE : "batch_id"
+    USER ||--o{ FX_ORDER : "user_id"
+    FX_QUOTE ||--|| FX_ORDER : "quote_id"
+    BANK_ACCOUNT ||--o{ FX_ORDER : "from_account_id"
+    BANK_ACCOUNT ||--o{ FX_ORDER : "to_account_id"
+    FX_RATE_BATCH ||--o{ FX_ORDER : "batch_id"
+    TRANSACTION ||--|| FX_ORDER : "txn_id"
+    CRYPTO_ASSET ||--o{ CRYPTO_PRICE : "asset_id"
+    FX_RATE_BATCH ||--o{ CRYPTO_PRICE : "fx_batch_id"
+    USER ||--o{ CRYPTO_POSITION : "user_id"
+    CRYPTO_ASSET ||--o{ CRYPTO_POSITION : "asset_id"
+    USER ||--o{ CRYPTO_ORDER : "user_id"
+    CRYPTO_ASSET ||--o{ CRYPTO_ORDER : "asset_id"
+    BANK_ACCOUNT ||--o{ CRYPTO_ORDER : "account_id"
+    CRYPTO_PRICE ||--o{ CRYPTO_ORDER : "price_id"
+    TRANSACTION ||--|| CRYPTO_ORDER : "txn_id"
+    CRYPTO_ASSET ||--o{ DEMO_WALLET_ADDRESS : "asset_id"
+    USER ||--o{ APPROVAL_RECORD : "applicant_id"
+    USER ||--o{ APPROVAL_RECORD : "approver_id"
+    BATCH_JOB ||--o{ BATCH_JOB_LOG : "job_id"
+    USER ||--o{ SYSTEM_CONFIG : "updated_by"
+    USER {
+        bigint user_id PK
+        char public_id UK
+        varchar username UK
+        varchar real_name
+        varbinary id_card_cipher
+        char id_card_bidx UK
+        char phone UK
+        varchar status
+        tinyint must_change_password
+        datetime last_login_at
+        datetime created_at
+        datetime updated_at
+    }
+    ROLE {
+        bigint role_id PK
+        varchar role_code UK
+        varchar role_name
+        varchar status
+        datetime created_at
+    }
+    USER_ROLE {
+        bigint id PK
+        bigint user_id FK
+        bigint role_id FK
+        datetime assigned_at
+    }
+    USER_PROFILE {
+        bigint user_id PK,FK
+        varchar email
+        varchar address
+        varchar occupation
+        datetime updated_at
+    }
+    SECURITY_CREDENTIAL {
+        bigint credential_id PK
+        bigint user_id FK
+        varchar credential_type
+        varchar credential_hash
+        int fail_count
+        datetime lock_until
+        datetime updated_at
+    }
+    PRIVACY_CONSENT {
+        bigint consent_id PK
+        bigint user_id FK
+        varchar policy_version
+        datetime consented_at
+        varchar ip_address
+    }
+    USER_SESSION {
+        bigint session_id PK
+        char public_id UK
+        bigint user_id FK
+        varchar endpoint
+        char token_hash UK
+        varchar ip_address
+        varchar user_agent
+        datetime last_active_at
+        datetime expires_at
+        datetime revoked_at
+        datetime created_at
+    }
+    LOGIN_LOG {
+        bigint log_id PK
+        bigint user_id FK
+        varchar username_attempt
+        varchar login_type
+        varchar ip_address
+        varchar device_info
+        varchar result
+        varchar fail_reason
+        datetime created_at
+    }
+    AUDIT_LOG {
+        bigint log_id PK
+        bigint operator_id FK
+        varchar operator_role
+        varchar action_type
+        varchar object_type
+        varchar object_id
+        text before_value
+        text after_value
+        char request_id
+        varchar ip_address
+        varchar result
+        datetime created_at
+    }
+    CURRENCY {
+        char currency_code PK
+        varchar currency_name_cn
+        varchar currency_name_en
+        tinyint decimal_places
+        tinyint is_active
+        int sort_order
+        datetime created_at
+    }
+    BANK_ACCOUNT {
+        bigint account_id PK
+        char public_id UK
+        char account_no UK
+        bigint user_id FK
+        char currency_code FK
+        decimal balance
+        decimal frozen_amount
+        varchar status
+        tinyint active_marker
+        varchar account_alias
+        tinyint default_marker
+        datetime opened_at
+        datetime closed_at
+        datetime created_at
+        datetime updated_at
+    }
+    BANK_CARD {
+        bigint card_id PK
+        char public_id UK
+        char card_no UK
+        bigint account_id UK,FK
+        varchar status
+        datetime issued_at
+        datetime created_at
+        datetime updated_at
+    }
+    ACCOUNT_APPLICATION {
+        bigint application_id PK
+        char public_id UK
+        char application_no UK
+        bigint user_id FK
+        char currency_code FK
+        varchar status
+        tinyint pending_marker
+        varchar reject_reason
+        datetime applied_at
+        bigint reviewed_by FK
+        datetime reviewed_at
+        datetime created_at
+        datetime updated_at
+    }
+    ACCOUNT_STATUS_LOG {
+        bigint log_id PK
+        bigint account_id FK
+        varchar old_status
+        varchar new_status
+        varchar reason
+        bigint approval_id FK
+        bigint operator_id FK
+        datetime created_at
+    }
+    USER_LIMIT {
+        bigint limit_id PK
+        bigint user_id FK
+        varchar txn_type
+        decimal per_txn_limit
+        decimal daily_limit
+        decimal used_amount
+        date used_date
+        datetime updated_at
+    }
+    LIMIT_CONFIG {
+        varchar txn_type PK
+        decimal per_txn_default
+        decimal per_txn_max
+        decimal daily_default
+        decimal daily_max
+        tinyint is_enabled
+        datetime updated_at
+    }
+    LIMIT_CHANGE_LOG {
+        bigint log_id PK
+        bigint user_id FK
+        varchar txn_type
+        decimal old_per_txn
+        decimal old_daily
+        decimal new_per_txn
+        decimal new_daily
+        bigint changed_by FK
+        varchar change_reason
+        datetime created_at
+    }
+    TRANSACTION {
+        bigint txn_id PK
+        char public_id UK
+        char txn_no UK
+        bigint user_id FK
+        varchar txn_type
+        decimal amount
+        char currency_code FK
+        bigint card_id FK
+        bigint merchant_id FK
+        varchar status
+        varchar biz_order_no
+        varchar counterparty_snapshot
+        varchar remark
+        datetime txn_time
+        datetime created_at
+    }
+    ACCOUNT_FLOW {
+        bigint flow_id PK
+        bigint account_id FK
+        bigint txn_id FK
+        varchar direction
+        decimal amount
+        char currency_code FK
+        decimal balance_after
+        datetime flow_time
+        datetime created_at
+    }
+    PAYEE {
+        bigint payee_id PK
+        char public_id UK
+        bigint user_id FK
+        varchar payee_name
+        char payee_account_no
+        varchar remark
+        tinyint is_deleted
+        datetime created_at
+    }
+    MERCHANT {
+        bigint merchant_id PK
+        varchar merchant_name
+        varchar category
+        varchar status
+        datetime created_at
+        datetime updated_at
+    }
+    REVERSAL {
+        bigint reversal_id PK
+        bigint original_txn_id UK,FK
+        bigint reversal_txn_id UK,FK
+        varchar reason
+        bigint operator_id FK
+        datetime created_at
+    }
+    IDEMPOTENCY_KEY {
+        bigint idem_id PK
+        bigint user_id FK
+        varchar api_path
+        char idem_key
+        char request_digest
+        text response_body
+        datetime expires_at
+        datetime created_at
+    }
+    DEPOSIT_PRODUCT {
+        bigint product_id PK
+        varchar product_name
+        smallint term_months
+        decimal annual_rate
+        decimal min_amount
+        char currency_code
+        varchar status
+        datetime created_at
+        datetime updated_at
+    }
+    DEPOSIT_CONTRACT {
+        bigint contract_id PK
+        char public_id UK
+        char contract_no UK
+        bigint user_id FK
+        bigint account_id FK
+        bigint product_id FK
+        decimal principal
+        decimal annual_rate_snapshot
+        smallint term_months_snapshot
+        date start_date
+        date maturity_date
+        decimal early_rate_snapshot
+        varchar status
+        datetime settled_at
+        datetime created_at
+        datetime updated_at
+    }
+    INTEREST_RECORD {
+        bigint record_id PK
+        varchar biz_key UK
+        bigint account_id FK
+        bigint contract_id FK
+        varchar interest_type
+        date period_start
+        date period_end
+        decimal rate
+        smallint days
+        decimal interest_amount
+        varchar status
+        bigint txn_id FK
+        datetime posted_at
+        datetime created_at
+    }
+    WEALTH_PRODUCT {
+        bigint product_id PK
+        varchar product_name
+        varchar risk_level
+        smallint term_days
+        decimal annual_yield
+        decimal min_amount
+        tinyint early_redeem_enabled
+        varchar status
+        datetime created_at
+        datetime updated_at
+    }
+    WEALTH_ORDER {
+        bigint order_id PK
+        char public_id UK
+        char order_no UK
+        bigint user_id FK
+        bigint product_id FK
+        bigint account_id FK
+        decimal amount
+        decimal annual_yield_snapshot
+        smallint term_days_snapshot
+        date start_date
+        date maturity_date
+        decimal actual_income
+        varchar status
+        bigint txn_id UK,FK
+        datetime created_at
+        datetime updated_at
+    }
+    WEALTH_POSITION {
+        bigint position_id PK
+        bigint user_id FK
+        bigint product_id FK
+        bigint order_id UK,FK
+        decimal principal
+        date start_date
+        date maturity_date
+        varchar status
+        datetime created_at
+        datetime updated_at
+    }
+    WEALTH_INCOME {
+        bigint income_id PK
+        bigint order_id FK
+        date accrual_date
+        decimal amount
+        varchar status
+        bigint txn_id FK
+        datetime paid_at
+        datetime created_at
+    }
+    FUND {
+        bigint fund_id PK
+        varchar fund_code UK
+        varchar fund_name
+        varchar fund_type
+        varchar risk_level
+        varchar status
+        datetime created_at
+        datetime updated_at
+    }
+    FUND_NAV {
+        bigint nav_id PK
+        bigint fund_id FK
+        date nav_date
+        decimal unit_nav
+        bigint published_by FK
+        datetime published_at
+        datetime created_at
+    }
+    FUND_ORDER {
+        bigint order_id PK
+        char public_id UK
+        char order_no UK
+        bigint user_id FK
+        bigint fund_id FK
+        bigint account_id FK
+        varchar direction
+        decimal amount
+        decimal units
+        decimal nav_snapshot
+        decimal rounding_diff
+        decimal realized_income
+        varchar status
+        bigint txn_id UK,FK
+        datetime created_at
+        datetime updated_at
+    }
+    FUND_POSITION {
+        bigint position_id PK
+        bigint user_id FK
+        bigint fund_id FK
+        decimal units
+        decimal avg_cost
+        varchar status
+        datetime created_at
+        datetime updated_at
+    }
+    CARD_PRODUCT {
+        bigint product_id PK
+        varchar product_name
+        varchar card_level
+        decimal credit_limit_min
+        decimal credit_limit_max
+        varchar annual_fee_rule
+        varchar status
+        datetime created_at
+        datetime updated_at
+    }
+    CREDIT_CARD_APPLICATION {
+        bigint application_id PK
+        char public_id UK
+        char application_no UK
+        bigint user_id FK
+        bigint card_product_id FK
+        varchar occupation
+        decimal annual_income
+        decimal approved_limit
+        varchar status
+        tinyint pending_marker
+        varchar reject_reason
+        datetime applied_at
+        bigint reviewed_by FK
+        datetime reviewed_at
+        datetime created_at
+        datetime updated_at
+    }
+    CREDIT_CARD {
+        bigint card_id PK
+        char public_id UK
+        char card_no UK
+        bigint user_id FK
+        bigint application_id UK,FK
+        bigint card_product_id FK
+        decimal total_limit
+        decimal used_limit
+        tinyint bill_day
+        tinyint due_day
+        tinyint active_marker
+        varchar status
+        datetime issued_at
+        datetime created_at
+        datetime updated_at
+    }
+    CREDIT_CARD_BILL {
+        bigint bill_id PK
+        char public_id UK
+        char bill_no UK
+        bigint card_id FK
+        char bill_period
+        date period_start
+        date period_end
+        decimal bill_amount
+        decimal paid_amount
+        decimal unpaid_amount
+        date due_date
+        decimal overdue_interest
+        varchar status
+        datetime generated_at
+        datetime created_at
+        datetime updated_at
+    }
+    BILL_ITEM {
+        bigint item_id PK
+        bigint bill_id FK
+        bigint txn_id UK,FK
+        bigint merchant_id FK
+        varchar merchant_name_snapshot
+        decimal amount
+        datetime posted_at
+        datetime created_at
+    }
+    REPAYMENT {
+        bigint repayment_id PK
+        bigint card_id FK
+        bigint bill_id FK
+        bigint account_id FK
+        decimal amount
+        bigint txn_id UK,FK
+        varchar status
+        datetime repaid_at
+        datetime created_at
+    }
+    MARKET_DATA_SOURCE {
+        bigint source_id PK
+        varchar source_name
+        varchar source_type
+        varchar url
+        varchar status
+        datetime created_at
+        datetime updated_at
+    }
+    FX_RATE_BATCH {
+        bigint batch_id PK
+        bigint source_id FK
+        varchar source_type
+        datetime published_at
+        datetime collected_at
+        smallint quote_unit
+        varchar status
+        tinyint need_confirm
+        bigint confirmed_by FK
+        datetime confirmed_at
+        bigint operator_id FK
+        varchar source_url
+        varchar remark
+        datetime created_at
+    }
+    FX_RATE_ITEM {
+        bigint item_id PK
+        bigint batch_id FK
+        char currency_code FK
+        varchar currency_cn_name
+        decimal spot_buy
+        decimal cash_buy
+        decimal spot_sell
+        decimal cash_sell
+        decimal boc_conversion
+        decimal norm_spot_buy
+        decimal norm_spot_sell
+        decimal norm_conversion
+        datetime created_at
+    }
+    FX_QUOTE {
+        bigint quote_id PK
+        char public_id UK
+        bigint user_id FK
+        varchar direction
+        char from_currency
+        char to_currency
+        decimal from_amount
+        decimal to_amount_estimated
+        decimal rate
+        varchar rate_type
+        bigint batch_id FK
+        datetime expires_at
+        varchar status
+        datetime created_at
+    }
+    FX_ORDER {
+        bigint order_id PK
+        char public_id UK
+        char order_no UK
+        bigint user_id FK
+        bigint quote_id UK,FK
+        bigint batch_id FK
+        bigint from_account_id FK
+        bigint to_account_id FK
+        char from_currency
+        char to_currency
+        decimal from_amount
+        decimal to_amount
+        decimal rate_snapshot
+        decimal rounding_diff
+        decimal cny_equivalent
+        bigint txn_id UK,FK
+        varchar status
+        datetime created_at
+    }
+    CRYPTO_ASSET {
+        bigint asset_id PK
+        varchar asset_code UK
+        varchar asset_name
+        tinyint display_decimals
+        tinyint is_active
+        int sort_order
+        datetime created_at
+    }
+    CRYPTO_PRICE {
+        bigint price_id PK
+        bigint asset_id FK
+        varchar source
+        varchar symbol
+        varchar quote_currency
+        decimal price
+        decimal bid_price
+        decimal ask_price
+        decimal usd_cny_rate
+        bigint fx_batch_id FK
+        decimal cny_reference_price
+        datetime market_ts
+        datetime collected_at
+        datetime created_at
+    }
+    CRYPTO_POSITION {
+        bigint position_id PK
+        bigint user_id FK
+        bigint asset_id FK
+        decimal quantity
+        decimal avg_cost
+        decimal realized_income
+        varchar status
+        datetime created_at
+        datetime updated_at
+    }
+    CRYPTO_ORDER {
+        bigint order_id PK
+        char public_id UK
+        char order_no UK
+        bigint user_id FK
+        bigint asset_id FK
+        bigint account_id FK
+        varchar direction
+        decimal quantity
+        decimal price_snapshot
+        bigint price_id FK
+        decimal usd_price
+        decimal usd_cny_rate
+        decimal cny_amount
+        decimal realized_income
+        bigint txn_id UK,FK
+        varchar status
+        datetime created_at
+    }
+    DEMO_WALLET_ADDRESS {
+        bigint address_id PK
+        bigint asset_id FK
+        varchar network
+        varchar address
+        varchar label
+        varchar explorer_url_template
+        varchar status
+        datetime created_at
+        datetime updated_at
+    }
+    APPROVAL_RECORD {
+        bigint approval_id PK
+        char public_id UK
+        char approval_no UK
+        varchar biz_type
+        bigint biz_id
+        varchar apply_detail
+        bigint applicant_id FK
+        bigint approver_id FK
+        varchar result
+        varchar reason
+        datetime applied_at
+        datetime reviewed_at
+        datetime created_at
+        datetime updated_at
+    }
+    BATCH_JOB {
+        bigint job_id PK
+        varchar job_no UK
+        varchar job_type
+        date biz_date
+        varchar status
+        int total_count
+        int success_count
+        int fail_count
+        smallint retry_count
+        datetime started_at
+        datetime finished_at
+        datetime created_at
+    }
+    BATCH_JOB_LOG {
+        bigint log_id PK
+        bigint job_id FK
+        varchar object_type
+        varchar object_id
+        varchar result
+        varchar error_message
+        datetime created_at
+    }
+    WORKDAY_CALENDAR {
+        date cal_date PK
+        tinyint is_workday
+        varchar holiday_name
+        smallint cal_year
+    }
+    SYSTEM_CONFIG {
+        varchar config_key PK
+        varchar config_value
+        varchar value_type
+        varchar value_range
+        varchar description
+        bigint updated_by FK
+        datetime updated_at
+    }

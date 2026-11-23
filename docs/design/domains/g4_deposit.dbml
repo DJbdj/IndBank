@@ -1,0 +1,142 @@
+// 数据域子图 E-R（dbdiagram.io 导入后导出 PNG）
+// 源：docs/design/schema.dbml（全域）；本文件含本域实体及其外键父表。
+
+
+Table bank_account {
+  account_id bigint [pk, increment]
+  public_id char(36) [unique, not null]
+  account_no char(16) [unique, not null, note: 'DI-06 前4位机构码+12位序列']
+  user_id bigint [not null]
+  currency_code char(3) [not null]
+  balance decimal(18,2) [not null, default: 0, note: 'CHECK>=0；D6冗余：与流水同事务+核对视图']
+  frozen_amount decimal(18,2) [not null, default: 0, note: 'DI-22 CHECK>=0且<=balance；可用=余额-冻结（BR-GEN-09）']
+  status varchar(20) [not null, default: 'ACTIVE', note: 'ACTIVE/FROZEN/LOST/CLOSED（13.1）；迁移受BR-ACC-02状态机']
+  active_marker tinyint [null, note: 'D1/M3：STORED 生成列 IF(status=ACTIVE,1,NULL)，DB 自动同步唯一性']
+  account_alias varchar(32) [null, note: 'BR-ACC-06 仅本人可见']
+  default_marker tinyint [null, note: 'D1同款NULL技巧：默认账户=1 其余NULL（BR-ACC-06）']
+  opened_at datetime(3) [not null]
+  closed_at datetime(3) [null]
+  created_at datetime(3) [not null]
+  updated_at datetime(3) [not null]
+
+  indexes {
+    (user_id, currency_code, active_marker) [unique, name: 'uk_user_ccy_active']
+    (user_id, default_marker) [unique, name: 'uk_user_default']
+    user_id
+  }
+
+  Note: '活期账户（7.1 bank_account）；审核通过后创建 初始ACTIVE（BR-ACC-01）；销户保留历史（7.7）'
+}
+
+Table deposit_contract {
+  contract_id bigint [pk, increment]
+  public_id char(36) [unique, not null]
+  contract_no char(19) [unique, not null, note: 'DEP+yyyyMMdd+8位（13.2）']
+  user_id bigint [not null]
+  account_id bigint [not null, note: '扣款/支取入账账户']
+  product_id bigint [not null]
+  principal decimal(18,2) [not null, note: 'CHECK>0']
+  annual_rate_snapshot decimal(9,6) [not null, note: '合同利率不随产品调息变化（BR-DEP-06）']
+  term_months_snapshot smallint [not null]
+  start_date date [not null, note: '起息日']
+  maturity_date date [not null, note: 'CHECK>=start_date（7.4）']
+  early_rate_snapshot decimal(9,6) [null, note: '提前支取按活期0.20%（BR-DEP-03）']
+  status varchar(20) [not null, default: 'ACTIVE', note: 'ACTIVE/MATURED/EARLY_WITHDRAWN/CLOSED（13.1）']
+  settled_at datetime(3) [null]
+  created_at datetime(3) [not null]
+  updated_at datetime(3) [not null]
+
+  indexes {
+    user_id
+    (status, maturity_date) [name: 'idx_status_maturity']
+  }
+
+  Note: '用户定期存款（7.1 deposit_contract）；利息=本金*利率*实际天数/365 单利 算头不算尾（BR-DEP-02）；到期顺延按 workday_calendar（BR-DEP-05）'
+}
+
+Table deposit_product {
+  product_id bigint [pk, increment]
+  product_name varchar(64) [not null]
+  term_months smallint [not null, note: '3/6/12/24/36（BR-DEP-01）seed各1']
+  annual_rate decimal(9,6) [not null, note: 'DI-14；调息只影响新合同（BR-DEP-06）']
+  min_amount decimal(18,2) [not null, default: 1000, note: '起存默认1000元（BR-DEP-01）']
+  currency_code char(3) [not null, default: 'CNY', note: '仅人民币（BR-DEP-01/2.5）']
+  status varchar(20) [not null, default: 'ACTIVE', note: 'ACTIVE/DISABLED 停用不可新购']
+  created_at datetime(3) [not null]
+  updated_at datetime(3) [not null]
+
+  Note: '定期存款产品（7.1 deposit_product）'
+}
+
+Table interest_record {
+  record_id bigint [pk, increment]
+  biz_key varchar(64) [unique, not null, note: '幂等键：DM:{contract}/DE:{contract}/DQ:{account}:{yyyyQ}']
+  account_id bigint [not null]
+  contract_id bigint [null, note: '活期利息为空']
+  interest_type varchar(20) [not null, note: 'DEPOSIT_MATURITY/DEPOSIT_EARLY/DEMAND_QUARTERLY']
+  period_start date [not null]
+  period_end date [not null]
+  rate decimal(9,6) [not null]
+  days smallint [not null, note: '算头不算尾（BR-DEP-02）']
+  interest_amount decimal(18,2) [not null, note: 'CHECK>0']
+  status varchar(20) [not null, note: 'PENDING/POSTED/FAILED']
+  txn_id bigint [null, note: '入账交易（INTEREST类型）']
+  posted_at datetime(3) [null, note: '入账时间']
+  created_at datetime(3) [not null]
+
+  indexes {
+    (account_id, created_at)
+  }
+
+  Note: '定/活期利息记录（7.1 interest_record）；活期0.20%按日计息 季末月20日结息21日入账 仅CNY（BR-DEP-04）；同合同只支付一次（BR-DEP-05）'
+}
+
+Table transaction {
+  txn_id bigint [pk, increment]
+  public_id char(36) [unique, not null]
+  txn_no char(21) [unique, not null, note: 'DI-15 TXN+yyyyMMdd+10位 事务内生成（BR-GEN-10）']
+  user_id bigint [not null]
+  txn_type varchar(20) [not null, note: 'D7矩阵：TRANSFER/PAYMENT/DEPOSIT_IN/DEPOSIT_OUT/WM_BUY/WM_REDEEM/FUND_SUB/FUND_REDEEM/FX_EXCHANGE/CRYPTO_BUY/CRYPTO_SELL/CARD_PAY/CARD_REPAY/DEMO_DEPOSIT/INTEREST/REVERSAL']
+  amount decimal(18,2) [not null, note: 'CHECK>0（7.4）；JPY整数位由服务层保证（D11）']
+  currency_code char(3) [not null]
+  card_id bigint [null, note: 'CARD_PAY/CARD_REPAY 类型必填（SP账单归集/还款定位 设计阶段补全）']
+  merchant_id bigint [null, note: 'PAYMENT 类型必填（消费商户 账单明细快照来源）']
+  status varchar(20) [not null, note: 'PENDING/SUCCESS/FAILED/REVERSED（13.1）；成功不可改 只可冲正（BR-TXN-04）']
+  biz_order_no varchar(21) [null, note: '关联业务单号（DEP/WM/FD/FX/CR/BILL）；权威链接=各订单表txn_id']
+  counterparty_snapshot varchar(64) [null, note: 'BR-TXN-06 回单对手方快照（脱敏展示）']
+  remark varchar(128) [null]
+  txn_time datetime(3) [not null]
+  created_at datetime(3) [not null]
+
+  indexes {
+    (user_id, txn_time)
+    (txn_type, txn_time)
+    status
+  }
+
+  Note: '所有资金交易主记录（7.1 transaction/DS-03）；同事务完成余额+流水+订单状态（BR-GEN-03）；锁序=先转出后转入（BR-GEN-12）'
+}
+
+Table user {
+  user_id bigint [pk, increment, note: 'DI-01 不对外暴露']
+  public_id char(36) [unique, not null, note: 'UUID 对外标识（D4）']
+  username varchar(32) [unique, not null, note: 'DI-02 4-20位字母数字下划线']
+  real_name varchar(32) [not null, note: '实名；页面脱敏展示']
+  id_card_cipher varbinary(512) [not null, note: 'DI-04 密文 AES-GCM 密钥环境变量（D2）']
+  id_card_bidx char(64) [unique, not null, note: 'HMAC-SHA256 盲索引 支撑唯一约束（D2）']
+  phone char(11) [unique, not null, note: 'DI-03 登录标识故置于 user（7.1 关键属性非穷尽）']
+  status varchar(20) [not null, default: 'ACTIVE', note: 'ACTIVE/DISABLED/LOCKED（13.1）']
+  must_change_password tinyint(1) [not null, default: 0, note: '管理员首登强制改密（表7-12）']
+  last_login_at datetime(3) [null]
+  created_at datetime(3) [not null]
+  updated_at datetime(3) [not null]
+
+  Note: '普通用户与管理员账号（7.1 user）；密码哈希不存本表，规范化后统一落 security_credential（第5章转换说明）'
+}
+
+Ref: deposit_contract.user_id > user.user_id
+Ref: deposit_contract.account_id > bank_account.account_id
+Ref: deposit_contract.product_id > deposit_product.product_id
+Ref: interest_record.account_id > bank_account.account_id
+Ref: interest_record.contract_id > deposit_contract.contract_id
+Ref: interest_record.txn_id > transaction.txn_id

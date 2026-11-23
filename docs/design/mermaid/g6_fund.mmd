@@ -1,0 +1,104 @@
+erDiagram
+    FUND ||--o{ FUND_NAV : "fund_id"
+    USER ||--o{ FUND_NAV : "published_by"
+    USER ||--o{ FUND_ORDER : "user_id"
+    FUND ||--o{ FUND_ORDER : "fund_id"
+    BANK_ACCOUNT ||--o{ FUND_ORDER : "account_id"
+    TRANSACTION ||--o{ FUND_ORDER : "txn_id"
+    USER ||--o{ FUND_POSITION : "user_id"
+    FUND ||--o{ FUND_POSITION : "fund_id"
+    BANK_ACCOUNT {
+        bigint account_id PK
+        char public_id UK
+        char account_no UK
+        bigint user_id
+        char currency_code
+        decimal balance
+        decimal frozen_amount
+        varchar status
+        tinyint active_marker
+        varchar account_alias
+        tinyint default_marker
+        datetime opened_at
+        datetime closed_at
+        datetime created_at
+        datetime updated_at
+    }
+    FUND {
+        bigint fund_id PK
+        varchar fund_code UK
+        varchar fund_name
+        varchar fund_type
+        varchar risk_level
+        varchar status
+        datetime created_at
+        datetime updated_at
+    }
+    FUND_NAV {
+        bigint nav_id PK
+        bigint fund_id FK
+        date nav_date
+        decimal unit_nav
+        bigint published_by FK
+        datetime published_at
+        datetime created_at
+    }
+    FUND_ORDER {
+        bigint order_id PK
+        char public_id UK
+        char order_no UK
+        bigint user_id FK
+        bigint fund_id FK
+        bigint account_id FK
+        varchar direction
+        decimal amount
+        decimal units
+        decimal nav_snapshot
+        decimal rounding_diff
+        decimal realized_income
+        varchar status
+        bigint txn_id UK,FK
+        datetime created_at
+        datetime updated_at
+    }
+    FUND_POSITION {
+        bigint position_id PK
+        bigint user_id FK
+        bigint fund_id FK
+        decimal units
+        decimal avg_cost
+        varchar status
+        datetime created_at
+        datetime updated_at
+    }
+    TRANSACTION {
+        bigint txn_id PK
+        char public_id UK
+        char txn_no UK
+        bigint user_id
+        varchar txn_type
+        decimal amount
+        char currency_code
+        bigint card_id
+        bigint merchant_id
+        varchar status
+        varchar biz_order_no
+        varchar counterparty_snapshot
+        varchar remark
+        datetime txn_time
+        datetime created_at
+    }
+    USER {
+        bigint user_id PK
+        char public_id UK
+        varchar username UK
+        varchar real_name
+        varbinary id_card_cipher
+        char id_card_bidx UK
+        char phone UK
+        varchar status
+        tinyint must_change_password
+        datetime last_login_at
+        datetime created_at
+        datetime updated_at
+    }
