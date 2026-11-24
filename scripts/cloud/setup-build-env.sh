@@ -38,7 +38,11 @@ sudo apt-get update -y
 sudo apt-get install -y \
   build-essential cmake git pkg-config curl unzip rsync ccache file binutils \
   libjsoncpp-dev uuid-dev zlib1g-dev libssl-dev libc-ares-dev \
-  libbrotli-dev libyaml-cpp-dev libmariadb-dev libmariadb-dev-compat
+  libbrotli-dev libyaml-cpp-dev libmariadb-dev libmariadb-dev-compat \
+  libargon2-dev libcrypt-dev
+# libargon2-dev / libcrypt-dev：D12 密码哈希（Argon2id 首选 / bcrypt 备选）。
+# 两者都以【静态库】链入产物（见 sync-backend.ps1 PORTABLE 块），
+# 不引入运行环境白名单外的动态依赖。
 
 echo "→ [2/5] 确认 jsoncpp 静态库存在（发行版缺则源码构建）..."
 # 实测：Ubuntu 24.04 (noble) 的 libjsoncpp-dev 1.9.5-6build1 不再附带
@@ -79,6 +83,29 @@ if [ ! -f "$JSONCPP_A" ]; then
   sudo cp "$JSONCPP_BUILT" /usr/local/lib/libjsoncpp.a
 fi
 ls -l /usr/lib/x86_64-linux-gnu/libjsoncpp.a /usr/local/lib/libjsoncpp.a
+
+echo "→ [2b/5] 确认密码哈希静态库（D12：Argon2id 首选 / bcrypt 备选）..."
+# libargon2-dev（noble 0~20190702）与 libcrypt-dev（libxcrypt 4.4.x）
+# 正常都附带 .a。缺 .a 时从源码补建（与 jsoncpp 同法：Release + PIC）。
+ARGON2_A=/usr/lib/x86_64-linux-gnu/libargon2.a
+if [ ! -f "$ARGON2_A" ] && [ ! -f /usr/local/lib/libargon2.a ]; then
+  echo "  发行版未提供 libargon2.a，从源码构建 phc-winner-argon2 20190702（静态+PIC）..."
+  ARGON2_SRC="$HOME/argon2-src"
+  if [ ! -d "$ARGON2_SRC/.git" ]; then
+    rm -rf "$ARGON2_SRC"
+    git clone --depth 1 --branch 20190702 https://github.com/p-h-c/phc-winner-argon2.git "$ARGON2_SRC" \
+      || git clone --depth 1 --branch 20190702 https://gitee.com/mirrors/phc-winner-argon2.git "$ARGON2_SRC"
+  fi
+  make -C "$ARGON2_SRC" libargon2.a CFLAGS="-O2 -fPIC -std=c89 -Wall -Wextra"
+  sudo cp "$ARGON2_SRC/libargon2.a" /usr/local/lib/libargon2.a
+fi
+CRYPT_A=/usr/lib/x86_64-linux-gnu/libcrypt.a
+if [ ! -f "$CRYPT_A" ] && [ ! -f /usr/local/lib/libcrypt.a ]; then
+  echo "[FATAL] 未找到 libcrypt.a（libxcrypt 静态库）。bcrypt 备选方案不可用，停止。" >&2
+  exit 1
+fi
+ls -l /usr/lib/x86_64-linux-gnu/libargon2.a /usr/local/lib/libargon2.a 2>/dev/null || true
+ls -l "$CRYPT_A" /usr/local/lib/libcrypt.a 2>/dev/null || true
 
 echo "→ [3/5] 静态编译 Drogon $DROGON_VERSION ..."
 if command -v drogon_ctl >/dev/null 2>&1 \
@@ -160,6 +187,6 @@ drogon_ctl version
 { cmake --version | head -1 || true; }
 { ldd --version | head -1 || true; }
 dpkg -l libjsoncpp25 libjsoncpp-dev libssl3 libssl-dev \
-        libmariadb3 libmariadb-dev 2>/dev/null | grep '^ii' || true
+        libmariadb3 libmariadb-dev libargon2-1 libargon2-dev libcrypt-dev 2>/dev/null | grep '^ii' || true
 
 echo "[OK] 构建环境初始化完成 (JOBS=$JOBS)"

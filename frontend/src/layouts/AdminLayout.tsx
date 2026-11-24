@@ -1,4 +1,4 @@
-import { Layout, Menu, Tag, Typography } from 'antd';
+import { Button, Layout, Menu, Space, Tag, Typography } from 'antd';
 import {
   AuditOutlined,
   DatabaseOutlined,
@@ -7,6 +7,7 @@ import {
   TeamOutlined,
 } from '@ant-design/icons';
 import { Outlet, useLocation, useNavigate } from 'react-router-dom';
+import { useAuthStore } from '@/features/auth/store';
 
 const { Header, Sider, Content, Footer } = Layout;
 
@@ -22,6 +23,13 @@ const MENU = [
 export default function AdminLayout() {
   const navigate = useNavigate();
   const { pathname } = useLocation();
+  const user = useAuthStore((s) => s.user);
+  const logout = useAuthStore((s) => s.logout);
+
+  const onLogout = async () => {
+    await logout();
+    navigate('/admin/login', { replace: true });
+  };
 
   return (
     <Layout style={{ minHeight: '100vh' }}>
@@ -40,9 +48,14 @@ export default function AdminLayout() {
         <Tag color="gold" style={{ marginLeft: 16 }}>
           银行工作人员
         </Tag>
-        <span style={{ marginLeft: 'auto', color: 'rgba(255,255,255,.75)', fontSize: 13 }}>
-          管理端
-        </span>
+        <Space size={12} style={{ marginLeft: 'auto' }}>
+          <span style={{ color: 'rgba(255,255,255,.75)', fontSize: 13 }}>
+            {user ? user.username : '管理端'}
+          </span>
+          <Button size="small" ghost onClick={() => void onLogout()}>
+            退出登录
+          </Button>
+        </Space>
       </Header>
 
       <Layout>

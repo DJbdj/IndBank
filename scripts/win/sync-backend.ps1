@@ -16,13 +16,16 @@
        字节且退出码仍为 0。文件传输一律 scp，远端路径一律绝对路径，
        pull 后强制 sha256 校验。
     3. 工作空间重建后 token 会变：用 -Target 参数传入新的 SSH 目标。
+    4. 2026-11-23 新工作空间（vgbqod）实测：网关 SFTP 子系统不可用
+       （scp 默认走 sftp，表现为 "Sending subsystem: sftp" 后 exit -1）。
+       所有 scp 必须加 -O 走传统 SCP 协议；sha256 校验照常强制。
 #>
 [CmdletBinding()]
 param(
   [ValidateSet('push', 'pull')]
   [string]$Direction = 'push',
   [switch]$Rebuild,
-  [string]$Target = '1f951c286fe42af3cb3ccf8180eb755bfcf9c9d3-wrkper@wrkper.88q5n6vn.ssh.cloudstudio.work'
+  [string]$Target = '251beaea7033205cdd519a1a727772bacf21319f-vgbqod@vgbqod.clvol20v.ssh.cloudstudio.work'
 )
 $ErrorActionPreference = 'Stop'
 
@@ -122,12 +125,12 @@ try {
     $r = Invoke-Native $sshExe (@('-n') + $SshOpts + @($Target, "rm -rf $Remote/backend && mkdir -p $Remote/artifacts $Remote/scripts/cloud"))
     if ($r.Code -ne 0) { throw "远端建目录失败: $($r.Lines -join ' ')" }
 
-    $r = Invoke-Native $scpExe (@('-q', '-r') + $SshOpts + @((To-Posix $stageBackend), "${Target}:$Remote/"))
+    $r = Invoke-Native $scpExe (@('-O', '-q', '-r') + $SshOpts + @((To-Posix $stageBackend), "${Target}:$Remote/"))
     if ($r.Code -ne 0) { Write-Host ($r.Lines -join "`n"); throw 'scp 上传 backend 失败' }
 
     $cloudScript = Join-Path $Root 'scripts\cloud\setup-build-env.sh'
     if (Test-Path $cloudScript) {
-      $r = Invoke-Native $scpExe (@('-q') + $SshOpts + @((To-Posix $cloudScript), "${Target}:$Remote/scripts/cloud/"))
+      $r = Invoke-Native $scpExe (@('-O', '-q') + $SshOpts + @((To-Posix $cloudScript), "${Target}:$Remote/scripts/cloud/"))
       if ($r.Code -ne 0) { throw 'scp 上传 setup-build-env.sh 失败' }
     }
 
@@ -158,13 +161,26 @@ option(INDBANK_PORTABLE_BINARY "Static-link libstdc++/libgcc for cross-distro po
 if(INDBANK_PORTABLE_BINARY)
   target_link_options(${PROJECT_NAME} PRIVATE -static-libstdc++ -static-libgcc -Wl,--as-needed)
 endif()
+# -- D12 password hashing: STATIC libargon2 (Argon2id) + libcrypt (bcrypt) --
+# NAMES lib*.a forces static archives: no new dynamic deps beyond whitelist.
+find_library(INDBANK_ARGON2_A NAMES libargon2.a)
+find_library(INDBANK_CRYPT_A NAMES libcrypt.a)
+if(INDBANK_ARGON2_A)
+  target_compile_definitions(${PROJECT_NAME} PRIVATE INDBANK_HAVE_ARGON2=1)
+  target_link_libraries(${PROJECT_NAME} PRIVATE ${INDBANK_ARGON2_A})
+endif()
+if(INDBANK_CRYPT_A)
+  target_compile_definitions(${PROJECT_NAME} PRIVATE INDBANK_HAVE_CRYPT=1)
+  target_link_libraries(${PROJECT_NAME} PRIVATE ${INDBANK_CRYPT_A})
+endif()
 BLKEOF
 if [ ! -f /usr/local/lib/libdrogon.a ]; then
   echo "[FATAL] 构建节点缺少 Drogon 静态库（工作空间可能已被回收）。"
   echo "        请先执行: bash REMOTE_DIR/scripts/cloud/setup-build-env.sh"
   exit 1
 fi
-if [ ! -d build ]; then
+if [ ! -f build/Makefile ]; then
+  rm -rf build
   cmake -S backend -B build -DCMAKE_BUILD_TYPE=Release -DINDBANK_PORTABLE_BINARY=ON \
         -DCMAKE_PREFIX_PATH=/usr/local -DCMAKE_CXX_COMPILER_LAUNCHER=ccache \
         -DCMAKE_EXPORT_COMPILE_COMMANDS=ON > /tmp/indbank_cfg.log 2>&1 \
@@ -176,6 +192,14 @@ cd artifacts && sha256sum indbank_api.bin > indbank_api.sha256 && cat indbank_ap
 echo "__REBUILD_OK__"
 '@
       $remoteCmd = $remoteCmd -replace 'REMOTE_DIR', $Remote
+      # ⚠️ ps1 文件是 CRLF，多行 here-string 会把 \r 带进远端命令：
+      #    zsh 的 heredoc 终止符变成 "BLKEOF\r" 永不匹配 → 整段 parse error
+      #    （2026-11-23 新节点首次联机 -Rebuild 实测暴露）。发送前必须剥 CR。
+      $remoteCmd = $remoteCmd -replace "`r", ''
+      # ⚠️ PS5.1 向原生 exe 传参不会转义内嵌双引号（CRT 解析时剥掉），
+      #    远端 heredoc 里的 option("...") 会变成裸词 → CMake 报错。
+      #    发送前把 " 预转义为 \"（2026-11-23 实测）。
+      $remoteCmd = $remoteCmd -replace '"', '\"'
       $r = Invoke-Native $sshExe (@('-n') + $SshOpts + @($Target, $remoteCmd))
       $r.Lines | ForEach-Object { Write-Host "  $_" }
       if ($r.Code -ne 0 -or ($r.Lines -notcontains '__REBUILD_OK__')) { throw '云端编译失败，见上方输出' }
@@ -185,10 +209,10 @@ echo "__REBUILD_OK__"
   else {
     # ---------------- PULL：取回产物（scp 绝对路径 + 强制校验）----------------
     Write-Host "`n→ 取回产物..." -ForegroundColor DarkCyan
-    $r = Invoke-Native $scpExe (@('-q') + $SshOpts + @("${Target}:$Remote/artifacts/indbank_api.bin", (To-Posix (Join-Path $Backend 'indbank_api.bin'))))
+    $r = Invoke-Native $scpExe (@('-O', '-q') + $SshOpts + @("${Target}:$Remote/artifacts/indbank_api.bin", (To-Posix (Join-Path $Backend 'indbank_api.bin'))))
     if ($r.Code -ne 0) { Write-Host ($r.Lines -join "`n"); throw 'scp 取回 indbank_api.bin 失败（确认远端已产出，可先 -Rebuild）' }
-    $null = Invoke-Native $scpExe (@('-q') + $SshOpts + @("${Target}:$Remote/artifacts/indbank_api.sha256", (To-Posix (Join-Path $Backend 'indbank_api.sha256'))))
-    $null = Invoke-Native $scpExe (@('-q') + $SshOpts + @("${Target}:$Remote/artifacts/BUILD_REPORT.md", (To-Posix (Join-Path $Root 'docs\BUILD_REPORT.md'))))
+    $null = Invoke-Native $scpExe (@('-O', '-q') + $SshOpts + @("${Target}:$Remote/artifacts/indbank_api.sha256", (To-Posix (Join-Path $Backend 'indbank_api.sha256'))))
+    $null = Invoke-Native $scpExe (@('-O', '-q') + $SshOpts + @("${Target}:$Remote/artifacts/BUILD_REPORT.md", (To-Posix (Join-Path $Root 'docs\BUILD_REPORT.md'))))
 
     Push-Location $Backend
     $prev = $ErrorActionPreference; $ErrorActionPreference = 'Continue'

@@ -35,5 +35,13 @@
       "connection_number": 4,
       "is_fast": false
     }
-  ]
+  ],
+
+  "custom_config": {
+    "allowed_origins": [
+      "http://localhost:5173",
+      "http://127.0.0.1:5173"
+    ],
+    "cookie_secure": false
+  }
 }

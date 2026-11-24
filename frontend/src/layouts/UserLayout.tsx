@@ -1,4 +1,4 @@
-import { Layout, Menu, Typography } from 'antd';
+import { Button, Layout, Menu, Space, Typography } from 'antd';
 import {
   BankOutlined,
   CreditCardOutlined,
@@ -6,10 +6,12 @@ import {
   FundOutlined,
   GlobalOutlined,
   LineChartOutlined,
+  SafetyOutlined,
   SwapOutlined,
   WalletOutlined,
 } from '@ant-design/icons';
 import { Outlet, useLocation, useNavigate } from 'react-router-dom';
+import { useAuthStore } from '@/features/auth/store';
 
 const { Header, Sider, Content, Footer } = Layout;
 
@@ -22,6 +24,7 @@ const { Header, Sider, Content, Footer } = Layout;
 const MENU = [
   { key: '/portal/health', icon: <DashboardOutlined />, label: '环境自检' },
   { key: '/portal/accounts', icon: <BankOutlined />, label: '我的账户' },
+  { key: '/portal/security', icon: <SafetyOutlined />, label: '安全中心' },
   { key: '/portal/transactions', icon: <SwapOutlined />, label: '转账与消费' },
   { key: '/portal/deposits', icon: <WalletOutlined />, label: '存款业务' },
   { key: '/portal/investments', icon: <FundOutlined />, label: '理财与基金' },
@@ -33,6 +36,13 @@ const MENU = [
 export default function UserLayout() {
   const navigate = useNavigate();
   const { pathname } = useLocation();
+  const user = useAuthStore((s) => s.user);
+  const logout = useAuthStore((s) => s.logout);
+
+  const onLogout = async () => {
+    await logout();
+    navigate('/login', { replace: true });
+  };
 
   return (
     <Layout style={{ minHeight: '100vh' }}>
@@ -48,9 +58,14 @@ export default function UserLayout() {
         <Typography.Title level={4} style={{ color: '#fff', margin: 0, lineHeight: 1 }}>
           IndBank 个人网上银行
         </Typography.Title>
-        <span style={{ marginLeft: 'auto', color: 'rgba(255,255,255,.75)', fontSize: 13 }}>
-          个人用户端
-        </span>
+        <Space size={12} style={{ marginLeft: 'auto' }}>
+          <span style={{ color: 'rgba(255,255,255,.75)', fontSize: 13 }}>
+            {user ? `${user.username}（${user.real_name}）` : '个人用户端'}
+          </span>
+          <Button size="small" ghost onClick={() => void onLogout()}>
+            退出登录
+          </Button>
+        </Space>
       </Header>
 
       <Layout>

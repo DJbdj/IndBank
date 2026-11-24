@@ -26,18 +26,29 @@ export class BizError extends Error {
 const http = axios.create({
   baseURL: '/api',
   timeout: 15000,
-  withCredentials: true, // B4 接入会话/Cookie 后需要
+  withCredentials: true, // 会话 Cookie（indbank_sid / indbank_admin_sid）
 });
+
+/**
+ * 401 统一处理钩子：auth store 加载时注册（清登录态 + 按端别跳登录页）。
+ * 用注册式而非直接 import store，避免 http ↔ store 循环依赖。
+ */
+let unauthorizedHandler: (() => void) | null = null;
+export function setUnauthorizedHandler(fn: () => void): void {
+  unauthorizedHandler = fn;
+}
 
 http.interceptors.response.use(
   (resp) => resp,
   (err: AxiosError<ApiEnvelope>) => {
     const status = err.response?.status;
+    const url = err.config?.url ?? '';
+    // 登录入口自身的 401（凭据错误/锁定）交给页面展示，不做全局跳转
+    const isAuthEntry = url.includes('/auth/login');
 
-    // B4 完成认证后：这里应先清空 Zustand 登录态再跳转
-    if (status === 401) {
-      // TODO(B4): useAuthStore.getState().clear()
-      window.location.assign('/login');
+    if (status === 401 && !isAuthEntry) {
+      if (unauthorizedHandler) unauthorizedHandler();
+      else window.location.assign('/login');
     }
 
     const message =
@@ -45,10 +56,12 @@ http.interceptors.response.use(
       (err.code === 'ECONNABORTED'
         ? '请求超时，请确认 WSL 中的后端服务已启动（端口 8080）'
         : status === undefined
-          ? '无法连接后端服务，请确认已执行 scripts/wsl/dev-backend.sh'
+          ? '无法连接后端服务，请确认已执行 scripts/wsl/run-backend.sh'
           : `请求失败（HTTP ${status}）`);
 
-    return Promise.reject(new BizError(status ?? -1, message, status));
+    // 业务码优先（后端 failAuto 已把 40101/40301 等同步到 HTTP 状态码）
+    const code = err.response?.data?.code ?? status ?? -1;
+    return Promise.reject(new BizError(code, message, status));
   },
 );
 
@@ -61,15 +74,22 @@ async function unwrap<T>(env: ApiEnvelope<T>): Promise<T> {
  * 幂等键生成器。
  * 组件验收表第 4 项要求"资金接口使用幂等键"，
  * B6 转账/消费/兑换调用 post 时传 { idempotent: true } 即自动附带请求头。
+ * ⚠️ 必须是纯 UUID（36 位）：idempotency_key.idem_key 为 CHAR(36)（DI-16），
+ * 旧实现拼 Date.now() 前缀会超长被 MariaDB 拒绝（B3 修正）。
  */
 export function idempotencyKey(): string {
   const c = globalThis.crypto;
-  if (c && 'randomUUID' in c) return `${Date.now()}-${c.randomUUID()}`;
-  return `${Date.now()}-${Math.random().toString(36).slice(2, 12)}`;
+  if (c && 'randomUUID' in c) return c.randomUUID();
+  // 非安全上下文兜底（localhost 开发环境均有 randomUUID，此分支仅防御）
+  return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, (ch) => {
+    const r = (Math.random() * 16) | 0;
+    const v = ch === 'x' ? r : (r & 0x3) | 0x8;
+    return v.toString(16);
+  });
 }
 
 export const api = {
-  get: async <T>(url: string, params?: Record<string, unknown>): Promise<T> =>
+  get: async <T>(url: string, params?: object): Promise<T> =>
     unwrap((await http.get<ApiEnvelope<T>>(url, { params })).data),
 
   post: async <T>(
