@@ -85,6 +85,132 @@ export interface LoginLogItem {
   created_at: string;
 }
 
+// ---- B4 认证扩展 / 安全中心 / 管理端 ----
+
+export interface RegisterResult {
+  public_id: string;
+  username: string;
+}
+
+export interface SessionItem {
+  public_id: string;
+  endpoint: Endpoint;
+  ip_address: string;
+  device_info: string;
+  created_at: string;
+  last_active_at: string;
+  expires_at: string;
+  is_current: boolean;
+}
+
+export interface ProfileSecurity {
+  has_trade_password: boolean;
+  trade_locked_until: string | null;
+  login_password_updated_at: string | null;
+}
+
+/** GET /profile 完整响应（B4 扩展安全状态与实名状态） */
+export interface ProfileFull extends Profile {
+  created_at: string;
+  id_card: string | null; // 脱敏；seed 占位密文为 null
+  realname_status: 'VERIFIED' | 'CHANGE_PENDING';
+  security: ProfileSecurity;
+}
+
+export interface PrivacyConsent {
+  current_version: string;
+  policy_text: string;
+  consents: { policy_version: string; consented_at: string }[];
+}
+
+export interface AdminUserItem {
+  public_id: string;
+  username: string;
+  real_name: string;
+  phone: string;
+  status: string;
+  must_change_password: boolean;
+  created_at: string;
+  last_login_at: string | null;
+}
+
+export interface AuditLogItem {
+  action_type: string;
+  object_type: string;
+  object_id: string;
+  before_value: string;
+  after_value: string;
+  result: 'SUCCESS' | 'FAILED';
+  ip_address: string;
+  operator_username: string;
+  created_at: string;
+}
+
+// ---- B5 账户/卡/申请/审核 ----
+
+export interface AccountApplicationItem {
+  public_id: string;
+  application_no: string;
+  currency_code: string;
+  status: 'PENDING' | 'APPROVED' | 'REJECTED' | 'CANCELLED';
+  reject_reason: string;
+  applied_at: string;
+  reviewed_at: string | null;
+}
+
+export interface CardItem {
+  public_id: string;
+  card_no: string;
+  status: string;
+  issued_at: string;
+  account_public_id: string;
+  account_no: string;
+  currency_code: string;
+  account_status: string;
+}
+
+export interface AccountDetail extends AccountItem {
+  card: { public_id: string; card_no: string; status: string } | null;
+  pending_approvals: string[];
+}
+
+export type ApprovalBizType =
+  | 'ACCOUNT_OPEN'
+  | 'UNLOSS'
+  | 'UNFREEZE'
+  | 'CLOSE_ACCOUNT'
+  | 'CREDIT_CARD'
+  | 'REAL_NAME_CHANGE';
+
+export interface ApprovalItem {
+  public_id: string;
+  approval_no: string;
+  biz_type: ApprovalBizType;
+  result: 'PENDING' | 'APPROVED' | 'REJECTED';
+  reason: string;
+  apply_detail: string;
+  applicant_username: string;
+  applied_at: string;
+  reviewed_at: string | null;
+}
+
+export interface ApprovalDetail extends ApprovalItem {
+  business?: {
+    application_public_id?: string;
+    application_no?: string;
+    application_status?: string;
+    account_public_id?: string;
+    account_no?: string;
+    account_status?: string;
+    currency_code?: string;
+  };
+}
+
+export interface AdminAccountItem extends AccountItem {
+  username: string;
+  user_public_id: string;
+}
+
 export interface AccountItem {
   public_id: string;
   account_no: string; // 已脱敏：6222 **** **** 1234
@@ -96,4 +222,54 @@ export interface AccountItem {
   account_alias: string;
   is_default: boolean;
   opened_at: string;
+}
+
+// ---------------------------------------------------------------------
+// B6 资金引擎 Part1（接口清单 §3.5 / §4.1 / §6.6）
+// ---------------------------------------------------------------------
+
+/** 收款账户校验回显（全部脱敏） */
+export interface RecipientInfo {
+  exists: boolean;
+  account_no_masked?: string;
+  payee_name?: string;
+  currency_code?: string;
+  status?: string;
+}
+
+/** POST /transfers 响应（幂等回放返回同一对象） */
+export interface TransferResult {
+  public_id: string;
+  txn_no: string;
+  amount: Decimal;
+  currency_code: string;
+  status: string;
+  counterparty_masked: string;
+  txn_time: string;
+  balance_after: Decimal;
+}
+
+export interface TransactionItem {
+  public_id: string;
+  txn_no: string;
+  txn_type: string;
+  amount: Decimal;
+  currency_code: string;
+  status: string;
+  counterparty_snapshot: string;
+  remark: string;
+  txn_time: string;
+}
+
+/** 交易详情/回单：含借贷双流水（只追加不改不删） */
+export interface TransactionDetail extends TransactionItem {
+  flows: {
+    direction: 'DEBIT' | 'CREDIT';
+    amount: Decimal;
+    currency_code: string;
+    balance_after: Decimal;
+    account_public_id: string;
+    account_no_masked: string;
+    flow_time: string;
+  }[];
 }

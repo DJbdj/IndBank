@@ -4,23 +4,57 @@
 #include "common/Mask.h"
 #include "common/Paging.h"
 #include "common/Validate.h"
+#include "services/AccountService.h"
 
 /**
- * 账户查询（接口清单 §3.3，B3 只实现只读列表；开户/挂失/销户在 B5）。
- * GET /api/v1/accounts —— 本人账户列表（分页）。
- * 金额一律 DECIMAL 字符串直传（AGENTS §4）；可用余额 = balance - frozen_amount
- * 由 SQL 计算（DECIMAL 精确运算），不做任何浮点运算。
- * 账号脱敏在序列化层统一处理（报告 8.5），完整值仅 B5 reveal 接口。
+ * 账户与开户申请（接口清单 §3.3，B5）。
+ * GET  /accounts                    本人账户列表（B3 起）
+ * POST /account-applications        开户申请（B5）
+ * GET  /account-applications        本人申请状态（B5）
+ * GET  /accounts/{id}               账户详情（脱敏，B5）
+ * PUT  /accounts/{id}/default       默认账户/别名（B5）
+ * POST /accounts/{id}/close         销户申请（B5，走审核）
+ * 管理侧：PUT /admin/accounts/{id}/freeze（原因必填）/ unfreeze（发起解冻审核）
+ * 金额一律 Decimal 字符串；可用余额由 SQL 计算；账号脱敏序列化层统一。
  */
 class AccountController : public drogon::HttpController<AccountController>
 {
 public:
     METHOD_LIST_BEGIN
     ADD_METHOD_TO(AccountController::list, "/api/v1/accounts", drogon::Get, "AuthFilter");
+    ADD_METHOD_TO(AccountController::applyOpen, "/api/v1/account-applications", drogon::Post, "AuthFilter");
+    ADD_METHOD_TO(AccountController::listApplications, "/api/v1/account-applications", drogon::Get, "AuthFilter");
+    ADD_METHOD_TO(AccountController::detail, "/api/v1/accounts/{id}", drogon::Get, "AuthFilter");
+    ADD_METHOD_TO(AccountController::setDefaultAlias, "/api/v1/accounts/{id}/default", drogon::Put, "AuthFilter");
+    ADD_METHOD_TO(AccountController::applyClose, "/api/v1/accounts/{id}/close", drogon::Post, "AuthFilter");
+    ADD_METHOD_TO(AccountController::adminList, "/api/v1/admin/accounts", drogon::Get, "AuthFilter", "AdminFilter");
+    ADD_METHOD_TO(AccountController::freeze, "/api/v1/admin/accounts/{id}/freeze", drogon::Put, "AuthFilter", "AdminFilter");
+    ADD_METHOD_TO(AccountController::initUnfreeze, "/api/v1/admin/accounts/{id}/unfreeze", drogon::Put, "AuthFilter", "AdminFilter");
     METHOD_LIST_END
 
     drogon::Task<> list(const drogon::HttpRequestPtr req,
                         std::function<void(const drogon::HttpResponsePtr&)> callback);
+    drogon::Task<> applyOpen(const drogon::HttpRequestPtr req,
+                             std::function<void(const drogon::HttpResponsePtr&)> callback);
+    drogon::Task<> listApplications(const drogon::HttpRequestPtr req,
+                                    std::function<void(const drogon::HttpResponsePtr&)> callback);
+    drogon::Task<> detail(const drogon::HttpRequestPtr req,
+                          std::function<void(const drogon::HttpResponsePtr&)> callback,
+                          std::string id);
+    drogon::Task<> setDefaultAlias(const drogon::HttpRequestPtr req,
+                                   std::function<void(const drogon::HttpResponsePtr&)> callback,
+                                   std::string id);
+    drogon::Task<> applyClose(const drogon::HttpRequestPtr req,
+                              std::function<void(const drogon::HttpResponsePtr&)> callback,
+                              std::string id);
+    drogon::Task<> adminList(const drogon::HttpRequestPtr req,
+                             std::function<void(const drogon::HttpResponsePtr&)> callback);
+    drogon::Task<> freeze(const drogon::HttpRequestPtr req,
+                          std::function<void(const drogon::HttpResponsePtr&)> callback,
+                          std::string id);
+    drogon::Task<> initUnfreeze(const drogon::HttpRequestPtr req,
+                                std::function<void(const drogon::HttpResponsePtr&)> callback,
+                                std::string id);
 };
 
 drogon::Task<> AccountController::list(
@@ -36,7 +70,6 @@ drogon::Task<> AccountController::list(
         callback(bank::failAuto(bank::err::kBadRequest, e.what()));
         co_return;
     }
-
     try {
         auto db = drogon::app().getDbClient("bank");
         auto c = co_await db->execSqlCoro(
@@ -47,9 +80,9 @@ drogon::Task<> AccountController::list(
             "       (balance - frozen_amount) AS available_amount, status, account_alias, "
             "       default_marker, DATE_FORMAT(opened_at, '%Y-%m-%d %H:%i:%s') AS opened_at "
             "FROM bank_account WHERE user_id = ? "
-            "ORDER BY default_marker DESC, opened_at ASC LIMIT ? OFFSET ?",
-            userId, pg.size, pg.offset());
-
+            "ORDER BY default_marker DESC, opened_at ASC LIMIT " +
+                std::to_string(pg.size) + " OFFSET " + std::to_string(pg.offset()),
+            userId);
         Json::Value list(Json::arrayValue);
         for (const auto& row : rows) {
             Json::Value item;
@@ -72,5 +105,74 @@ drogon::Task<> AccountController::list(
         LOG_ERROR << "accounts db error: " << e.base().what();
         callback(bank::failAuto(bank::err::kDbError, "服务暂时不可用，请稍后重试"));
     }
+    co_return;
+}
+
+drogon::Task<> AccountController::applyOpen(
+    const drogon::HttpRequestPtr req,
+    std::function<void(const drogon::HttpResponsePtr&)> callback)
+{
+    callback(co_await bank::account::applyOpen(req));
+    co_return;
+}
+
+drogon::Task<> AccountController::listApplications(
+    const drogon::HttpRequestPtr req,
+    std::function<void(const drogon::HttpResponsePtr&)> callback)
+{
+    callback(co_await bank::account::listApplications(req));
+    co_return;
+}
+
+drogon::Task<> AccountController::detail(
+    const drogon::HttpRequestPtr req,
+    std::function<void(const drogon::HttpResponsePtr&)> callback,
+    std::string id)
+{
+    callback(co_await bank::account::detail(req, id));
+    co_return;
+}
+
+drogon::Task<> AccountController::setDefaultAlias(
+    const drogon::HttpRequestPtr req,
+    std::function<void(const drogon::HttpResponsePtr&)> callback,
+    std::string id)
+{
+    callback(co_await bank::account::setDefaultAlias(req, id));
+    co_return;
+}
+
+drogon::Task<> AccountController::applyClose(
+    const drogon::HttpRequestPtr req,
+    std::function<void(const drogon::HttpResponsePtr&)> callback,
+    std::string id)
+{
+    callback(co_await bank::account::applyClose(req, id));
+    co_return;
+}
+
+drogon::Task<> AccountController::adminList(
+    const drogon::HttpRequestPtr req,
+    std::function<void(const drogon::HttpResponsePtr&)> callback)
+{
+    callback(co_await bank::account::adminList(req));
+    co_return;
+}
+
+drogon::Task<> AccountController::freeze(
+    const drogon::HttpRequestPtr req,
+    std::function<void(const drogon::HttpResponsePtr&)> callback,
+    std::string id)
+{
+    callback(co_await bank::account::freeze(req, id));
+    co_return;
+}
+
+drogon::Task<> AccountController::initUnfreeze(
+    const drogon::HttpRequestPtr req,
+    std::function<void(const drogon::HttpResponsePtr&)> callback,
+    std::string id)
+{
+    callback(co_await bank::account::initUnfreeze(req, id));
     co_return;
 }

@@ -5,6 +5,7 @@
 #include <string>
 
 #include "common/ApiResponse.h"
+#include "services/FieldCrypto.h"
 
 /**
  * IndBank API 入口。
@@ -28,6 +29,19 @@ int main(int argc, char* argv[])
     }
 
     drogon::app().loadConfigFile(cfgPath);
+
+    // D2（报告 8.3）：字段加密密钥缺失即拒绝启动，避免空密钥/默认密钥运行。
+    // 密钥经环境变量注入（run-backend.sh 从 ~/.config/indbank/keys.env 加载）。
+    if (!bank::field::keysAvailable()) {
+        std::cerr << "\n[FATAL] 缺少字段加密密钥环境变量 INDBANK_IDCARD_KEY / INDBANK_BIDX_KEY\n"
+                  << "        （须为 64 位 hex = 32 字节）。生成方式：\n"
+                  << "          mkdir -p ~/.config/indbank\n"
+                  << "          printf 'INDBANK_IDCARD_KEY=%s\\nINDBANK_BIDX_KEY=%s\\n' \\\n"
+                  << "            \"$(openssl rand -hex 32)\" \"$(openssl rand -hex 32)\" \\\n"
+                  << "            > ~/.config/indbank/keys.env\n"
+                  << "        密钥不入版本库；run-backend.sh 会自动加载该文件。\n\n";
+        return 1;
+    }
 
     // 全局兜底：任何逃逸到框架层的异常都不把内部信息吐给前端。
     // 组件验收表第 9 项。

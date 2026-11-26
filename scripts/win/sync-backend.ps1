@@ -186,7 +186,11 @@ if [ ! -f build/Makefile ]; then
         -DCMAKE_EXPORT_COMPILE_COMMANDS=ON > /tmp/indbank_cfg.log 2>&1 \
     || { echo "--- configure 失败，日志尾部 ---"; tail -20 /tmp/indbank_cfg.log; exit 1; }
 fi
-cmake --build build -j4 2>&1 | tail -6 || exit 1
+cmake --build build -j4 > /tmp/indbank_build.log 2>&1
+BUILD_RC=$?
+tail -6 /tmp/indbank_build.log
+# 2026-11-24 修复：原先 `| tail` 吞掉编译退出码，失败时 cp 旧二进制冒充新产物
+[ $BUILD_RC -eq 0 ] || exit 1
 cp build/indbank_api artifacts/indbank_api.bin || exit 1
 cd artifacts && sha256sum indbank_api.bin > indbank_api.sha256 && cat indbank_api.sha256
 echo "__REBUILD_OK__"

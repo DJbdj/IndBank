@@ -14,7 +14,9 @@ import type { ReactNode } from 'react';
  *     okText: '确认转账',
  *     onOk: () => transactionsApi.transfer(...),
  *   });
- * onOk 返回 Promise 时确认按钮自动 loading，失败弹窗不关闭。
+ * onOk 返回 Promise 时确认按钮自动 loading。
+ * ⚠️ antd v6：onOk 内重抛 rejection 会产生 unhandled rejection（ActionButton 不接），
+ *    失败提示请在 onOk 内 catch 后 message.error（与 B5/B6 各页一致）。
  */
 export function useConfirmAction() {
   const { modal } = App.useApp();

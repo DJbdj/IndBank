@@ -2,13 +2,17 @@
 
 #include "common/ApiResponse.h"
 #include "common/Crypto.h"
+#include "common/IdentityRules.h"
 #include "common/Mask.h"
+#include "common/RateLimiter.h"
 #include "common/Validate.h"
 #include "db/DbUtil.h"
 #include "services/AuditService.h"
 #include "services/ConfigService.h"
+#include "services/FieldCrypto.h"
 #include "services/PasswordService.h"
 
+#include <cstdlib>
 #include <memory>
 
 namespace bank::auth {
@@ -73,6 +77,60 @@ drogon::Task<HttpResponsePtr> loginFailure(std::shared_ptr<Transaction> tr,
                         : failAuto(err::kDbError, "服务暂时不可用，请稍后重试");
 }
 
+// 凭据校验 + 失败计数/锁定（LOGIN 与 TRADE 共用；锁定期不做哈希运算）
+enum class CredCheck { Ok, Wrong, Locked, Missing };
+
+drogon::Task<CredCheck> checkCredential(
+    const std::shared_ptr<Transaction>& tr,
+    int64_t userId,
+    const std::string& type,
+    const std::string& plain,
+    int threshold,
+    int lockMinutes,
+    int64_t& lockSecondsLeft)
+{
+    lockSecondsLeft = 0;
+    auto r = co_await tr->execSqlCoro(
+        "SELECT credential_id, credential_hash, fail_count, "
+        "       TIMESTAMPDIFF(SECOND, NOW(3), lock_until) AS lock_left "
+        "FROM security_credential WHERE user_id = ? AND credential_type = ? FOR UPDATE",
+        userId, type);
+    if (r.empty()) co_return CredCheck::Missing;
+    const auto row = r[0];
+    lockSecondsLeft = row["lock_left"].isNull() ? 0 : row["lock_left"].as<int64_t>();
+    if (lockSecondsLeft > 0) co_return CredCheck::Locked;
+    if (!security::verifyPassword(plain, row["credential_hash"].as<std::string>())) {
+        const int fails = row["fail_count"].as<int>() + 1;
+        if (fails >= threshold)
+            co_await tr->execSqlCoro(
+                "UPDATE security_credential SET fail_count = ?, "
+                "lock_until = DATE_ADD(NOW(3), INTERVAL ? MINUTE) WHERE credential_id = ?",
+                fails, lockMinutes, row["credential_id"].as<int64_t>());
+        else
+            co_await tr->execSqlCoro(
+                "UPDATE security_credential SET fail_count = ? WHERE credential_id = ?",
+                fails, row["credential_id"].as<int64_t>());
+        co_return CredCheck::Wrong;
+    }
+    co_await tr->execSqlCoro(
+        "UPDATE security_credential SET fail_count = 0, lock_until = NULL WHERE credential_id = ?",
+        row["credential_id"].as<int64_t>());
+    co_return CredCheck::Ok;
+}
+
+// trade_pwd_lock 参数形如 "5/30"（次数/分钟）
+drogon::Task<std::pair<int, int>> tradeLockParams()
+{
+    const std::string raw = co_await ConfigService::instance().getString("trade_pwd_lock", "5/30");
+    const auto slash = raw.find('/');
+    int n = 5, m = 30;
+    if (slash != std::string::npos) {
+        n = std::atoi(raw.substr(0, slash).c_str());
+        m = std::atoi(raw.substr(slash + 1).c_str());
+    }
+    co_return std::make_pair(n > 0 ? n : 5, m > 0 ? m : 30);
+}
+
 drogon::Cookie makeSessionCookie(const std::string& endpoint,
                                  const std::string& token,
                                  int maxAgeSeconds)
@@ -131,6 +189,15 @@ drogon::Task<HttpResponsePtr> login(const drogon::HttpRequestPtr& req,
     }
     catch (const validate::ValidationError& e) {
         co_return failAuto(err::kBadRequest, e.what());
+    }
+
+    // 用户名维度限流（与 RateLimitFilter 的 IP+接口维度叠加，报告 8.1.4）
+    {
+        const auto& rl = drogon::app().getCustomConfig()["rate_limit"];
+        if (!RateLimiter::instance().allow(username + "|login",
+                                           rl.get("login_max", 10).asInt(),
+                                           rl.get("window_seconds", 60).asInt()))
+            co_return failAuto(err::kTooManyRequests, "操作过于频繁，请稍后再试");
     }
 
     const std::string ip = clientIp(req);
@@ -213,6 +280,15 @@ drogon::Task<HttpResponsePtr> login(const drogon::HttpRequestPtr& req,
             "WHERE credential_id = ?",
             cred["credential_id"].as<int64_t>());
 
+        // ---- bcrypt → Argon2id 透明升级（D12，登录成功路径）----
+        if (security::needsRehash(storedHash)) {
+            const std::string upgraded = security::hashPassword(password);
+            if (!upgraded.empty())
+                co_await tr->execSqlCoro(
+                    "UPDATE security_credential SET credential_hash = ? WHERE credential_id = ?",
+                    upgraded, cred["credential_id"].as<int64_t>());
+        }
+
         // ---- 账号状态（密码正确后才暴露，防枚举）----
         if (u["status"].as<std::string>() != "ACTIVE") {
             co_return co_await loginFailure(std::move(tr), userId, username, endpoint, ip, ua,
@@ -232,6 +308,20 @@ drogon::Task<HttpResponsePtr> login(const drogon::HttpRequestPtr& req,
                 err::kForbidden,
                 endpoint == "ADMIN" ? "该账号无管理端登录权限" : "该账号不能从用户端入口登录",
                 requestId);
+        }
+
+        // ---- 并发会话上限 3（FR-AUTH-08）：超限踢最旧活跃会话 ----
+        for (;;) {
+            auto cnt = co_await tr->execSqlCoro(
+                "SELECT COUNT(*) AS n FROM user_session "
+                "WHERE user_id = ? AND endpoint = ? AND revoked_at IS NULL AND expires_at > NOW(3)",
+                userId, endpoint);
+            if (cnt[0]["n"].as<int64_t>() < 3) break;
+            co_await tr->execSqlCoro(
+                "UPDATE user_session SET revoked_at = NOW(3) "
+                "WHERE user_id = ? AND endpoint = ? AND revoked_at IS NULL AND expires_at > NOW(3) "
+                "ORDER BY last_active_at ASC LIMIT 1",
+                userId, endpoint);
         }
 
         // ---- 创建会话 ----
@@ -304,7 +394,7 @@ drogon::Task<std::optional<SessionInfo>> validateSession(const std::string& toke
 
     auto r = co_await db::bankDb()->execSqlCoro(
         "SELECT s.session_id, s.public_id AS session_public_id, s.user_id, s.endpoint, "
-        "       u.public_id AS user_public_id, u.username "
+        "       u.public_id AS user_public_id, u.username, u.must_change_password "
         "FROM user_session s JOIN `user` u ON u.user_id = s.user_id "
         "WHERE s.token_hash = ? AND s.revoked_at IS NULL "
         "  AND s.expires_at > NOW(3) "
@@ -338,6 +428,7 @@ drogon::Task<std::optional<SessionInfo>> validateSession(const std::string& toke
     info.username        = row["username"].as<std::string>();
     info.roleCode        = endpoint;
     info.endpoint        = endpoint;
+    info.mustChangePassword = row["must_change_password"].as<bool>();
     co_return info;
 }
 
@@ -377,6 +468,417 @@ drogon::Task<HttpResponsePtr> logout(const drogon::HttpRequestPtr& req)
     catch (const drogon::orm::DrogonDbException& e) {
         LOG_ERROR << "logout db error: " << e.base().what();
         co_return failAuto(err::kDbError, "服务暂时不可用，请稍后重试");
+    }
+}
+
+// =====================================================================
+// B4：注册（FR-AUTH-01）
+// =====================================================================
+drogon::Task<HttpResponsePtr> registerUser(const drogon::HttpRequestPtr& req)
+{
+    std::string username, password, realName, idCard, phone, consentVersion;
+    try {
+        if (!originAllowed(req))
+            co_return failAuto(err::kForbidden, "不允许的跨域请求");
+        const auto& body = validate::jsonObject(req);
+        username       = validate::requireString(body, "username", 4, 20, "用户名");
+        password       = validate::requireString(body, "password", 8, 20, "登录密码");
+        realName       = validate::requireString(body, "real_name", 2, 32, "姓名");
+        idCard         = validate::requireString(body, "id_card", 18, 18, "身份证号");
+        phone          = validate::requireString(body, "phone", 11, 11, "手机号");
+        consentVersion = validate::requireString(body, "consent_version", 1, 16, "隐私条款版本");
+        if (!identity::isValidUsername(username))
+            throw validate::ValidationError("用户名须为 4-20 位字母、数字或下划线");
+        if (!identity::isStrongPassword(password))
+            throw validate::ValidationError("登录密码须为 8-20 位且同时包含字母与数字");
+        if (!identity::isValidPhone(phone))
+            throw validate::ValidationError("手机号格式不正确");
+        idCard = identity::normalizeIdCard(idCard);
+        if (!identity::isValidIdCard18(idCard))
+            throw validate::ValidationError("身份证号校验位不合法");
+        if (consentVersion != kPrivacyPolicyVersion)
+            throw validate::ValidationError("请确认当前版本隐私条款（" +
+                                            std::string(kPrivacyPolicyVersion) + "）");
+    }
+    catch (const validate::ValidationError& e) {
+        co_return failAuto(err::kBadRequest, e.what());
+    }
+
+    const std::string ip = clientIp(req);
+    const std::string requestId = crypto::uuidV4();
+    const std::string bidx = field::blindIndex(idCard);
+    const std::string cipher = field::encryptIdCard(idCard);
+    if (bidx.empty() || cipher.empty()) {
+        LOG_ERROR << "field crypto unavailable on register";
+        co_return failAuto(err::kInternalError, "服务器内部错误");
+    }
+    const std::string hash = security::hashPassword(password);
+    if (hash.empty()) {
+        LOG_ERROR << "password hash unavailable on register";
+        co_return failAuto(err::kInternalError, "服务器内部错误");
+    }
+
+    try {
+        auto tr = co_await db::bankDb()->newTransactionCoro();
+        // 唯一性：用户名 / 手机号 / 身份证盲索引（UNIQUE 兜底）
+        auto dup = co_await tr->execSqlCoro(
+            "SELECT username, phone, id_card_bidx FROM `user` "
+            "WHERE username = ? OR phone = ? OR id_card_bidx = ?",
+            username, phone, bidx);
+        if (!dup.empty()) {
+            const auto row = dup[0];
+            std::string msg = "该身份证号已被注册";
+            if (row["username"].as<std::string>() == username) msg = "用户名已存在";
+            else if (row["phone"].as<std::string>() == phone) msg = "手机号已被注册";
+            co_return failAuto(err::kConflict, msg);  // tr 析构回滚（无写操作）
+        }
+        const std::string publicId = crypto::uuidV4();
+        auto ins = co_await tr->execSqlCoro(
+            "INSERT INTO `user` "
+            "(public_id, username, real_name, id_card_cipher, id_card_bidx, phone, status, must_change_password) "
+            "VALUES (?, ?, ?, ?, ?, ?, 'ACTIVE', 0)",
+            publicId, username, realName, cipher, bidx, phone);
+        const int64_t userId = static_cast<int64_t>(ins.insertId());
+        auto role = co_await tr->execSqlCoro(
+            "SELECT role_id FROM role WHERE role_code = 'USER' AND status = 'ACTIVE'");
+        if (role.empty()) {
+            LOG_ERROR << "USER role missing";
+            co_return failAuto(err::kInternalError, "服务器内部错误");
+        }
+        co_await tr->execSqlCoro(
+            "INSERT INTO user_role (user_id, role_id, assigned_at) VALUES (?, ?, NOW(3))",
+            userId, role[0]["role_id"].as<int64_t>());
+        co_await tr->execSqlCoro(
+            "INSERT INTO security_credential (user_id, credential_type, credential_hash, fail_count) "
+            "VALUES (?, 'LOGIN', ?, 0)",
+            userId, hash);
+        co_await tr->execSqlCoro(
+            "INSERT INTO privacy_consent (user_id, policy_version, consented_at, ip_address) "
+            "VALUES (?, ?, NOW(3), ?)",
+            userId, consentVersion, ip);
+
+        audit::Entry e;
+        e.operatorId   = userId;
+        e.operatorRole = "USER";
+        e.actionType   = "REGISTER";
+        e.objectType   = "USER";
+        e.objectId     = publicId;
+        e.requestId    = requestId;
+        e.ipAddress    = ip;
+        e.result       = "SUCCESS";
+        co_await audit::write(tr, e);
+
+        const bool committed = co_await db::commit(std::move(tr));
+        if (!committed)
+            co_return failAuto(err::kDbError, "服务暂时不可用，请稍后重试");
+        Json::Value data;
+        data["public_id"] = publicId;
+        data["username"]  = username;
+        co_return ok(data);  // 不自动开户、不自动登录（FR-AUTH-01）
+    }
+    catch (const drogon::orm::DrogonDbException& e) {
+        LOG_ERROR << "register db error: " << e.base().what();
+        co_return failAuto(err::kDbError, "服务暂时不可用，请稍后重试");
+    }
+}
+
+// =====================================================================
+// B4：修改登录密码（FR-AUTH-05；表 8-7 撤销全部会话）
+// =====================================================================
+drogon::Task<HttpResponsePtr> changeLoginPassword(const drogon::HttpRequestPtr& req)
+{
+    const int64_t userId = req->attributes()->get<int64_t>("userId");
+    const std::string requestId = req->attributes()->get<std::string>("requestId");
+    std::string oldPwd, newPwd, confirm;
+    try {
+        const auto& body = validate::jsonObject(req);
+        oldPwd  = validate::requireString(body, "old_password", 1, 64, "原密码");
+        newPwd  = validate::requireString(body, "new_password", 8, 20, "新密码");
+        confirm = validate::requireString(body, "confirm_password", 8, 20, "确认新密码");
+        if (newPwd != confirm)
+            throw validate::ValidationError("两次输入的新密码不一致");
+        if (!identity::isStrongPassword(newPwd))
+            throw validate::ValidationError("新密码须为 8-20 位且同时包含字母与数字");
+        if (newPwd == oldPwd)
+            throw validate::ValidationError("新密码不能与原密码相同");
+    }
+    catch (const validate::ValidationError& e) {
+        co_return failAuto(err::kBadRequest, e.what());
+    }
+
+    const int threshold = co_await ConfigService::instance().getInt("login_fail_threshold", 5);
+    const int lockMin   = co_await ConfigService::instance().getInt("login_lock_duration", 15);
+    try {
+        auto tr = co_await db::bankDb()->newTransactionCoro();
+        int64_t lockLeft = 0;
+        const auto chk = co_await checkCredential(tr, userId, "LOGIN", oldPwd,
+                                                  threshold, lockMin, lockLeft);
+        if (chk == CredCheck::Locked)
+            co_return failAuto(err::kUnauthorized,
+                               "密码错误次数过多，账号已锁定，请 " +
+                                   std::to_string((lockLeft + 59) / 60) + " 分钟后重试");
+        if (chk != CredCheck::Ok)
+            co_return failAuto(err::kUnauthorized, "原密码错误");
+        const std::string hash = security::hashPassword(newPwd);
+        if (hash.empty())
+            co_return failAuto(err::kInternalError, "服务器内部错误");
+        co_await tr->execSqlCoro(
+            "UPDATE security_credential SET credential_hash = ? "
+            "WHERE user_id = ? AND credential_type = 'LOGIN'",
+            hash, userId);
+        co_await tr->execSqlCoro(
+            "UPDATE `user` SET must_change_password = 0 WHERE user_id = ?", userId);
+        // 表 8-7：修改登录密码 → 撤销全部会话，要求重新登录
+        co_await tr->execSqlCoro(
+            "UPDATE user_session SET revoked_at = NOW(3) "
+            "WHERE user_id = ? AND revoked_at IS NULL",
+            userId);
+        audit::Entry e;
+        e.operatorId   = userId;
+        e.operatorRole = req->attributes()->get<std::string>("endpoint");
+        e.actionType   = "PASSWORD_CHANGE";
+        e.objectType   = "USER";
+        e.objectId     = req->attributes()->get<std::string>("userPublicId");
+        e.afterValue   = "all_sessions_revoked";
+        e.requestId    = requestId;
+        e.ipAddress    = clientIp(req);
+        e.result       = "SUCCESS";
+        co_await audit::write(tr, e);
+        const bool committed = co_await db::commit(std::move(tr));
+        if (!committed)
+            co_return failAuto(err::kDbError, "服务暂时不可用，请稍后重试");
+        Json::Value data;
+        data["relogin"] = true;
+        co_return ok(data);
+    }
+    catch (const drogon::orm::DrogonDbException& e) {
+        LOG_ERROR << "change password db error: " << e.base().what();
+        co_return failAuto(err::kDbError, "服务暂时不可用，请稍后重试");
+    }
+}
+
+// =====================================================================
+// B4：交易密码设置/修改（FR-AUTH-06）
+// =====================================================================
+drogon::Task<HttpResponsePtr> changeTradePassword(const drogon::HttpRequestPtr& req)
+{
+    const int64_t userId = req->attributes()->get<int64_t>("userId");
+    const std::string requestId = req->attributes()->get<std::string>("requestId");
+    std::string newTrade, loginPwd, oldTrade;
+    try {
+        const auto& body = validate::jsonObject(req);
+        newTrade = validate::requireString(body, "new_trade_password", 6, 6, "新交易密码");
+        loginPwd = validate::optionalString(body, "login_password", 64, "登录密码");
+        oldTrade = validate::optionalString(body, "old_trade_password", 6, "原交易密码");
+        if (!identity::isValidTradePassword(newTrade))
+            throw validate::ValidationError("交易密码须为 6 位数字");
+    }
+    catch (const validate::ValidationError& e) {
+        co_return failAuto(err::kBadRequest, e.what());
+    }
+
+    const auto [tradeThreshold, tradeLockMin] = co_await tradeLockParams();
+    const int loginThreshold = co_await ConfigService::instance().getInt("login_fail_threshold", 5);
+    const int loginLockMin   = co_await ConfigService::instance().getInt("login_lock_duration", 15);
+    try {
+        auto tr = co_await db::bankDb()->newTransactionCoro();
+        auto exist = co_await tr->execSqlCoro(
+            "SELECT credential_id FROM security_credential "
+            "WHERE user_id = ? AND credential_type = 'TRADE'",
+            userId);
+        const bool isChange = !exist.empty();
+        int64_t lockLeft = 0;
+        if (isChange) {
+            if (oldTrade.empty())
+                co_return failAuto(err::kBadRequest, "修改交易密码须验证原交易密码");
+            const auto chk = co_await checkCredential(tr, userId, "TRADE", oldTrade,
+                                                      tradeThreshold, tradeLockMin, lockLeft);
+            if (chk == CredCheck::Locked)
+                co_return failAuto(err::kTradePwdError,
+                                   "交易密码错误次数过多，已锁定，请 " +
+                                       std::to_string((lockLeft + 59) / 60) + " 分钟后重试");
+            if (chk != CredCheck::Ok)
+                co_return failAuto(err::kTradePwdError, "原交易密码错误");
+        } else {
+            if (loginPwd.empty())
+                co_return failAuto(err::kBadRequest, "首次设置交易密码须验证登录密码");
+            const auto chk = co_await checkCredential(tr, userId, "LOGIN", loginPwd,
+                                                      loginThreshold, loginLockMin, lockLeft);
+            if (chk == CredCheck::Locked)
+                co_return failAuto(err::kUnauthorized,
+                                   "登录密码错误次数过多，账号已锁定，请 " +
+                                       std::to_string((lockLeft + 59) / 60) + " 分钟后重试");
+            if (chk != CredCheck::Ok)
+                co_return failAuto(err::kUnauthorized, "登录密码错误");
+        }
+        // 交易密码不能与登录密码相同
+        auto loginRow = co_await tr->execSqlCoro(
+            "SELECT credential_hash FROM security_credential "
+            "WHERE user_id = ? AND credential_type = 'LOGIN'",
+            userId);
+        if (!loginRow.empty() &&
+            security::verifyPassword(newTrade, loginRow[0]["credential_hash"].as<std::string>()))
+            co_return failAuto(err::kBadRequest, "交易密码不能与登录密码相同");
+        if (!isChange && newTrade == loginPwd)
+            co_return failAuto(err::kBadRequest, "交易密码不能与登录密码相同");
+
+        const std::string hash = security::hashPassword(newTrade);
+        if (hash.empty())
+            co_return failAuto(err::kInternalError, "服务器内部错误");
+        if (isChange)
+            co_await tr->execSqlCoro(
+                "UPDATE security_credential SET credential_hash = ?, fail_count = 0, lock_until = NULL "
+                "WHERE user_id = ? AND credential_type = 'TRADE'",
+                hash, userId);
+        else
+            co_await tr->execSqlCoro(
+                "INSERT INTO security_credential (user_id, credential_type, credential_hash, fail_count) "
+                "VALUES (?, 'TRADE', ?, 0)",
+                userId, hash);
+
+        audit::Entry e;
+        e.operatorId   = userId;
+        e.operatorRole = "USER";
+        e.actionType   = isChange ? "TRADE_PWD_CHANGE" : "TRADE_PWD_SET";
+        e.objectType   = "USER";
+        e.objectId     = req->attributes()->get<std::string>("userPublicId");
+        e.requestId    = requestId;
+        e.ipAddress    = clientIp(req);
+        e.result       = "SUCCESS";
+        co_await audit::write(tr, e);
+        const bool committed = co_await db::commit(std::move(tr));
+        if (!committed)
+            co_return failAuto(err::kDbError, "服务暂时不可用，请稍后重试");
+        Json::Value data;
+        data["mode"] = isChange ? "changed" : "set";
+        co_return ok(data);
+    }
+    catch (const drogon::orm::DrogonDbException& e) {
+        LOG_ERROR << "trade password db error: " << e.base().what();
+        co_return failAuto(err::kDbError, "服务暂时不可用，请稍后重试");
+    }
+}
+
+// =====================================================================
+// B4：会话列表 / 撤销（FR-PROF-04 / U-05）
+// =====================================================================
+drogon::Task<HttpResponsePtr> listSessions(const drogon::HttpRequestPtr& req)
+{
+    const int64_t userId = req->attributes()->get<int64_t>("userId");
+    const int64_t currentSession = req->attributes()->get<int64_t>("sessionId");
+    const int idleMin = co_await ConfigService::instance().getInt("session_idle_timeout", 30);
+    try {
+        auto rows = co_await db::bankDb()->execSqlCoro(
+            "SELECT session_id, public_id, endpoint, ip_address, user_agent, "
+            "       DATE_FORMAT(created_at, '%Y-%m-%d %H:%i:%s') AS created_at, "
+            "       DATE_FORMAT(last_active_at, '%Y-%m-%d %H:%i:%s') AS last_active_at, "
+            "       DATE_FORMAT(expires_at, '%Y-%m-%d %H:%i:%s') AS expires_at "
+            "FROM user_session "
+            "WHERE user_id = ? AND revoked_at IS NULL AND expires_at > NOW(3) "
+            "  AND last_active_at > DATE_SUB(NOW(3), INTERVAL ? MINUTE) "
+            "ORDER BY created_at DESC",
+            userId, idleMin);
+        Json::Value list(Json::arrayValue);
+        for (const auto& row : rows) {
+            Json::Value item;
+            item["public_id"]      = row["public_id"].as<std::string>();
+            item["endpoint"]       = row["endpoint"].as<std::string>();
+            item["ip_address"]     = row["ip_address"].isNull() ? "" : row["ip_address"].as<std::string>();
+            item["device_info"]    = row["user_agent"].isNull() ? "" : row["user_agent"].as<std::string>();
+            item["created_at"]     = row["created_at"].as<std::string>();
+            item["last_active_at"] = row["last_active_at"].as<std::string>();
+            item["expires_at"]     = row["expires_at"].as<std::string>();
+            item["is_current"]     = row["session_id"].as<int64_t>() == currentSession;
+            list.append(item);
+        }
+        Json::Value data;
+        data["list"] = list;
+        data["max_concurrent"] = 3;
+        co_return ok(data);
+    }
+    catch (const drogon::orm::DrogonDbException& e) {
+        LOG_ERROR << "sessions db error: " << e.base().what();
+        co_return failAuto(err::kDbError, "服务暂时不可用，请稍后重试");
+    }
+}
+
+drogon::Task<HttpResponsePtr> revokeSession(const drogon::HttpRequestPtr& req,
+                                            const std::string& sessionPublicId)
+{
+    const int64_t userId = req->attributes()->get<int64_t>("userId");
+    const int64_t currentSession = req->attributes()->get<int64_t>("sessionId");
+    const std::string requestId = req->attributes()->get<std::string>("requestId");
+    try {
+        auto tr = co_await db::bankDb()->newTransactionCoro();
+        auto r = co_await tr->execSqlCoro(
+            "SELECT session_id FROM user_session "
+            "WHERE public_id = ? AND user_id = ? AND revoked_at IS NULL",
+            sessionPublicId, userId);
+        if (r.empty())
+            co_return failAuto(err::kForbidden, "无权访问该数据");
+        if (r[0]["session_id"].as<int64_t>() == currentSession)
+            co_return failAuto(err::kBadRequest, "当前会话请使用退出登录");
+        co_await tr->execSqlCoro(
+            "UPDATE user_session SET revoked_at = NOW(3) WHERE public_id = ? AND user_id = ?",
+            sessionPublicId, userId);
+        audit::Entry e;
+        e.operatorId   = userId;
+        e.operatorRole = req->attributes()->get<std::string>("endpoint");
+        e.actionType   = "SESSION_REVOKE";
+        e.objectType   = "SESSION";
+        e.objectId     = sessionPublicId;
+        e.requestId    = requestId;
+        e.ipAddress    = clientIp(req);
+        e.result       = "SUCCESS";
+        co_await audit::write(tr, e);
+        const bool committed = co_await db::commit(std::move(tr));
+        if (!committed)
+            co_return failAuto(err::kDbError, "服务暂时不可用，请稍后重试");
+        Json::Value data;
+        data["revoked"] = true;
+        co_return ok(data);
+    }
+    catch (const drogon::orm::DrogonDbException& e) {
+        LOG_ERROR << "revoke session db error: " << e.base().what();
+        co_return failAuto(err::kDbError, "服务暂时不可用，请稍后重试");
+    }
+}
+
+drogon::Task<int> verifyLoginPassword(
+    const std::shared_ptr<Transaction>& tr,
+    int64_t userId,
+    const std::string& password,
+    int threshold,
+    int lockMinutes,
+    int64_t& lockSecondsLeft)
+{
+    const auto chk = co_await checkCredential(tr, userId, "LOGIN", password,
+                                              threshold, lockMinutes, lockSecondsLeft);
+    switch (chk) {
+        case CredCheck::Ok:      co_return 0;
+        case CredCheck::Locked:  co_return 2;
+        case CredCheck::Missing: co_return 3;
+        default:                 co_return 1;
+    }
+}
+
+// =====================================================================
+// B4：交易密码校验（B6 资金接口在自身事务内复用）
+// =====================================================================
+drogon::Task<int> verifyTradePassword(
+    const std::shared_ptr<Transaction>& tr,
+    int64_t userId,
+    const std::string& tradePassword)
+{
+    const auto [threshold, lockMin] = co_await tradeLockParams();
+    int64_t lockLeft = 0;
+    const auto chk = co_await checkCredential(tr, userId, "TRADE", tradePassword,
+                                              threshold, lockMin, lockLeft);
+    switch (chk) {
+        case CredCheck::Ok:      co_return 0;
+        case CredCheck::Missing: co_return err::kNotFound;
+        case CredCheck::Locked:  co_return err::kUnauthorized;
+        default:                 co_return err::kTradePwdError;
     }
 }
 

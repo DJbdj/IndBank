@@ -1,5 +1,5 @@
 import { api } from '@/services/http';
-import type { Endpoint, LoginResult, Profile } from '@/types/api';
+import type { Endpoint, LoginResult, ProfileFull, RegisterResult } from '@/types/api';
 
 /**
  * 认证与会话接口（接口清单 §3.1，B3 最小闭环）。
@@ -16,6 +16,27 @@ export const authApi = {
 
   logout: () => api.post<{ logged_out: boolean }>('/v1/auth/logout'),
 
-  /** 本人资料（脱敏），兼作刷新后的会话恢复探针 */
-  profile: () => api.get<Profile>('/v1/profile'),
+  /** 本人资料（脱敏）+ 安全状态，兼作刷新后的会话恢复探针 */
+  profile: () => api.get<ProfileFull>('/v1/profile'),
+
+  /** 注册（FR-AUTH-01；不自动开户/不自动登录） */
+  register: (body: {
+    username: string;
+    password: string;
+    real_name: string;
+    id_card: string;
+    phone: string;
+    consent_version: string;
+  }) => api.post<RegisterResult>('/v1/auth/register', body),
+
+  /** 修改登录密码（成功后全部会话失效，须重新登录） */
+  changePassword: (body: { old_password: string; new_password: string; confirm_password: string }) =>
+    api.put<{ relogin: boolean }>('/v1/auth/password', body),
+
+  /** 交易密码设置/修改（首设带 login_password，修改带 old_trade_password） */
+  changeTradePassword: (body: {
+    new_trade_password: string;
+    login_password?: string;
+    old_trade_password?: string;
+  }) => api.put<{ mode: 'set' | 'changed' }>('/v1/auth/trade-password', body),
 };

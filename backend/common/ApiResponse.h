@@ -76,6 +76,7 @@ constexpr int kBalanceInsufficient = 40004;  // 余额/可用额度不足
 constexpr int kQuoteExpired        = 40005;  // 报价过期/行情过期
 constexpr int kTradePwdError       = 40006;  // 交易密码错误
 constexpr int kStatusInvalid       = 40902;  // 非法状态迁移
+constexpr int kTooManyRequests     = 42901;  // 频率超限（报告 8.1.4 预留扩展码，B4 登记）
 
 }  // namespace err
 
@@ -95,6 +96,7 @@ inline drogon::HttpStatusCode httpStatusFor(int code)
         case err::kNotFound:       return drogon::k404NotFound;
         case err::kConflict:
         case err::kStatusInvalid:  return drogon::k409Conflict;
+        case err::kTooManyRequests: return drogon::k429TooManyRequests;
         default:                   return drogon::k500InternalServerError;
     }
 }

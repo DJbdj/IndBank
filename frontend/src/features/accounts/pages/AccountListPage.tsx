@@ -1,5 +1,6 @@
 import { useCallback } from 'react';
-import { Card, Space, Tag, Typography } from 'antd';
+import { Button, Card, Space, Tag, Typography } from 'antd';
+import { useNavigate } from 'react-router-dom';
 import type { TableProps } from 'antd';
 import AmountText from '@/components/AmountText';
 import QueryTableShell from '@/components/QueryTableShell';
@@ -15,6 +16,7 @@ import type { AccountItem } from '@/types/api';
  * 开户/挂失/销户等写操作在 B5 批次实现。
  */
 export default function AccountListPage() {
+  const navigate = useNavigate();
   const query = useCallback(
     (params: { page: number; size: number }) => accountsApi.list(params),
     [],
@@ -78,6 +80,16 @@ export default function AccountListPage() {
       width: 180,
       render: (v: string) => formatDateTime(v),
     },
+    {
+      title: '操作',
+      key: 'op',
+      width: 80,
+      render: (_, r) => (
+        <Button size="small" onClick={() => navigate(`/portal/accounts/${r.public_id}`)}>
+          详情
+        </Button>
+      ),
+    },
   ];
 
   return (
@@ -90,7 +102,14 @@ export default function AccountListPage() {
           本人名下活期账户。完整账号查看需交易密码验证（B5 开放）；金额由后端精确计算，页面仅展示。
         </Typography.Paragraph>
       </div>
-      <Card size="small">
+      <Card
+        size="small"
+        extra={
+          <Button size="small" type="primary" onClick={() => navigate('/portal/account-open')}>
+            开户申请
+          </Button>
+        }
+      >
         <QueryTableShell<AccountItem>
           rowKey="public_id"
           columns={columns}

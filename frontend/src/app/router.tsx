@@ -3,9 +3,22 @@ import UserLayout from '@/layouts/UserLayout';
 import AdminLayout from '@/layouts/AdminLayout';
 import HealthPage from '@/features/health/pages/HealthPage';
 import LoginPage from '@/features/auth/pages/LoginPage';
+import RegisterPage from '@/features/auth/pages/RegisterPage';
+import ForcePasswordPage from '@/features/auth/pages/ForcePasswordPage';
 import RequireAuth from '@/features/auth/components/RequireAuth';
 import AccountListPage from '@/features/accounts/pages/AccountListPage';
-import LoginLogsPage from '@/features/security/pages/LoginLogsPage';
+import AccountOpenPage from '@/features/accounts/pages/AccountOpenPage';
+import AccountDetailPage from '@/features/accounts/pages/AccountDetailPage';
+import MyApplicationsPage from '@/features/accounts/pages/MyApplicationsPage';
+import CardsPage from '@/features/cards/pages/CardsPage';
+import TransferPage from '@/features/transfers/pages/TransferPage';
+import TransactionsPage from '@/features/transfers/pages/TransactionsPage';
+import ReviewWorkbenchPage from '@/features/admin/pages/ReviewWorkbenchPage';
+import AdminAccountsPage from '@/features/admin/pages/AdminAccountsPage';
+import SecurityPage from '@/features/security/pages/SecurityPage';
+import ProfilePage from '@/features/profile/pages/ProfilePage';
+import AdminUsersPage from '@/features/admin/pages/AdminUsersPage';
+import AdminLogsPage from '@/features/admin/pages/AdminLogsPage';
 import PlaceholderPage from '@/components/PlaceholderPage';
 
 /**
@@ -21,6 +34,7 @@ import PlaceholderPage from '@/components/PlaceholderPage';
 export const router = createBrowserRouter([
   { path: '/', element: <Navigate to="/portal/health" replace /> },
   { path: '/login', element: <LoginPage endpoint="USER" /> },
+  { path: '/register', element: <RegisterPage /> },
   { path: '/admin/login', element: <LoginPage endpoint="ADMIN" /> },
 
   {
@@ -34,8 +48,15 @@ export const router = createBrowserRouter([
       { index: true, element: <Navigate to="/portal/health" replace /> },
       { path: 'health', element: <HealthPage /> },
       { path: 'accounts', element: <AccountListPage /> },
-      { path: 'security', element: <LoginLogsPage /> },
-      { path: 'transactions', element: <PlaceholderPage title="转账与消费" batch="B6" /> },
+      { path: 'accounts/:id', element: <AccountDetailPage /> },
+      { path: 'account-open', element: <AccountOpenPage /> },
+      { path: 'applications', element: <MyApplicationsPage /> },
+      { path: 'cards', element: <CardsPage /> },
+      { path: 'profile', element: <ProfilePage /> },
+      { path: 'security', element: <SecurityPage /> },
+      { path: 'password', element: <ForcePasswordPage /> },
+      { path: 'transfers', element: <TransferPage /> },
+      { path: 'transactions', element: <TransactionsPage /> },
       { path: 'deposits', element: <PlaceholderPage title="存款业务" batch="C1" /> },
       { path: 'investments', element: <PlaceholderPage title="理财与基金" batch="C2" /> },
       { path: 'credit-cards', element: <PlaceholderPage title="信用卡" batch="C3" /> },
@@ -54,8 +75,11 @@ export const router = createBrowserRouter([
     children: [
       { index: true, element: <Navigate to="/admin/dashboard" replace /> },
       { path: 'dashboard', element: <PlaceholderPage title="概览" batch="B8" /> },
-      { path: 'users', element: <PlaceholderPage title="用户管理" batch="B4" /> },
-      { path: 'reviews', element: <PlaceholderPage title="业务审核" batch="B5" /> },
+      { path: 'users', element: <AdminUsersPage /> },
+      { path: 'logs', element: <AdminLogsPage /> },
+      { path: 'password', element: <ForcePasswordPage /> },
+      { path: 'reviews', element: <ReviewWorkbenchPage /> },
+      { path: 'accounts', element: <AdminAccountsPage /> },
       { path: 'products', element: <PlaceholderPage title="基础数据维护" batch="B9" /> },
       { path: 'system', element: <PlaceholderPage title="系统管理" batch="B9" /> },
     ],

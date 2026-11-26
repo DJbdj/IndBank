@@ -27,7 +27,8 @@ export default function LoginPage({ endpoint }: { endpoint: Endpoint }) {
       const user = await login(values.username, values.password, endpoint);
       message.success(`欢迎，${user.username}`);
       if (user.must_change_password) {
-        message.warning('首次登录须修改初始密码（修改入口在 B4 批次开放）');
+        navigate(isAdmin ? '/admin/password' : '/portal/password', { replace: true });
+        return;
       }
       navigate(isAdmin ? '/admin/dashboard' : '/portal/health', { replace: true });
     } catch (e) {
@@ -94,9 +95,14 @@ export default function LoginPage({ endpoint }: { endpoint: Endpoint }) {
             演示账号：{isAdmin ? 'admin / Admin@12345（首登须改密）' : 'demo_a 或 demo_b / Demo@12345'}
           </Typography.Text>
           {!isAdmin && (
-            <Typography.Link style={{ fontSize: 12 }} onClick={() => navigate('/admin/login')}>
-              银行工作人员？前往管理端登录
-            </Typography.Link>
+            <Space size={16}>
+              <Typography.Link style={{ fontSize: 12 }} onClick={() => navigate('/register')}>
+                没有账号？立即注册
+              </Typography.Link>
+              <Typography.Link style={{ fontSize: 12 }} onClick={() => navigate('/admin/login')}>
+                银行工作人员？前往管理端登录
+              </Typography.Link>
+            </Space>
           )}
         </Space>
       </Card>

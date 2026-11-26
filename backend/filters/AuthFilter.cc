@@ -12,7 +12,7 @@
  *
  * 职责：
  *   1. 写方法 CSRF Origin 白名单（报告 8.7，与 SameSite=Lax 叠加）
- *   2. 按路径前缀选 Cookie（/api/v1/admin/* → indbank_admin_sid，
+ *   2. 按路径前缀选 Cookie（/api/v1/admin/ 前缀 → indbank_admin_sid，
  *      其余 → indbank_sid），校验会话（空闲/绝对超时/撤销/账号状态）
  *   3. 会话身份注入请求属性：userId / roleCode / endpoint / requestId 等，
  *      后续控制器与服务层【只从属性取 userId】，绝不信任前端传入。
@@ -35,9 +35,28 @@ drogon::Task<drogon::HttpResponsePtr> AuthFilter::doFilter(const drogon::HttpReq
         }
 
         const bool adminPath = req->path().rfind("/api/v1/admin", 0) == 0;
-        const std::string endpoint = adminPath ? "ADMIN" : "USER";
-        const std::string token = req->getCookie(
+        std::string endpoint = adminPath ? "ADMIN" : "USER";
+        std::string token = req->getCookie(
             adminPath ? bank::auth::kAdminCookie : bank::auth::kUserCookie);
+        // 报告 8.1：普通用户令牌访问管理端返回 40301（而非 401）。
+        // 双端 Cookie 隔离下用户 Cookie 不会自动发往管理端路径；
+        // 若显式携带用户 Cookie 而无管理端 Cookie，按 USER 端校验后交 AdminFilter 拒绝。
+        if (adminPath && token.empty()) {
+            const std::string userToken = req->getCookie(bank::auth::kUserCookie);
+            if (!userToken.empty()) {
+                token = userToken;
+                endpoint = "USER";
+            }
+        }
+        // /profile 兼作双端会话恢复探针：管理端刷新时无用户 Cookie，
+        // 回退管理端 Cookie 校验本人资料（仅限本路径，其余用户侧接口仍要求 USER 会话）
+        if (!adminPath && token.empty() && req->path() == "/api/v1/profile") {
+            const std::string adminToken = req->getCookie(bank::auth::kAdminCookie);
+            if (!adminToken.empty()) {
+                token = adminToken;
+                endpoint = "ADMIN";
+            }
+        }
         if (token.empty())
             co_return bank::failAuto(bank::err::kUnauthorized, "未登录或会话已过期，请重新登录");
 
@@ -54,6 +73,19 @@ drogon::Task<drogon::HttpResponsePtr> AuthFilter::doFilter(const drogon::HttpReq
         attrs->insert("sessionId", sess->sessionId);
         attrs->insert("sessionPublicId", sess->sessionPublicId);
         attrs->insert("requestId", bank::crypto::uuidV4());
+
+        // 首登/重置后强制改密（表 7-12 / FR-AUTH-10）：仅放行改密/退出/查看资料
+        if (sess->mustChangePassword) {
+            const std::string p = req->path();
+            const auto m = req->method();
+            const bool allowed =
+                (p == "/api/v1/auth/password" && m == drogon::Put) ||
+                (p == "/api/v1/auth/logout" && m == drogon::Post) ||
+                (p == "/api/v1/profile" && m == drogon::Get);
+            if (!allowed)
+                co_return bank::failAuto(bank::err::kStatusInvalid,
+                                         "请先修改初始密码后再进行其他操作");
+        }
         co_return nullptr;  // 放行
     }
     catch (const drogon::orm::DrogonDbException& e) {

@@ -1,7 +1,9 @@
 import { Button, Layout, Menu, Space, Tag, Typography } from 'antd';
 import {
   AuditOutlined,
+  BankOutlined,
   DatabaseOutlined,
+  FileSearchOutlined,
   FundProjectionScreenOutlined,
   SettingOutlined,
   TeamOutlined,
@@ -15,7 +17,9 @@ const { Header, Sider, Content, Footer } = Layout;
 const MENU = [
   { key: '/admin/dashboard', icon: <FundProjectionScreenOutlined />, label: '概览' },
   { key: '/admin/users', icon: <TeamOutlined />, label: '用户管理' },
-  { key: '/admin/reviews', icon: <AuditOutlined />, label: '业务审核' },
+  { key: '/admin/logs', icon: <FileSearchOutlined />, label: '日志与审计' },
+  { key: '/admin/reviews', icon: <AuditOutlined />, label: '审核工作台' },
+  { key: '/admin/accounts', icon: <BankOutlined />, label: '账户管理' },
   { key: '/admin/products', icon: <DatabaseOutlined />, label: '基础数据维护' },
   { key: '/admin/system', icon: <SettingOutlined />, label: '系统管理' },
 ];

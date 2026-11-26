@@ -38,6 +38,13 @@ inline std::string toHex(const unsigned char* data, unsigned int len)
 
 }  // namespace detail
 
+// 二进制 → hex（密文入 JSON 摘要等场景）
+inline std::string toHex(std::string_view binary)
+{
+    return detail::toHex(reinterpret_cast<const unsigned char*>(binary.data()),
+                         static_cast<unsigned int>(binary.size()));
+}
+
 inline std::string sha256Hex(std::string_view data)
 {
     unsigned char md[EVP_MAX_MD_SIZE];

@@ -43,6 +43,24 @@ if [ -f "$SRC/indbank_api.sha256" ]; then
   }
 fi
 
+# 2b) 字段加密密钥（D2）：从 repo 外密钥文件加载环境变量；缺失拒启
+KEYS_ENV="${INDBANK_KEYS_ENV:-$HOME/.config/indbank/keys.env}"
+if [ -f "$KEYS_ENV" ]; then
+  set -a
+  # shellcheck disable=SC1090
+  . "$KEYS_ENV"
+  set +a
+  echo "→ 字段密钥 : $KEYS_ENV"
+else
+  echo ""
+  echo "[FATAL] 缺少字段密钥文件: $KEYS_ENV"
+  echo "        生成（密钥不入版本库）:"
+  echo "          mkdir -p ~/.config/indbank"
+  echo "          printf 'INDBANK_IDCARD_KEY=%s\\nINDBANK_BIDX_KEY=%s\\n' \\"
+  echo "            \"\$(openssl rand -hex 32)\" \"\$(openssl rand -hex 32)\" > ~/.config/indbank/keys.env"
+  exit 1
+fi
+
 # 3) 配置文件检查（含凭据，已被 .gitignore 忽略）
 if [ ! -f "$CFG" ]; then
   echo ""

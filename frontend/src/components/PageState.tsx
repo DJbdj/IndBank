@@ -24,7 +24,7 @@ export default function PageState({
   if (loading) {
     return (
       <div style={{ textAlign: 'center', padding: 48 }}>
-        <Spin tip="加载中…" size="large">
+        <Spin description="加载中…" size="large">
           <div style={{ minHeight: 60 }} />
         </Spin>
       </div>
