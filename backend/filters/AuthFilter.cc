@@ -49,8 +49,37 @@ drogon::Task<drogon::HttpResponsePtr> AuthFilter::doFilter(const drogon::HttpReq
             }
         }
         // /profile 兼作双端会话恢复探针：管理端刷新时无用户 Cookie，
-        // 回退管理端 Cookie 校验本人资料（仅限本路径，其余用户侧接口仍要求 USER 会话）
+        // 回退管理端 Cookie 校验本人资料（仅限本路径，其余用户侧接口仍要求 USER 会话）。
+        // CP1-5 修复：双端 Cookie 并存时按 Referer/Origin 路径判端别——
+        // 管理端页面（/admin/*）刷新恢复应拿 ADMIN 会话，否则前端守卫把管理员
+        // 弹回用户端（导航死循环，UI 冒烟实测发现）。
         if (!adminPath && token.empty() && req->path() == "/api/v1/profile") {
+            const std::string adminToken = req->getCookie(bank::auth::kAdminCookie);
+            if (!adminToken.empty()) {
+                token = adminToken;
+                endpoint = "ADMIN";
+            }
+        }
+        if (!adminPath && req->path() == "/api/v1/profile" && !token.empty()) {
+            const std::string referer = req->getHeader("Referer");
+            const std::string origin = req->getHeader("Origin");
+            const bool fromAdmin = referer.find("/admin/") != std::string::npos ||
+                                   referer.find("/admin?") != std::string::npos ||
+                                   origin.find("/admin") != std::string::npos;
+            if (fromAdmin) {
+                const std::string adminToken = req->getCookie(bank::auth::kAdminCookie);
+                if (!adminToken.empty()) {
+                    token = adminToken;
+                    endpoint = "ADMIN";
+                }
+            }
+        }
+        // CP1-5 电池实测发现：管理员首登强制改密走 PUT /auth/password（用户侧路径），
+        // 但管理端会话只有 indbank_admin_sid —— 原逻辑按 USER 端找 Cookie 得 40101，
+        // 管理员永远无法完成强制改密（B4 UI 冒烟未覆盖该真实路径）。
+        // 与 /profile 探针同口径：改密/退出两条路径允许回退管理端 Cookie。
+        if (!adminPath && token.empty() &&
+            (req->path() == "/api/v1/auth/password" || req->path() == "/api/v1/auth/logout")) {
             const std::string adminToken = req->getCookie(bank::auth::kAdminCookie);
             if (!adminToken.empty()) {
                 token = adminToken;

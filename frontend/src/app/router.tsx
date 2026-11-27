@@ -19,6 +19,16 @@ import SecurityPage from '@/features/security/pages/SecurityPage';
 import ProfilePage from '@/features/profile/pages/ProfilePage';
 import AdminUsersPage from '@/features/admin/pages/AdminUsersPage';
 import AdminLogsPage from '@/features/admin/pages/AdminLogsPage';
+import PaymentPage from '@/features/payments/pages/PaymentPage';
+import LimitsPage from '@/features/payments/pages/LimitsPage';
+import DepositPage from '@/features/deposits/pages/DepositPage';
+import InvestmentsPage from '@/features/investments/pages/InvestmentsPage';
+import CreditCardPage from '@/features/credit-cards/pages/CreditCardPage';
+import StatisticsPage from '@/features/statistics/pages/StatisticsPage';
+import AdminProductsPage from '@/features/admin/pages/AdminProductsPage';
+import AdminBatchPage from '@/features/admin/pages/AdminBatchPage';
+import AdminLimitsPage from '@/features/admin/pages/AdminLimitsPage';
+import AdminDashboardPage from '@/features/admin/pages/AdminDashboardPage';
 import PlaceholderPage from '@/components/PlaceholderPage';
 
 /**
@@ -57,11 +67,13 @@ export const router = createBrowserRouter([
       { path: 'password', element: <ForcePasswordPage /> },
       { path: 'transfers', element: <TransferPage /> },
       { path: 'transactions', element: <TransactionsPage /> },
-      { path: 'deposits', element: <PlaceholderPage title="存款业务" batch="C1" /> },
-      { path: 'investments', element: <PlaceholderPage title="理财与基金" batch="C2" /> },
-      { path: 'credit-cards', element: <PlaceholderPage title="信用卡" batch="C3" /> },
+      { path: 'payments', element: <PaymentPage /> },
+      { path: 'limits', element: <LimitsPage /> },
+      { path: 'deposits', element: <DepositPage /> },
+      { path: 'investments', element: <InvestmentsPage /> },
+      { path: 'credit-cards', element: <CreditCardPage /> },
       { path: 'forex', element: <PlaceholderPage title="外汇兑换" batch="C4" /> },
-      { path: 'statistics', element: <PlaceholderPage title="统计与查询" batch="B8" /> },
+      { path: 'statistics', element: <StatisticsPage /> },
     ],
   },
 
@@ -74,13 +86,15 @@ export const router = createBrowserRouter([
     ),
     children: [
       { index: true, element: <Navigate to="/admin/dashboard" replace /> },
-      { path: 'dashboard', element: <PlaceholderPage title="概览" batch="B8" /> },
+      { path: 'dashboard', element: <AdminDashboardPage /> },
       { path: 'users', element: <AdminUsersPage /> },
       { path: 'logs', element: <AdminLogsPage /> },
       { path: 'password', element: <ForcePasswordPage /> },
       { path: 'reviews', element: <ReviewWorkbenchPage /> },
       { path: 'accounts', element: <AdminAccountsPage /> },
-      { path: 'products', element: <PlaceholderPage title="基础数据维护" batch="B9" /> },
+      { path: 'products', element: <AdminProductsPage /> },
+      { path: 'batch', element: <AdminBatchPage /> },
+      { path: 'limits', element: <AdminLimitsPage /> },
       { path: 'system', element: <PlaceholderPage title="系统管理" batch="B9" /> },
     ],
   },

@@ -57,5 +57,17 @@ drogon::Task<int64_t> createAccountWithCard(
     const std::shared_ptr<drogon::orm::Transaction>& tr,
     int64_t userId,
     const std::string& currencyCode);
+// 建立审核记录（B5 框架，CP1 起跨模块复用）：APV 取号 + PENDING 行，调用方事务内
+drogon::Task<> insertApproval(
+    const std::shared_ptr<drogon::orm::Transaction>& tr,
+    const std::string& bizType,
+    int64_t bizId,
+    const std::string& detailJson,
+    int64_t applicantId);
+// 同业务对象是否已有 PENDING 审核（重复申请 40901 判定）
+drogon::Task<bool> hasPending(
+    const std::shared_ptr<drogon::orm::Transaction>& tr,
+    const std::string& bizType,
+    int64_t bizId);
 
 }  // namespace bank::account

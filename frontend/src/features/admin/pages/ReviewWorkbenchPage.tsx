@@ -29,6 +29,7 @@ export default function ReviewWorkbenchPage() {
   const [detail, setDetail] = useState<ApprovalDetail | null>(null);
   const [detailOpen, setDetailOpen] = useState(false);
   const [reason, setReason] = useState('');
+  const [approvedLimit, setApprovedLimit] = useState('');
   const [acting, setActing] = useState(false);
 
   const query = useCallback(
@@ -43,6 +44,7 @@ export default function ReviewWorkbenchPage() {
       const d = await approvalsApi.detail(r.public_id);
       setDetail(d);
       setReason('');
+      setApprovedLimit('');
       setDetailOpen(true);
     } catch (e) {
       message.error(e instanceof BizError ? e.message : '加载详情失败');
@@ -55,24 +57,36 @@ export default function ReviewWorkbenchPage() {
       message.warning('驳回必须填写理由');
       return;
     }
+    const isCredit = detail.biz_type === 'CREDIT_CARD';
+    if (approve && isCredit && !/^\d{1,16}(\.\d{1,2})?$/.test(approvedLimit)) {
+      message.warning('信用卡通过须填写审批额度（5000–50000，最多两位小数）');
+      return;
+    }
     modal.confirm({
       title: approve ? `通过「${BIZ_LABEL[detail.biz_type] ?? detail.biz_type}」申请？` : '驳回该申请？',
       content: approve
-        ? '通过后业务动作立即生效（开户建户建卡/解挂解冻恢复/销户关闭/实名更新）。'
+        ? isCredit
+          ? `审批额度 ${approvedLimit} 元；通过后立即建卡（每人限一张正常卡）。`
+          : '通过后业务动作立即生效（开户建户建卡/解挂解冻恢复/销户关闭/实名更新）。'
         : `驳回理由：${reason}`,
       okText: approve ? '确认通过' : '确认驳回',
       okButtonProps: { danger: !approve },
       onOk: async () => {
         setActing(true);
         try {
-          if (approve) await approvalsApi.approve(detail.public_id, reason || undefined);
+          if (approve)
+            await approvalsApi.approve(
+              detail.public_id,
+              reason || undefined,
+              isCredit ? approvedLimit : undefined,
+            );
           else await approvalsApi.reject(detail.public_id, reason);
           message.success(approve ? '已通过' : '已驳回');
           setDetailOpen(false);
           setRefreshKey((k) => k + 1);
         } catch (e) {
+          // antd v6：onOk 重抛 rejection 会产生 unhandled rejection，失败提示后不重抛
           message.error(e instanceof BizError ? e.message : '操作失败');
-          throw e;
         } finally {
           setActing(false);
         }
@@ -205,6 +219,14 @@ export default function ReviewWorkbenchPage() {
                   .map(([k, v]) => ({ key: k, label: k, children: String(v) })),
               ]}
             />
+            {detail.result === 'PENDING' && detail.biz_type === 'CREDIT_CARD' && (
+              <Input
+                addonBefore="审批额度（元）"
+                placeholder="5000–50000，须在卡产品范围内"
+                value={approvedLimit}
+                onChange={(e) => setApprovedLimit(e.target.value.trim())}
+              />
+            )}
             {detail.result === 'PENDING' && (
               <Input.TextArea
                 rows={2}

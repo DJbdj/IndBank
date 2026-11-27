@@ -203,6 +203,14 @@ export interface ApprovalDetail extends ApprovalItem {
     account_no?: string;
     account_status?: string;
     currency_code?: string;
+    // CREDIT_CARD（CP4）
+    product_name?: string;
+    card_level?: string;
+    occupation?: string;
+    annual_income?: Decimal;
+    credit_limit_min?: Decimal;
+    credit_limit_max?: Decimal;
+    approved_limit?: Decimal | null;
   };
 }
 
@@ -272,4 +280,447 @@ export interface TransactionDetail extends TransactionItem {
     account_no_masked: string;
     flow_time: string;
   }[];
+}
+// ---------------------------------------------------------------------
+// CP1 资金引擎 Part2（接口清单 §3.3 / §3.4 / §3.5 / §6.7）
+// ---------------------------------------------------------------------
+
+/** POST /accounts/{id}/simulated-deposit 响应 */
+export interface DemoDepositResult {
+  public_id: string;
+  txn_no: string;
+  amount: Decimal;
+  currency_code: string;
+  status: string;
+  txn_time: string;
+  balance_after: Decimal;
+}
+
+export interface MerchantItem {
+  public_id: string;
+  merchant_name: string;
+  category: string;
+}
+
+export interface AdminMerchantItem extends MerchantItem {
+  status: string;
+  created_at: string;
+}
+
+/** POST /payments 响应（DEBIT 通道带 balance_after；CREDIT 通道带 available_limit） */
+export interface PaymentResult {
+  public_id: string;
+  txn_no: string;
+  channel: 'DEBIT' | 'CREDIT';
+  amount: Decimal;
+  currency_code: string;
+  status: string;
+  merchant_name: string;
+  txn_time: string;
+  balance_after?: Decimal;
+  available_limit?: Decimal;
+}
+
+export interface LimitItem {
+  txn_type: string;
+  per_txn_limit: Decimal;
+  daily_limit: Decimal;
+  per_txn_max: Decimal;
+  daily_max: Decimal;
+  used_today: Decimal;
+  is_enabled: boolean;
+}
+
+export interface LimitUsageItem {
+  txn_type: string;
+  daily_limit: Decimal;
+  used_today: Decimal;
+  remaining_today: Decimal;
+}
+
+export interface AdminLimitConfigItem {
+  txn_type: string;
+  per_txn_default: Decimal;
+  per_txn_max: Decimal;
+  daily_default: Decimal;
+  daily_max: Decimal;
+  is_enabled: boolean;
+  updated_at: string;
+}
+
+// ---------------------------------------------------------------------
+// CP2 存款 + 业务日批（接口清单 §3.6 / §3.13 / §6.8）
+// ---------------------------------------------------------------------
+
+export interface DepositProductItem {
+  public_id: string;
+  product_name: string;
+  term_months: number;
+  annual_rate: Decimal;
+  min_amount: Decimal;
+  currency_code: string;
+}
+
+export interface AdminDepositProductItem extends DepositProductItem {
+  status: string;
+  created_at: string;
+}
+
+export interface DepositOpenResult {
+  public_id: string;
+  contract_no: string;
+  txn_no: string;
+  product_name: string;
+  principal: Decimal;
+  annual_rate: Decimal;
+  term_months: number;
+  start_date: string;
+  maturity_date: string;
+  status: string;
+  balance_after: Decimal;
+  txn_time: string;
+}
+
+export interface DepositContractItem {
+  public_id: string;
+  contract_no: string;
+  product_name: string;
+  principal: Decimal;
+  annual_rate: Decimal;
+  term_months: number;
+  start_date: string;
+  maturity_date: string;
+  expected_interest: Decimal;
+  status: string;
+  account_no_masked: string;
+  created_at: string;
+}
+
+export interface DepositWithdrawResult {
+  public_id: string;
+  contract_no: string;
+  txn_no: string;
+  principal: Decimal;
+  interest: Decimal;
+  amount: Decimal;
+  rate: Decimal;
+  days: number;
+  status: string;
+  balance_after: Decimal;
+  txn_time: string;
+}
+
+export interface InterestRecordItem {
+  interest_type: string;
+  period_start: string;
+  period_end: string;
+  rate: Decimal;
+  days: number;
+  interest_amount: Decimal;
+  status: string;
+  posted_at: string | null;
+}
+
+export interface BatchJobItem {
+  public_id: string;
+  job_no: string;
+  job_type: string;
+  biz_date: string;
+  status: 'RUNNING' | 'SUCCESS' | 'FAILED' | 'PARTIAL';
+  total_count: number;
+  success_count: number;
+  fail_count: number;
+  retry_count: number;
+  started_at: string;
+  finished_at: string | null;
+}
+
+export interface BatchRunResult {
+  public_id: string;
+  job_type: string;
+  biz_date: string;
+  status: string;
+  total_count: number;
+  success_count: number;
+  fail_count: number;
+  skipped_count: number;
+  retry_count: number;
+}
+
+export interface BatchJobLogItem {
+  object_type: string;
+  object_id: string;
+  result: 'SUCCESS' | 'FAILED' | 'SKIPPED';
+  message: string;
+  created_at: string;
+}
+
+// ---------------------------------------------------------------------
+// CP3 理财与基金（接口清单 §3.7 / §3.8 / §6.9）
+// ---------------------------------------------------------------------
+
+export interface WealthProductItem {
+  public_id: string;
+  product_name: string;
+  risk_level: string;
+  term_days: number;
+  annual_yield: Decimal;
+  min_amount: Decimal;
+  early_redeem_enabled: boolean;
+}
+
+export interface AdminWealthProductItem extends WealthProductItem {
+  status: string;
+}
+
+export interface WealthBuyResult {
+  public_id: string;
+  order_no: string;
+  txn_no: string;
+  product_name: string;
+  amount: Decimal;
+  annual_yield: Decimal;
+  term_days: number;
+  start_date: string;
+  maturity_date: string;
+  status: string;
+  balance_after: Decimal;
+  txn_time: string;
+}
+
+export interface WealthPositionItem {
+  order_public_id: string;
+  order_no: string;
+  product_name: string;
+  risk_level: string;
+  principal: Decimal;
+  annual_yield: Decimal;
+  start_date: string;
+  maturity_date: string;
+  status: string;
+  floating_income: Decimal;
+  actual_income: Decimal | null;
+}
+
+export interface WealthRedeemResult {
+  public_id: string;
+  order_no: string;
+  txn_no: string;
+  principal: Decimal;
+  income: Decimal;
+  amount: Decimal;
+  days: number;
+  status: string;
+  balance_after: Decimal;
+  txn_time: string;
+}
+
+export interface WealthIncomeItem {
+  order_public_id: string;
+  order_no: string;
+  product_name: string;
+  accrual_date: string;
+  amount: Decimal;
+  status: string;
+  paid_at: string | null;
+}
+
+export interface FundItem {
+  fund_code: string;
+  fund_name: string;
+  fund_type: string;
+  risk_level: string;
+  latest_nav: Decimal | null;
+  nav_date: string | null;
+}
+
+export interface AdminFundItem extends FundItem {
+  status: string;
+}
+
+export interface FundNavItem {
+  nav_date: string;
+  unit_nav: Decimal;
+}
+
+export interface FundOrderResult {
+  public_id: string;
+  order_no: string;
+  fund_code: string;
+  fund_name: string;
+  direction: 'SUBSCRIBE' | 'REDEEM';
+  nav_snapshot: Decimal;
+  nav_date: string;
+  amount: Decimal;
+  units: Decimal;
+  rounding_diff?: Decimal;
+  realized_income?: Decimal;
+  status: string;
+  balance_after: Decimal;
+  txn_no: string;
+  txn_time: string;
+}
+
+export interface FundPositionItem {
+  fund_code: string;
+  fund_name: string;
+  units: Decimal;
+  avg_cost: Decimal;
+  status: string;
+  latest_nav: Decimal | null;
+  nav_date: string | null;
+  market_value: Decimal | null;
+  floating_income: Decimal | null;
+}
+
+export interface FundOrderItem {
+  public_id: string;
+  order_no: string;
+  fund_code: string;
+  fund_name: string;
+  direction: 'SUBSCRIBE' | 'REDEEM';
+  amount: Decimal | null;
+  units: Decimal | null;
+  nav_snapshot: Decimal;
+  rounding_diff: Decimal | null;
+  realized_income: Decimal | null;
+  status: string;
+  created_at: string;
+}
+
+// ---------------------------------------------------------------------
+// CP4 信用卡（接口清单 §3.9 / §6.10）
+// ---------------------------------------------------------------------
+
+export interface CardProductItem {
+  public_id: string;
+  product_name: string;
+  card_level: string;
+  credit_limit_min: Decimal;
+  credit_limit_max: Decimal;
+  annual_fee_rule: string;
+}
+
+export interface AdminCardProductItem extends CardProductItem {
+  status: string;
+}
+
+export interface CreditCardItem {
+  public_id: string;
+  card_no: string; // 脱敏
+  product_name: string;
+  card_level: string;
+  total_limit: Decimal;
+  used_limit: Decimal;
+  available_limit: Decimal;
+  bill_day: number;
+  due_day: number;
+  status: string;
+  issued_at: string;
+}
+
+export interface CreditCardApplicationItem {
+  public_id: string;
+  application_no: string;
+  product_name: string;
+  status: string;
+  approved_limit: Decimal | null;
+  reject_reason: string;
+  applied_at: string;
+}
+
+export interface CreditCardBillItem {
+  public_id: string;
+  bill_no: string;
+  bill_period: string;
+  card_public_id: string;
+  card_no_masked: string;
+  period_start: string;
+  period_end: string;
+  bill_amount: Decimal;
+  paid_amount: Decimal;
+  unpaid_amount: Decimal;
+  due_date: string;
+  status: string;
+  generated_at: string;
+}
+
+export interface BillItemRow {
+  merchant_name: string;
+  amount: Decimal;
+  posted_at: string;
+  txn_no: string;
+}
+
+export interface RepayResult {
+  txn_no: string;
+  bill_id: string;
+  amount: Decimal;
+  bill_status: string;
+  unpaid_amount: Decimal;
+  available_limit: Decimal;
+  balance_after: Decimal;
+  txn_time: string;
+}
+
+// ---------------------------------------------------------------------
+// CP5 基础统计（接口清单 §3.12 / §6.11）
+// ---------------------------------------------------------------------
+
+export interface TxnTrendPoint {
+  date: string;
+  income: Decimal;
+  expense: Decimal;
+  count: number;
+}
+
+export interface TxnTypeAgg {
+  txn_type: string;
+  count: number;
+  total: Decimal;
+}
+
+export interface MerchantAgg {
+  merchant_name: string;
+  count: number;
+  total: Decimal;
+}
+
+export interface TransactionStats {
+  start_date: string;
+  end_date: string;
+  total_count: number;
+  trend: TxnTrendPoint[];
+  by_type: TxnTypeAgg[];
+  by_merchant: MerchantAgg[];
+}
+
+export interface InvestmentStats {
+  deposit: { realized: Decimal; record_count: number };
+  wealth: { realized: Decimal; floating: Decimal; holding_principal: Decimal };
+  fund: { realized: Decimal; floating: Decimal; market_value: Decimal };
+}
+
+export interface CreditCardStats {
+  monthly: { month: string; txn_type: string; count: number; total: Decimal }[];
+  bills_by_status: { status: string; count: number; billed: Decimal; unpaid: Decimal }[];
+  total_limit: Decimal;
+  used_limit: Decimal;
+}
+
+export interface AdminStats {
+  users_total: number;
+  users_active: number;
+  accounts_total: number;
+  accounts_active: number;
+  txn_total: number;
+  txn_today: number;
+  txn_today_amount: Decimal;
+  pending_approvals: number;
+  credit_cards_total: number;
+  credit_cards_active: number;
+  deposit_active_count: number;
+  deposit_active_principal: Decimal;
+  by_type: TxnTypeAgg[];
+  daily_trend: { date: string; count: number; total: Decimal }[];
 }

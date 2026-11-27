@@ -1,6 +1,7 @@
 import { Button, Layout, Menu, Space, Typography } from 'antd';
 import {
   BankOutlined,
+  ControlOutlined,
   CreditCardOutlined,
   DashboardOutlined,
   FundOutlined,
@@ -10,6 +11,7 @@ import {
   IdcardOutlined,
   LineChartOutlined,
   SafetyOutlined,
+  ShopOutlined,
   SwapOutlined,
   WalletOutlined,
 } from '@ant-design/icons';
@@ -33,6 +35,8 @@ const MENU = [
   { key: '/portal/security', icon: <SafetyOutlined />, label: '安全中心' },
   { key: '/portal/profile', icon: <IdcardOutlined />, label: '个人资料' },
   { key: '/portal/transfers', icon: <SwapOutlined />, label: '转账' },
+  { key: '/portal/payments', icon: <ShopOutlined />, label: '商户消费' },
+  { key: '/portal/limits', icon: <ControlOutlined />, label: '交易限额' },
   { key: '/portal/transactions', icon: <FileTextOutlined />, label: '交易记录' },
   { key: '/portal/deposits', icon: <WalletOutlined />, label: '存款业务' },
   { key: '/portal/investments', icon: <FundOutlined />, label: '理财与基金' },

@@ -5,6 +5,8 @@ import AmountText from '@/components/AmountText';
 import PageState from '@/components/PageState';
 import StatusTag from '@/components/StatusTag';
 import { accountsApi } from '@/features/accounts/api';
+import { paymentsApi } from '@/features/payments/api';
+import { useConfirmAction } from '@/components/ConfirmAction';
 import { BizError } from '@/services/http';
 import { formatDateTime } from '@/utils/format';
 import type { AccountDetail } from '@/types/api';
@@ -28,9 +30,12 @@ export default function AccountDetailPage() {
   const [error, setError] = useState<string | null>(null);
   const [editOpen, setEditOpen] = useState(false);
   const [closeOpen, setCloseOpen] = useState(false);
+  const [depositOpen, setDepositOpen] = useState(false);
+  const [depositAmount, setDepositAmount] = useState('');
   const [submitting, setSubmitting] = useState(false);
   const [editForm] = Form.useForm();
   const [closeForm] = Form.useForm();
+  const confirm = useConfirmAction();
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -89,6 +94,42 @@ export default function AccountDetailPage() {
     } finally {
       setSubmitting(false);
     }
+  };
+
+  /** 模拟入金（FR-ACCT-11，CP1）：演示资金注入，单笔/日累计限额后端校验 */
+  const onDemoDeposit = () => {
+    if (!/^\d{1,16}(\.\d{1,2})?$/.test(depositAmount) || /^0(\.0{1,2})?$/.test(depositAmount)) {
+      message.warning('金额须为大于 0 的数字，最多两位小数');
+      return;
+    }
+    confirm({
+      title: '确认模拟入金？',
+      okText: '确认入金',
+      danger: false,
+      content: (
+        <Space orientation="vertical" size={4}>
+          <span>入账账户：{data?.account_no}（{data?.currency_code}）</span>
+          <span>
+            金额：<AmountText value={depositAmount} currency={data?.currency_code} strong />
+          </span>
+          <span>演示功能：单笔/日累计限额由系统参数控制（默认 5 万/5 万）。</span>
+        </Space>
+      ),
+      onOk: async () => {
+        setSubmitting(true);
+        try {
+          const r = await paymentsApi.simulatedDeposit(id, { amount: depositAmount });
+          message.success(`入金成功：${r.txn_no}，余额 ${r.balance_after}`);
+          setDepositOpen(false);
+          setDepositAmount('');
+          await load();
+        } catch (e) {
+          message.error(e instanceof BizError ? e.message : '入金失败，请稍后重试');
+        } finally {
+          setSubmitting(false);
+        }
+      },
+    });
   };
 
   const items = data
@@ -150,6 +191,14 @@ export default function AccountDetailPage() {
               </Button>
               <Button
                 size="small"
+                type="primary"
+                disabled={data?.status !== 'ACTIVE'}
+                onClick={() => { setDepositOpen(true); setDepositAmount(''); }}
+              >
+                模拟入金
+              </Button>
+              <Button
+                size="small"
                 danger
                 disabled={data?.status !== 'ACTIVE' || (data?.pending_approvals.length ?? 0) > 0}
                 onClick={() => setCloseOpen(true)}
@@ -181,6 +230,27 @@ export default function AccountDetailPage() {
           </Form.Item>
           <Form.Item name="is_default" label="设为默认账户" valuePropName="checked">
             <Switch />
+          </Form.Item>
+        </Form>
+      </Modal>
+
+      <Modal
+        title="模拟入金（演示）"
+        open={depositOpen}
+        onCancel={() => setDepositOpen(false)}
+        onOk={onDemoDeposit}
+        confirmLoading={submitting}
+        okText="下一步：确认"
+        destroyOnHidden
+      >
+        <Form layout="vertical">
+          <Form.Item label={`金额（${data?.currency_code ?? ''}）`} required>
+            <Input
+              value={depositAmount}
+              placeholder="0.00"
+              suffix={data?.currency_code}
+              onChange={(e) => setDepositAmount(e.target.value.trim())}
+            />
           </Form.Item>
         </Form>
       </Modal>

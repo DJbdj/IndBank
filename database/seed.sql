@@ -74,19 +74,19 @@ INSERT INTO user_profile (user_id, email, address, occupation) VALUES
 (3,'demo_b@indbank.demo','上海市浦东新区','个体经营');
 
 -- ---------- 存款产品（5，表 7-12；利率为演示值，24月=1.75% 对应 DI-14 示例）----------
-INSERT INTO deposit_product (product_id, product_name, term_months, annual_rate, min_amount, currency_code, status) VALUES
-(1,'整存整取3个月',3,0.011000,1000.00,'CNY','ACTIVE'),
-(2,'整存整取6个月',6,0.013000,1000.00,'CNY','ACTIVE'),
-(3,'整存整取12个月',12,0.015000,1000.00,'CNY','ACTIVE'),
-(4,'整存整取24个月',24,0.017500,1000.00,'CNY','ACTIVE'),
-(5,'整存整取36个月',36,0.020000,1000.00,'CNY','ACTIVE');
+INSERT INTO deposit_product (product_id, public_id, product_name, term_months, annual_rate, min_amount, currency_code, status) VALUES
+(1,UUID(),'整存整取3个月',3,0.011000,1000.00,'CNY','ACTIVE'),
+(2,UUID(),'整存整取6个月',6,0.013000,1000.00,'CNY','ACTIVE'),
+(3,UUID(),'整存整取12个月',12,0.015000,1000.00,'CNY','ACTIVE'),
+(4,UUID(),'整存整取24个月',24,0.017500,1000.00,'CNY','ACTIVE'),
+(5,UUID(),'整存整取36个月',36,0.020000,1000.00,'CNY','ACTIVE');
 
 -- ---------- 理财产品（4，R1–R3，30/90/180/365天；365天=3.5% 对应 BR-WM-02 示例）----------
-INSERT INTO wealth_product (product_id, product_name, risk_level, term_days, annual_yield, min_amount, early_redeem_enabled, status) VALUES
-(1,'稳健理财30天','R1',30,0.020000,1000.00,0,'ON_SALE'),
-(2,'平衡理财90天','R2',90,0.028000,1000.00,0,'ON_SALE'),
-(3,'进取理财180天','R2',180,0.032000,1000.00,0,'ON_SALE'),
-(4,'长期理财365天','R3',365,0.035000,10000.00,0,'ON_SALE');
+INSERT INTO wealth_product (product_id, public_id, product_name, risk_level, term_days, annual_yield, min_amount, early_redeem_enabled, status) VALUES
+(1,UUID(),'稳健理财30天','R1',30,0.020000,1000.00,0,'ON_SALE'),
+(2,UUID(),'平衡理财90天','R2',90,0.028000,1000.00,0,'ON_SALE'),
+(3,UUID(),'进取理财180天','R2',180,0.032000,1000.00,0,'ON_SALE'),
+(4,UUID(),'长期理财365天','R3',365,0.035000,10000.00,0,'ON_SALE');
 
 -- ---------- 基金（5，表 7-12）----------
 INSERT INTO fund (fund_id, fund_code, fund_name, fund_type, risk_level, status) VALUES
@@ -113,23 +113,33 @@ SELECT fb.fund_id, bd.d,
        1, NOW(3), NOW(3)
 FROM bd CROSS JOIN fb;
 
--- ---------- 模拟商户（10，表 7-12）----------
-INSERT INTO merchant (merchant_id, merchant_name, category, status) VALUES
-(1,'示例餐饮A','餐饮','ACTIVE'),
-(2,'示例餐饮B','餐饮','ACTIVE'),
-(3,'示例零售A','零售','ACTIVE'),
-(4,'示例零售B','零售','ACTIVE'),
-(5,'示例交通A','交通','ACTIVE'),
-(6,'示例交通B','交通','ACTIVE'),
-(7,'示例娱乐A','娱乐','ACTIVE'),
-(8,'示例生活A','生活','ACTIVE'),
-(9,'示例生活B','生活','ACTIVE'),
-(10,'示例商超A','零售','ACTIVE');
+-- ---------- 模拟商户（10，表 7-12；public_id D4，CP1 补齐）----------
+INSERT INTO merchant (merchant_id, public_id, merchant_name, category, status) VALUES
+(1,UUID(),'示例餐饮A','餐饮','ACTIVE'),
+(2,UUID(),'示例餐饮B','餐饮','ACTIVE'),
+(3,UUID(),'示例零售A','零售','ACTIVE'),
+(4,UUID(),'示例零售B','零售','ACTIVE'),
+(5,UUID(),'示例交通A','交通','ACTIVE'),
+(6,UUID(),'示例交通B','交通','ACTIVE'),
+(7,UUID(),'示例娱乐A','娱乐','ACTIVE'),
+(8,UUID(),'示例生活A','生活','ACTIVE'),
+(9,UUID(),'示例生活B','生活','ACTIVE'),
+(10,UUID(),'示例商超A','零售','ACTIVE');
+
+-- ---------- 工作日历（2025–2027，周一至周五工作日；CP2 到期顺延 BR-DEP-05 依据。
+--            法定节假日演示口径未含，实践报告注明；与迁移 cp1-5.sql 同源）----------
+INSERT IGNORE INTO workday_calendar (cal_date, is_workday, holiday_name, cal_year)
+WITH RECURSIVE d AS (
+  SELECT CAST('2025-01-01' AS DATE) AS dt
+  UNION ALL
+  SELECT DATE_ADD(dt, INTERVAL 1 DAY) FROM d WHERE dt < '2027-12-31'
+)
+SELECT dt, WEEKDAY(dt) < 5, NULL, YEAR(dt) FROM d;
 
 -- ---------- 信用卡产品（2，普卡/金卡，表 7-12；额度范围 BR-CARD-01）----------
-INSERT INTO card_product (product_id, product_name, card_level, credit_limit_min, credit_limit_max, annual_fee_rule, status) VALUES
-(1,'标准普卡','STANDARD',5000.00,20000.00,'首年免年费，当年刷卡6次免次年年费','ACTIVE'),
-(2,'尊享金卡','GOLD',10000.00,50000.00,'年费200元，可用积分兑换','ACTIVE');
+INSERT INTO card_product (product_id, public_id, product_name, card_level, credit_limit_min, credit_limit_max, annual_fee_rule, status) VALUES
+(1,UUID(),'标准普卡','STANDARD',5000.00,20000.00,'首年免年费，当年刷卡6次免次年年费','ACTIVE'),
+(2,UUID(),'尊享金卡','GOLD',10000.00,50000.00,'年费200元，可用积分兑换','ACTIVE');
 
 -- ---------- 加密资产（2，BTC/ETH，表 7-12）----------
 INSERT INTO crypto_asset (asset_id, asset_code, asset_name, display_decimals, is_active, sort_order) VALUES

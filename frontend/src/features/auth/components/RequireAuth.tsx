@@ -32,9 +32,11 @@ export default function RequireAuth({
   if (user.must_change_password && pathname !== '/portal/password' && pathname !== '/admin/password') {
     return <Navigate to={endpoint === 'ADMIN' ? '/admin/password' : '/portal/password'} replace />;
   }
-  // 端别不符：管理员不办理个人业务，普通用户不进管理端（角色边界 2.3）
+  // 端别不符：管理员不办理个人业务，普通用户不进管理端（角色边界 2.3）。
+  // 管理端路由遇 USER 会话送 /admin/login 重新认证（不弹回 /portal，避免与
+  // 强制改密跳转叠加成导航死循环；CP1-5 UI 冒烟实测修复）。
   if (user.role !== endpoint) {
-    return <Navigate to={user.role === 'ADMIN' ? '/admin/dashboard' : '/portal/health'} replace />;
+    return <Navigate to={endpoint === 'ADMIN' ? '/admin/login' : '/portal/health'} replace />;
   }
   return <>{children}</>;
 }

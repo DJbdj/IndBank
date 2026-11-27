@@ -2,9 +2,11 @@ import { Button, Layout, Menu, Space, Tag, Typography } from 'antd';
 import {
   AuditOutlined,
   BankOutlined,
+  ControlOutlined,
   DatabaseOutlined,
   FileSearchOutlined,
   FundProjectionScreenOutlined,
+  ScheduleOutlined,
   SettingOutlined,
   TeamOutlined,
 } from '@ant-design/icons';
@@ -21,6 +23,8 @@ const MENU = [
   { key: '/admin/reviews', icon: <AuditOutlined />, label: '审核工作台' },
   { key: '/admin/accounts', icon: <BankOutlined />, label: '账户管理' },
   { key: '/admin/products', icon: <DatabaseOutlined />, label: '基础数据维护' },
+  { key: '/admin/batch', icon: <ScheduleOutlined />, label: '批量任务' },
+  { key: '/admin/limits', icon: <ControlOutlined />, label: '限额配置' },
   { key: '/admin/system', icon: <SettingOutlined />, label: '系统管理' },
 ];
 

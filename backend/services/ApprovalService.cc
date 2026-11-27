@@ -2,6 +2,7 @@
 
 #include "common/ApiResponse.h"
 #include "common/Crypto.h"
+#include "common/Decimal.h"
 #include "common/Mask.h"
 #include "common/Paging.h"
 #include "common/Validate.h"
@@ -9,6 +10,7 @@
 #include "services/AccountService.h"
 #include "services/AuditService.h"
 #include "services/AuthService.h"
+#include "services/CreditCardService.h"
 
 #include <sstream>
 
@@ -146,6 +148,31 @@ drogon::Task<HttpResponsePtr> detail(const drogon::HttpRequestPtr& req,
                 b["application_status"] = app[0]["status"].as<std::string>();
                 data["business"] = b;
             }
+        } else if (bizType == "CREDIT_CARD") {
+            auto app = co_await db->execSqlCoro(
+                "SELECT a.public_id, a.application_no, a.status, a.approved_limit, "
+                "       a.occupation, a.annual_income, p.product_name, p.card_level, "
+                "       p.credit_limit_min, p.credit_limit_max "
+                "FROM credit_card_application a "
+                "JOIN card_product p ON p.product_id = a.card_product_id "
+                "WHERE a.application_id = ?",
+                bizId);
+            if (!app.empty()) {
+                Json::Value b;
+                b["application_public_id"] = app[0]["public_id"].as<std::string>();
+                b["application_no"] = app[0]["application_no"].as<std::string>();
+                b["application_status"] = app[0]["status"].as<std::string>();
+                b["product_name"] = app[0]["product_name"].as<std::string>();
+                b["card_level"] = app[0]["card_level"].as<std::string>();
+                b["occupation"] = app[0]["occupation"].as<std::string>();
+                b["annual_income"] = app[0]["annual_income"].as<std::string>();
+                b["credit_limit_min"] = app[0]["credit_limit_min"].as<std::string>();
+                b["credit_limit_max"] = app[0]["credit_limit_max"].as<std::string>();
+                b["approved_limit"] = app[0]["approved_limit"].isNull()
+                                          ? Json::Value()
+                                          : Json::Value(app[0]["approved_limit"].as<std::string>());
+                data["business"] = b;
+            }
         } else {
             auto acc = co_await db->execSqlCoro(
                 "SELECT public_id, account_no, currency_code, status FROM bank_account "
@@ -173,10 +200,14 @@ drogon::Task<HttpResponsePtr> approve(const drogon::HttpRequestPtr& req,
 {
     const int64_t operatorId = req->attributes()->get<int64_t>("userId");
     const std::string requestId = req->attributes()->get<std::string>("requestId");
-    std::string opinion;
+    std::string opinion, approvedLimit;
     try {
         const auto& body = validate::jsonObject(req);
         opinion = validate::optionalString(body, "reason", 255, "审核意见");
+        // CREDIT_CARD 专用：审批额度（5000–50000，卡产品范围内复查在分支内）
+        approvedLimit = validate::optionalString(body, "approved_limit", 20, "审批额度");
+        if (!approvedLimit.empty() && !decimal::isPositiveAmount(approvedLimit))
+            co_return failAuto(err::kAmountInvalid, "审批额度须为大于 0 的数字，最多两位小数");
     }
     catch (const validate::ValidationError& e) {
         co_return failAuto(err::kBadRequest, e.what());
@@ -253,8 +284,41 @@ drogon::Task<HttpResponsePtr> approve(const drogon::HttpRequestPtr& req,
                 "UPDATE `user` SET real_name = ?, id_card_cipher = ?, id_card_bidx = ? "
                 "WHERE user_id = ?",
                 newName, cipher, bidx, a["applicant_id"].as<int64_t>());
+        } else if (bizType == "CREDIT_CARD") {
+            // 信用卡申请通过：审批额度必填且在卡产品范围与 5000–50000 内（BR-CARD-01）
+            if (approvedLimit.empty())
+                co_return failAuto(err::kBadRequest, "信用卡审核通过须指定审批额度 approved_limit");
+            auto app = co_await tr->execSqlCoro(
+                "SELECT a.application_id, a.user_id, a.status, "
+                "       p.credit_limit_min, p.credit_limit_max "
+                "FROM credit_card_application a "
+                "JOIN card_product p ON p.product_id = a.card_product_id "
+                "WHERE a.application_id = ? FOR UPDATE",
+                bizId);
+            if (app.empty() || app[0]["status"].as<std::string>() != "PENDING")
+                co_return failAuto(err::kConflict, "信用卡申请状态已变化");
+            auto lim = co_await tr->execSqlCoro(
+                "SELECT (CAST(? AS DECIMAL(18,2)) BETWEEN 5000 AND 50000) AS global_ok, "
+                "       (CAST(? AS DECIMAL(18,2)) BETWEEN CAST(? AS DECIMAL(18,2)) "
+                "        AND CAST(? AS DECIMAL(18,2))) AS product_ok",
+                approvedLimit, approvedLimit,
+                app[0]["credit_limit_min"].as<std::string>(),
+                app[0]["credit_limit_max"].as<std::string>());
+            if (lim[0]["global_ok"].as<int>() == 0)
+                co_return failAuto(err::kBadRequest, "审批额度须在 5000–50000 元之间（BR-CARD-01）");
+            if (lim[0]["product_ok"].as<int>() == 0)
+                co_return failAuto(err::kBadRequest,
+                                   "审批额度须在卡产品范围 " +
+                                       app[0]["credit_limit_min"].as<std::string>() + "–" +
+                                       app[0]["credit_limit_max"].as<std::string>() + " 元内");
+            co_await tr->execSqlCoro(
+                "UPDATE credit_card_application SET approved_limit = CAST(? AS DECIMAL(18,2)) "
+                "WHERE application_id = ?",
+                approvedLimit, bizId);
+            // M3 复查 + 建卡（DB uk_user_active 生成列唯一键兜底）
+            co_await credit::createCardForApplication(tr, bizId, operatorId);
         } else {
-            co_return failAuto(err::kStatusInvalid, "该业务类型尚未开放审核（B7 批次）");
+            co_return failAuto(err::kStatusInvalid, "该业务类型尚未开放审核");
         }
 
         co_await tr->execSqlCoro(
@@ -314,6 +378,12 @@ drogon::Task<HttpResponsePtr> reject(const drogon::HttpRequestPtr& req,
         if (bizType == "ACCOUNT_OPEN") {
             co_await tr->execSqlCoro(
                 "UPDATE account_application SET status = 'REJECTED', reject_reason = ?, "
+                "reviewed_by = ?, reviewed_at = NOW(3) "
+                "WHERE application_id = ? AND status = 'PENDING'",
+                reason, operatorId, a["biz_id"].as<int64_t>());
+        } else if (bizType == "CREDIT_CARD") {
+            co_await tr->execSqlCoro(
+                "UPDATE credit_card_application SET status = 'REJECTED', reject_reason = ?, "
                 "reviewed_by = ?, reviewed_at = NOW(3) "
                 "WHERE application_id = ? AND status = 'PENDING'",
                 reason, operatorId, a["biz_id"].as<int64_t>());

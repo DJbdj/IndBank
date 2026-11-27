@@ -42,6 +42,16 @@ drogon::Task<drogon::orm::Result> ownedAccountRow(
         publicId, userId);
 }
 
+std::string attrStr(const drogon::HttpRequestPtr& req, const char* key)
+{
+    return req->attributes()->get<std::string>(key);
+}
+
+}  // namespace
+
+// =====================================================================
+// 审核框架公共入口（B5 抽出，CP1 信用卡申请等跨模块复用；调用方事务内）
+// =====================================================================
 drogon::Task<> insertApproval(
     const std::shared_ptr<Transaction>& tr,
     const std::string& bizType,
@@ -66,13 +76,6 @@ drogon::Task<bool> hasPending(
         bizType, bizId);
     co_return !r.empty();
 }
-
-std::string attrStr(const drogon::HttpRequestPtr& req, const char* key)
-{
-    return req->attributes()->get<std::string>(key);
-}
-
-}  // namespace
 
 // =====================================================================
 // 状态迁移 + 触发器留痕回填

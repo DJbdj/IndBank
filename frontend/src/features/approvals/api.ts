@@ -14,9 +14,11 @@ export const approvalsApi = {
 
   detail: (publicId: string) => api.get<ApprovalDetail>(`/v1/admin/approvals/${publicId}`),
 
-  approve: (publicId: string, reason?: string) =>
+  /** CREDIT_CARD 通过须带审批额度 approved_limit（5000–50000，卡产品范围内） */
+  approve: (publicId: string, reason?: string, approvedLimit?: string) =>
     api.post<{ result: string }>(`/v1/admin/approvals/${publicId}/approve`, {
       reason: reason ?? '',
+      ...(approvedLimit ? { approved_limit: approvedLimit } : {}),
     }),
 
   reject: (publicId: string, reason: string) =>
