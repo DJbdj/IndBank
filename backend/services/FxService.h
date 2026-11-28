@@ -32,8 +32,16 @@ drogon::Task<drogon::HttpResponsePtr> updateSource(const drogon::HttpRequestPtr&
                                                    const std::string& sourceId);
 
 // ---- 采集器（main.cc 定时调度；事务外 HTTP）----
-// 返回落库批次 public 信息；失败返回空串（调用方记日志）。
-drogon::Task<std::string> collectBoc();
+// 采集结果：batchId 非空=新批次落库；空时 reason 区分
+//   duplicate（源端同批已采集，幂等跳过）/ fetch_failed（抓取失败）/
+//   parse_empty（页面解析为空）/ db_error（落库失败）/ need_confirm（波动待确认）。
+// CP10：管理员「立即采集」须能区分「源端未发新批」与「抓取失败」（原先一律空串）。
+struct CollectResult {
+    std::string batchId;
+    std::string reason;
+    std::string sourcePublished;  // 源端最新批次发布时间（duplicate 时非空）
+};
+drogon::Task<CollectResult> collectBoc();
 void startScheduler();
 
 }  // namespace bank::fx

@@ -1,0 +1,16 @@
+--- [1] 当日早间批次（10:30 发布，距今 >11h，旧 60min 口径必过期）---
+  active published_at=2026-11-28 10:30:00 expired=False db_now=2026-11-28 22:57:29.206
+PASS  当日批次 expired=False（新口径）
+--- [2] 基于当日早间批次报价+成交全链路 ---
+PASS  购汇报价 code=0（旧口径此时 40005）
+PASS  购汇成交 code=0
+--- [3] 非当日批次拒绝（SQL 把 active 批次 published_at 前移一天）---
+PASS  昨日批次 expired=True
+PASS  昨日批次报价 40005
+  message=牌价非当日发布（仅当日牌价有效），请联系管理员采集或发布
+PASS  还原后 expired=False
+--- [4] fx_rate_ttl 参数标注固定 ---
+PASS  fx_rate_ttl value_range=固定
+==============================
+PASS=7 FAIL=0
+__FX_TODAY_OK__

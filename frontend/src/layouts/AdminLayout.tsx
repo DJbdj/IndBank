@@ -3,6 +3,7 @@ import {
   AuditOutlined,
   BankOutlined,
   ControlOutlined,
+  DashboardOutlined,
   DatabaseOutlined,
   FileSearchOutlined,
   FundProjectionScreenOutlined,
@@ -26,6 +27,7 @@ const MENU = [
   { key: '/admin/batch', icon: <ScheduleOutlined />, label: '批量任务' },
   { key: '/admin/limits', icon: <ControlOutlined />, label: '限额配置' },
   { key: '/admin/market', icon: <SettingOutlined />, label: '行情与系统' },
+  { key: '/admin/health', icon: <DashboardOutlined />, label: '环境自检' },
 ];
 
 export default function AdminLayout() {

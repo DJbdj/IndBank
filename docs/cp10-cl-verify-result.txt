@@ -1,0 +1,20 @@
+=== 修复后终验（2026-11-28 21:40，二进制 sha d9816f86…，双电池串行全绿后复测）===
+PASS  小响应 CL=1
+PASS  用户登录
+PASS  大响应无AE不挂起 (exit=0, 11ms)
+PASS  响应体>1KB (5362 B)
+PASS  大响应 CL=1
+PASS  CL 值=body 字节数 (5362)
+PASS  大响应 JSON 可解析 code=0
+PASS  gzip 协商不挂起
+PASS  gzip 响应 CL=1
+PASS  content-encoding: gzip
+PASS  gzip 解压后 code=0
+PASS  401 错误响应 CL=1
+==============================
+PASS=12 FAIL=0
+__CL_VERIFY_OK__
+
+--- Vite 代理链路（Node llhttp 严格解析）---
+user_login_via_vite_HTTP=200
+admin_login_via_vite_HTTP=200

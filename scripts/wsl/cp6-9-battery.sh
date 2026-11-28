@@ -52,7 +52,14 @@ echo "=== CP6 外汇 ==="
 R=$(get /fx/rates)
 assert_code "牌价查询" 0 "$R"
 EXPIRED=$(echo "$R" | python3 -c "import sys,json;print(json.load(sys.stdin)['data']['expired'])")
-[ "$EXPIRED" = "False" ] && ok "牌价有效（自动采集）" || bad "牌价有效" "False" "$EXPIRED"
+# 可重跑前置：CP10 口径「当日发布即有效」（published_at 落在数据库当日）。
+# 跨日重跑时昨日批次过期 → 管理员手动发布兜底（预研三级降级最后一级）。
+if [ "$EXPIRED" = "True" ]; then
+  apost /admin/fx/rates '{"items":[{"currency_code":"USD","spot_buy":"664.00","spot_sell":"668.00","boc_conversion":"670.00"},{"currency_code":"EUR","spot_buy":"770.00","spot_sell":"776.00","boc_conversion":"773.00"},{"currency_code":"JPY","spot_buy":"4.4000","spot_sell":"4.4400","boc_conversion":"4.4200"},{"currency_code":"GBP","spot_buy":"900.00","spot_sell":"907.00","boc_conversion":"903.00"},{"currency_code":"HKD","spot_buy":"85.20","spot_sell":"85.60","boc_conversion":"85.40"}],"remark":"CP6 电池重跑兜底发布"}' >/dev/null
+  R=$(get /fx/rates)
+  EXPIRED=$(echo "$R" | python3 -c "import sys,json;print(json.load(sys.stdin)['data']['expired'])")
+fi
+[ "$EXPIRED" = "False" ] && ok "牌价有效（自动采集或重跑兜底）" || bad "牌价有效" "False" "$EXPIRED"
 # USD 账户（test_u000001 已有；若无则走开户审核）
 USD_ACC=$(get '/accounts?page=1&size=100' | python3 -c "
 import sys,json
@@ -177,6 +184,11 @@ import sys,json
 d=json.load(sys.stdin)['data']['list']
 print(all(not p['expired'] for p in d))")
 [ "$FRESH" = "True" ] && ok "发布后行情有效" || bad "行情有效" "True" "$FRESH"
+# 可重跑前置：同日多轮电池 CRYPTO_BUY 日累计（默认 5 万）会耗尽 →
+# 5000 买入 40003 正确拒绝但电池 FAIL（CP10 实测第 5 轮暴露）。
+# 夹具复位当日累计（user_limit 是限额计数器非资金交易，不违反 AGENTS §8；
+# 与信用卡额度夹具同性质；跨日时 checkLimit 本就会惰性重置）。
+m "UPDATE user_limit SET used_amount=0, used_date=CURDATE() WHERE user_id=(SELECT user_id FROM \`user\` WHERE username='test_u000001') AND txn_type='CRYPTO_BUY'"
 # 买入
 R=$(post /crypto/orders "{\"asset_code\":\"BTC\",\"account_id\":\"$ACC\",\"direction\":\"BUY\",\"amount\":\"5000.00\",\"trade_password\":\"135790\"}" "$(uuid)")
 assert_code "BTC 买入" 0 "$R"

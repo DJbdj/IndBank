@@ -24,16 +24,18 @@ inline std::string dumpJsonUtf8(const Json::Value& value)
     return Json::writeString(builder, value);
 }
 
-// CP9 实测缺陷修复：Drogon 1.9.13 对 >1024 字节 JSON 响应在「无 Accept-Encoding 头」
-// 时走 chunked 分块路径，但分块终止块未发出 → 客户端收满 body 后挂起等终止块
-//（curl 8s 超时；浏览器 axios 15s 超时；size>=4 的交易列表必现）。
-// 带任意 AE 头（identity/gzip/*）则走 Content-Length 路径正常。
-// 修复：统一显式 Content-Length，绕开分块决策（对 gzip 协商无副作用——
-// Drogon 压缩时会自行覆写该头）。
+// CP10 回归修复（实践记录第 32 条）：CP9 曾在此显式 addHeader("Content-Length")，
+// 但 Drogon 的 makeHeaderString 对任何带 body 的普通响应都会按 bodyPtr_->length()
+// 自动写一份 content-length，再把 headers_ map 里的手动头追加一份 → 每个响应
+// 恒带两份 Content-Length。curl/浏览器宽容放行（电池全绿漏检），Node llhttp
+//（Vite 代理）严格拒收 → Parse Error → 502，前端登录全断。
+// 源码核实（drogon 1.9.13 HttpResponseImpl.cc）：chunked 路径仅限 streamCallback，
+// 普通 setBody 响应恒走 Content-Length —— CP9「>1KB 无 AE 挂起」实为 WSL Clash
+// 代理劫持 localhost 的叠加假象（实践记录第 27 条），显式头补丁系误诊。
+// 规约：响应体一律只走 setBody，长度交给框架计算；禁止手动设置 Content-Length。
 inline void setJsonBody(const drogon::HttpResponsePtr& resp, const std::string& body)
 {
     resp->setBody(body);
-    resp->addHeader("Content-Length", std::to_string(body.size()));
 }
 
 inline drogon::HttpResponsePtr ok(const Json::Value& data = Json::Value())

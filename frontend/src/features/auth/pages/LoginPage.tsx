@@ -30,7 +30,7 @@ export default function LoginPage({ endpoint }: { endpoint: Endpoint }) {
         navigate(isAdmin ? '/admin/password' : '/portal/password', { replace: true });
         return;
       }
-      navigate(isAdmin ? '/admin/dashboard' : '/portal/health', { replace: true });
+      navigate(isAdmin ? '/admin/dashboard' : '/portal/accounts', { replace: true });
     } catch (e) {
       setError(e instanceof BizError ? e.message : '登录失败，请稍后重试');
     } finally {

@@ -34,7 +34,11 @@ drogon::Task<drogon::HttpResponsePtr> AuthFilter::doFilter(const drogon::HttpReq
                 co_return bank::failAuto(bank::err::kForbidden, "不允许的跨域请求");
         }
 
-        const bool adminPath = req->path().rfind("/api/v1/admin", 0) == 0;
+        // /api/health/* 环境探针 CP10 起仅管理端可用（HealthController 挂
+        // AuthFilter+AdminFilter）；路径不在 /api/v1/admin 前缀下，在此特判
+        // 选管理端 Cookie，否则管理员会话按 USER 端校验必 40101。
+        const bool adminPath = req->path().rfind("/api/v1/admin", 0) == 0 ||
+                               req->path().rfind("/api/health/", 0) == 0;
         std::string endpoint = adminPath ? "ADMIN" : "USER";
         std::string token = req->getCookie(
             adminPath ? bank::auth::kAdminCookie : bank::auth::kUserCookie);

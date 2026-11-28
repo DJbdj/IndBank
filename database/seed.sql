@@ -36,7 +36,7 @@ INSERT INTO system_config (config_key, config_value, value_type, value_range, de
 ('login_lock_duration','15','INT','5-60','登录锁定时长（分钟），FR-AUTH-02'),
 ('trade_pwd_lock','5/30','STRING','固定','交易密码错误锁定（次/分钟），FR-AUTH-06'),
 ('fx_quote_ttl','60','INT','30-120','外汇报价有效期（秒），BR-FX-03'),
-('fx_rate_ttl','60','INT','30-180','外汇行情有效期（分钟），BR-FX-06'),
+('fx_rate_ttl','60','INT','固定','外汇行情有效期（分钟）——CP10 起口径改为「当日发布即有效」，本参数不再参与判定（保留备查），BR-FX-06'),
 ('crypto_price_ttl','30','INT','10-60','加密行情有效期（分钟），BR-CR-01'),
 ('rate_volatility_threshold','5','INT','1-10','行情异常波动阈值（%），BR-FX-07'),
 ('idempotency_ttl','24','INT','1-72','幂等键保留时长（小时），BR-GEN-04'),

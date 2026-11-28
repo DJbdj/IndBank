@@ -1,0 +1,19 @@
+--- [1] 健康探针权限 ---
+PASS  ping 无凭据 40101
+PASS  db 无凭据 40101
+PASS  ping USER 会话 40301（AuthFilter 回退用户Cookie→AdminFilter 拒绝，与报告8.1同口径）
+PASS  admin 登录
+PASS  ping ADMIN 会话 code=0
+PASS  db ADMIN 会话 code=0
+--- [2] 外汇采集原因分支 ---
+PASS  collect code=0
+  reason=duplicate source_published_at=2026/11/28 10:30:00 reason_text=源端同批已采集（中行未发布新批）
+PASS  reason 枚举合法
+PASS  duplicate 回传源端批次时间
+PASS  USER 触发采集 40301
+PASS  无凭据采集 40101
+--- [3] CL 回归守护（上一轮修复不回退）---
+PASS  401 响应 CL=1
+==============================
+PASS=12 FAIL=0
+__CP10_CHANGE_OK__

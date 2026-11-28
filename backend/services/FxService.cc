@@ -73,17 +73,22 @@ struct ActiveBatch {
     bool fresh = false;
 };
 
-// 最新 active 批次 + 有效期判定（fx_rate_ttl 分钟，表 7-11；过期暂停新报价 BR-FX-06）
-drogon::Task<ActiveBatch> latestActive(const drogon::orm::DbClientPtr& db, int ttlMinutes)
+// 最新 active 批次 + 有效期判定（BR-FX-06，CP10 用户拍板改口径：
+// 「只要是今日的都视为有效」——published_at 落在数据库当日 [CURDATE(), 明日)
+// 即 fresh，替代原 fx_rate_ttl 60 分钟滑动窗。中行夜间不发新批，原口径导致
+// 当日牌价晚间被误判过期、无法报价；当日口径与源端「按日发布」节奏一致。
+// 半开区间谓词不包裹 DATE()，保持 sargable（CP8 索引优化口径）。
+// fx_rate_ttl 参数保留但不再参与判定（system_config 标注固定，报告登记口径变更）。
+drogon::Task<ActiveBatch> latestActive(const drogon::orm::DbClientPtr& db)
 {
     ActiveBatch b;
     auto r = co_await db->execSqlCoro(
         "SELECT batch_id, source_type, quote_unit, "
         "       DATE_FORMAT(published_at, '%Y-%m-%d %H:%i:%s') AS published_at, "
-        "       (collected_at >= DATE_SUB(NOW(3), INTERVAL ? MINUTE)) AS fresh "
+        "       (published_at >= CURDATE() "
+        "         AND published_at < CURDATE() + INTERVAL 1 DAY) AS fresh "
         "FROM fx_rate_batch WHERE status = 'active' "
-        "ORDER BY published_at DESC LIMIT 1",
-        ttlMinutes);
+        "ORDER BY published_at DESC LIMIT 1");
     if (!r.empty()) {
         b.batchId = r[0]["batch_id"].as<int64_t>();
         b.sourceType = r[0]["source_type"].as<std::string>();
@@ -104,8 +109,7 @@ drogon::Task<HttpResponsePtr> rates(const drogon::HttpRequestPtr& req)
     (void)req;
     try {
         auto db = db::bankDb();
-        const int ttl = co_await ConfigService::instance().getInt("fx_rate_ttl", 60);
-        const auto b = co_await latestActive(db, ttl);
+        const auto b = co_await latestActive(db);
         Json::Value data;
         if (b.batchId == 0) {
             data["batch"] = Json::Value();
@@ -182,14 +186,13 @@ drogon::Task<HttpResponsePtr> quote(const drogon::HttpRequestPtr& req)
     }
     try {
         auto db = db::bankDb();
-        const int ttl = co_await ConfigService::instance().getInt("fx_rate_ttl", 60);
         const int quoteTtl = co_await ConfigService::instance().getInt("fx_quote_ttl", 60);
-        const auto b = co_await latestActive(db, ttl);
+        const auto b = co_await latestActive(db);
         if (b.batchId == 0)
             co_return failAuto(err::kQuoteExpired, "当前无有效牌价，请联系管理员发布");
         if (!b.fresh)
             co_return failAuto(err::kQuoteExpired,
-                               "牌价已超过有效期（" + std::to_string(ttl) + " 分钟），暂停报价");
+                               "牌价非当日发布（仅当日牌价有效），请联系管理员采集或发布");
         const std::string forex = direction == "BUY_FOREX" ? toCcy : fromCcy;
         const std::string rateCol = direction == "BUY_FOREX" ? "norm_spot_sell" : "norm_spot_buy";
         const std::string rateType = direction == "BUY_FOREX" ? "SPOT_SELL" : "SPOT_BUY";
@@ -502,7 +505,7 @@ drogon::Task<HttpResponsePtr> listOrders(const drogon::HttpRequestPtr& req)
 // 采集器（10.7：HTTP 在事务外；解析中行 HTML → 短事务落库；
 // UNIQUE(source_type,published_at) 幂等去重；波动>阈值 need_confirm 不自动激活）
 // =====================================================================
-drogon::Task<std::string> collectBoc()
+drogon::Task<CollectResult> collectBoc()
 {
     // 1) 事务外抓取
     std::string html;
@@ -515,13 +518,13 @@ drogon::Task<std::string> collectBoc()
         auto resp = co_await client->sendRequestCoro(req, 15.0);
         if (!resp || resp->statusCode() != drogon::k200OK) {
             LOG_WARN << "fx collect boc http status != 200";
-            co_return "";
+            co_return CollectResult{"", "fetch_failed", ""};
         }
         html = std::string(resp->body());
     }
     catch (const std::exception& e) {
         LOG_WARN << "fx collect boc fetch failed: " << e.what();
-        co_return "";
+        co_return CollectResult{"", "fetch_failed", ""};
     }
 
     // 2) 解析（预研锚点：<tr data-currency='中文名'> 8 列；第 7 列发布日期时间）
@@ -561,7 +564,7 @@ drogon::Task<std::string> collectBoc()
     }
     if (rows.empty() || batchPublished.empty()) {
         LOG_WARN << "fx collect boc parse empty";
-        co_return "";
+        co_return CollectResult{"", "parse_empty", ""};
     }
 
     // 3) 短事务落库（幂等：UK(source_type,published_at)）
@@ -572,7 +575,9 @@ drogon::Task<std::string> collectBoc()
             "WHERE source_type = 'auto_boc' AND published_at = ?",
             batchPublished);
         if (!dup.empty())
-            co_return "";  // 同批次已采集（幂等跳过）
+            // 同批次已采集（幂等跳过）。CP10：回传源端批次时间，让管理员
+            // 区分「源端未发新批」与「抓取失败」（原先一律空串无法区分）。
+            co_return CollectResult{"", "duplicate", batchPublished};
 
         const int threshold = co_await ConfigService::instance().getInt(
             "rate_volatility_threshold", 5);
@@ -630,14 +635,16 @@ drogon::Task<std::string> collectBoc()
                 batchId);
         }
         const bool committed = co_await db::commit(std::move(tr));
-        if (!committed) co_return "";
+        if (!committed) co_return CollectResult{"", "db_error", batchPublished};
         LOG_INFO << "fx collect boc batch " << batchId << " published " << batchPublished
                  << (needConfirm ? " NEED_CONFIRM" : " active");
-        co_return std::to_string(batchId);
+        co_return CollectResult{std::to_string(batchId),
+                                needConfirm ? "need_confirm" : "collected",
+                                batchPublished};
     }
     catch (const drogon::orm::DrogonDbException& e) {
         LOG_ERROR << "fx collect db error: " << e.base().what();
-        co_return "";
+        co_return CollectResult{"", "db_error", batchPublished};
     }
 }
 
@@ -858,21 +865,35 @@ drogon::Task<HttpResponsePtr> collectNow(const drogon::HttpRequestPtr& req)
     const int64_t operatorId = req->attributes()->get<int64_t>("userId");
     const std::string requestId = attrStr(req, "requestId");
     // HTTP 在事务外（collectBoc 内部自管短事务）
-    const std::string batchId = co_await collectBoc();
+    const CollectResult cr = co_await collectBoc();
+    // CP10：结果原因显式回传（duplicate=源端同批未更新 / fetch_failed=抓取失败 /
+    // parse_empty / db_error / need_confirm=波动待确认），管理员可据此判断
+    // 「无法抓到最新行情」是源端未发新批还是链路故障。
+    std::string reasonText;
+    if (cr.reason == "collected")           reasonText = "采集成功";
+    else if (cr.reason == "need_confirm")   reasonText = "采集成功（波动超阈值，待确认）";
+    else if (cr.reason == "duplicate")      reasonText = "源端同批已采集（中行未发布新批）";
+    else if (cr.reason == "fetch_failed")   reasonText = "抓取失败（源不可达或非200）";
+    else if (cr.reason == "parse_empty")    reasonText = "页面解析为空（源改版或无牌价）";
+    else                                    reasonText = "落库失败";
     audit::Entry e;
     e.operatorId = operatorId;
     e.operatorRole = "ADMIN";
     e.actionType = "FX_COLLECT";
     e.objectType = "FX_RATE_BATCH";
-    e.objectId = batchId.empty() ? "-" : batchId;
-    e.afterValue = batchId.empty() ? "无新批次（同批已采集或抓取失败）" : "采集成功";
+    e.objectId = cr.batchId.empty() ? "-" : cr.batchId;
+    e.afterValue = reasonText;
     e.requestId = requestId;
     e.ipAddress = auth::clientIp(req);
-    e.result = "SUCCESS";
+    e.result = (cr.reason == "fetch_failed" || cr.reason == "parse_empty" ||
+                cr.reason == "db_error") ? "FAILED" : "SUCCESS";
     co_await audit::writeStandalone(e);
     Json::Value data;
-    data["collected"] = !batchId.empty();
-    data["batch_id"] = batchId;
+    data["collected"] = !cr.batchId.empty();
+    data["batch_id"] = cr.batchId;
+    data["reason"] = cr.reason;
+    data["reason_text"] = reasonText;
+    data["source_published_at"] = cr.sourcePublished;
     co_return ok(data);
 }
 

@@ -14,7 +14,7 @@ import type { DbProbe } from '@/types/api';
  */
 function renderPage() {
   return render(
-    <MemoryRouter initialEntries={['/portal/health']}>
+    <MemoryRouter initialEntries={['/admin/health']}>
       <HealthPage />
     </MemoryRouter>,
   );

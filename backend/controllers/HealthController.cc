@@ -13,13 +13,18 @@ using namespace drogon::orm;
  *   GET /api/health/db    —— 执行 SELECT 1，验证 Drogon → MariaDB
  *
  * 这是 B0 的核心交付物："打通一条前端 → 后端 → MariaDB 的 select 1"。
+ *
+ * CP10 权限收紧：环境自检仅管理端可见。两个探针挂 AuthFilter+AdminFilter
+ * （多过滤器必须独立字符串参数，B4 实测坑）；/api/health 非 /api/v1/admin
+ * 前缀，AuthFilter 内对该前缀特判选管理端 Cookie。dev-frontend.ps1 的
+ * 无凭据启动探针改用 40101 判活（服务在线即可达，鉴权拒绝≠不可达）。
  */
 class HealthController : public drogon::HttpController<HealthController>
 {
 public:
     METHOD_LIST_BEGIN
-    ADD_METHOD_TO(HealthController::ping,    "/api/health/ping", Get);
-    ADD_METHOD_TO(HealthController::dbProbe, "/api/health/db",   Get);
+    ADD_METHOD_TO(HealthController::ping,    "/api/health/ping", Get, "AuthFilter", "AdminFilter");
+    ADD_METHOD_TO(HealthController::dbProbe, "/api/health/db",   Get, "AuthFilter", "AdminFilter");
     METHOD_LIST_END
 
     void ping(const HttpRequestPtr& req,

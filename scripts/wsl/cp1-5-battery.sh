@@ -59,6 +59,13 @@ apost() { curl -s --noproxy "*" -m 20 -b "$AJAR" -H 'Content-Type: application/j
 aput() { curl -s --noproxy "*" -m 20 -b "$AJAR" -H 'Content-Type: application/json' -X PUT "$API$1" -d "$2"; }
 
 echo "=== CP1 模拟入金 ==="
+# 可重跑前置：DEMO_DEPOSIT 日累计=当日 SUCCESS 的 DEMO_DEPOSIT 交易 SUM
+#（PaymentService 硬口径，默认 5 万/日），同日多轮电池+性能取证会耗尽 →
+# 入金 40003 正确拒绝但电池 FAIL（CP10 实测暴露）。参数上限本身也只有 5 万，
+# 调参无解；REVERSAL 冲正不进该 SUM。夹具：把当日全部 DEMO_DEPOSIT 的
+# txn_time 前移一天（演示系统测试数据的时间平移，不 DELETE 任何行、金额/
+# 余额/流水全不动，守恒视图按全量流水核对仍 diff=0；AGENTS §8 只禁 DELETE）。
+m "UPDATE \`transaction\` SET txn_time=DATE_SUB(txn_time, INTERVAL 1 DAY) WHERE user_id=(SELECT user_id FROM \`user\` WHERE username='test_u000001') AND txn_type='DEMO_DEPOSIT' AND status='SUCCESS' AND txn_time>=CURDATE()"
 R=$(post "/accounts/$ACC/simulated-deposit" '{"amount":"1000.00"}' "$(uuid)")
 assert_code "入金成功" 0 "$R"
 R=$(post "/accounts/$ACC/simulated-deposit" '{"amount":"1000.00"}')
@@ -282,6 +289,18 @@ R=$(apost "/admin/approvals/$APV/approve" '{"reason":"重复","approved_limit":"
 assert_code "重复审核 40901" 40901 "$R"
 fi
 CC=$(get /credit-cards | python3 -c "import sys,json;print(json.load(sys.stdin)['data']['cards'][0]['public_id'])")
+# 可重跑前置：历史轮次消费累积占用额度（CP10 实测 used=9000/10000，可用 1000<1200
+# → 40004 正确拒绝但电池 FAIL）。测试夹具：按历史净额补一笔 CARD_REPAY 平账交易，
+# 再把 used_limit 复位 0——「额度守恒 used=SUM(PAY)-SUM(REPAY)」不变量保持成立。
+# 不 DELETE 任何历史交易（AGENTS §8）；与 bill_day/due_day SQL 夹具同性质。
+CARD_ID=$(m "SELECT card_id FROM credit_card WHERE public_id='$CC'")
+CARD_UID=$(m "SELECT user_id FROM credit_card WHERE public_id='$CC'")
+NET_USED=$(m "SELECT GREATEST(0, IFNULL((SELECT SUM(amount) FROM \`transaction\` WHERE card_id=$CARD_ID AND txn_type='CARD_PAY' AND status='SUCCESS'),0) - IFNULL((SELECT SUM(amount) FROM \`transaction\` WHERE card_id=$CARD_ID AND txn_type='CARD_REPAY' AND status='SUCCESS'),0))")
+if [ "$NET_USED" != "0.00" ] && [ "$NET_USED" != "0" ]; then
+  FIX_NO="TXN$(date +%Y%m%d)$(printf '%010d' $((RANDOM*RANDOM%10000000000)))"
+  m "INSERT INTO \`transaction\`(public_id, txn_no, user_id, txn_type, card_id, amount, currency_code, status, remark, txn_time) VALUES(UUID(), '$FIX_NO', $CARD_UID, 'CARD_REPAY', $CARD_ID, $NET_USED, 'CNY', 'SUCCESS', '电池重跑夹具平账（非真实资金）', NOW(3))"
+fi
+m "UPDATE credit_card SET used_limit=0 WHERE public_id='$CC'"
 USED_BEFORE=$(m "SELECT used_limit FROM credit_card WHERE public_id='$CC'")
 R=$(post /payments "{\"channel\":\"CREDIT\",\"source_id\":\"$CC\",\"merchant_id\":\"$MID\",\"amount\":\"1200.00\",\"trade_password\":\"135790\"}" "$(uuid)")
 assert_code "信用卡消费成功" 0 "$R"

@@ -53,7 +53,21 @@ export default function AdminMarketPage() {
     setActing(true);
     try {
       const r = await adminMarketApi.collectFx();
-      message.success(r.collected ? `采集成功：批次 ${r.batch_id}` : '无新批次（同批已采集或抓取失败）');
+      // CP10：区分「源端未发新批」与「抓取失败」——原先一律提示「无新批次」，
+      // 管理员无法判断是中行没更新还是链路故障。
+      if (r.collected) {
+        message.success(
+          r.reason === 'need_confirm'
+            ? `已采集批次 ${r.batch_id}：波动超阈值，请在列表中确认激活`
+            : `采集成功：批次 ${r.batch_id}（源端 ${r.source_published_at}）`,
+        );
+      } else if (r.reason === 'duplicate') {
+        message.info(
+          `中行暂未发布新批（源端最新 ${r.source_published_at} 已采集）。牌价过期时可用「手动发布」兜底。`,
+        );
+      } else {
+        message.error(`采集失败：${r.reason_text}`);
+      }
       bump();
     } catch (e) {
       message.error(e instanceof BizError ? e.message : '采集失败');

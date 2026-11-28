@@ -4,7 +4,6 @@ import {
   DollarOutlined,
   ControlOutlined,
   CreditCardOutlined,
-  DashboardOutlined,
   FundOutlined,
   GlobalOutlined,
   FileAddOutlined,
@@ -28,7 +27,6 @@ const { Header, Sider, Content, Footer } = Layout;
  * 未实现的模块 B4~B8 逐个补上，菜单结构现在先定死，避免后期返工。
  */
 const MENU = [
-  { key: '/portal/health', icon: <DashboardOutlined />, label: '环境自检' },
   { key: '/portal/accounts', icon: <BankOutlined />, label: '我的账户' },
   { key: '/portal/account-open', icon: <FileAddOutlined />, label: '开户申请' },
   { key: '/portal/applications', icon: <FileTextOutlined />, label: '我的申请' },

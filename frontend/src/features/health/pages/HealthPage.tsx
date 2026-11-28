@@ -16,7 +16,8 @@ import { healthApi } from '@/features/health/api';
 import type { DbProbe } from '@/types/api';
 
 /**
- * B0 环境自检页。
+ * B0 环境自检页（CP10 起仅管理端 /admin/health 可见，探针接口挂
+ * AuthFilter+AdminFilter；用户端菜单与路由已移除）。
  * 一次点击验证全链路：浏览器 → Vite 代理 → Drogon → MariaDB。
  * 同时把组件验收表第 3 项要求的四种交互状态（加载中 / 成功 / 失败 / 空数据）全部演示一遍。
  *

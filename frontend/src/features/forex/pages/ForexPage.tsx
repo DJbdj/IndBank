@@ -219,8 +219,8 @@ export default function ForexPage() {
                     <Alert
                       type="warning"
                       showIcon
-                      title="牌价已过期或暂无有效批次"
-                      description="暂停生成新报价；请联系管理员采集或发布备用牌价。"
+                      title="牌价非当日发布或暂无有效批次"
+                      description="仅当日发布的牌价有效；暂停生成新报价，请联系管理员采集或发布备用牌价。"
                     />
                   )}
                   {rates?.batch && (

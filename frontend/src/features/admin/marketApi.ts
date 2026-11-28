@@ -22,7 +22,16 @@ export const adminMarketApi = {
   confirmFxBatch: (batchId: string) =>
     api.post<{ batch_id: string; status: string }>(`/v1/admin/fx/rates/${batchId}/confirm`),
 
-  collectFx: () => api.post<{ collected: boolean; batch_id: string }>('/v1/admin/fx/collect'),
+  collectFx: () =>
+    api.post<{
+      collected: boolean;
+      batch_id: string;
+      /** collected / need_confirm / duplicate / fetch_failed / parse_empty / db_error */
+      reason: string;
+      reason_text: string;
+      /** 源端最新批次发布时间（duplicate 时非空，用于判断中行是否发了新批） */
+      source_published_at: string;
+    }>('/v1/admin/fx/collect'),
 
   sources: () => api.get<{ list: MarketSourceItem[] }>('/v1/admin/market-sources'),
 

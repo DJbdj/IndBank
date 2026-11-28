@@ -33,10 +33,11 @@ export default function RequireAuth({
     return <Navigate to={endpoint === 'ADMIN' ? '/admin/password' : '/portal/password'} replace />;
   }
   // 端别不符：管理员不办理个人业务，普通用户不进管理端（角色边界 2.3）。
-  // 管理端路由遇 USER 会话送 /admin/login 重新认证（不弹回 /portal，避免与
-  // 强制改密跳转叠加成导航死循环；CP1-5 UI 冒烟实测修复）。
+  // 两侧都送本端登录页重新认证，绝不弹回对侧业务路由——
+  // CP1-5 修复管理端方向；CP10 浏览器实测补齐用户端方向：管理员会话访问
+  // /portal/* 若弹回 /portal/accounts 会与本守卫形成 Navigate 死循环（白屏）。
   if (user.role !== endpoint) {
-    return <Navigate to={endpoint === 'ADMIN' ? '/admin/login' : '/portal/health'} replace />;
+    return <Navigate to={endpoint === 'ADMIN' ? '/admin/login' : '/login'} replace />;
   }
   return <>{children}</>;
 }

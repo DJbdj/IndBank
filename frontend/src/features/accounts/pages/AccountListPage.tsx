@@ -99,7 +99,8 @@ export default function AccountListPage() {
           我的账户
         </Typography.Title>
         <Typography.Paragraph type="secondary" style={{ margin: '4px 0 0' }}>
-          本人名下活期账户。完整账号查看需交易密码验证（B5 开放）；金额由后端精确计算，页面仅展示。
+          本人名下活期账户。完整账号查看需交易密码验证；金额由后端精确计算，页面仅展示。
+          演示注资：进入账户「详情」→「模拟入金」（FR-ACCT-11，单笔/日累计默认 5 万）。
         </Typography.Paragraph>
       </div>
       <Card
@@ -114,7 +115,7 @@ export default function AccountListPage() {
           rowKey="public_id"
           columns={columns}
           query={query}
-          emptyText="暂无账户（开户功能在 B5 批次开放，当前为种子演示数据）"
+          emptyText="暂无账户：点右上「开户申请」选择币种提交，管理员审核通过后即可在账户详情「模拟入金」注入演示资金"
         />
       </Card>
     </Space>

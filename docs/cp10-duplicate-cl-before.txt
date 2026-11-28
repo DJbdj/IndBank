@@ -1,0 +1,26 @@
+=== 修复前取证（2026-11-28 21:19，二进制 sha e6e47ee4…）===
+--- [1] health/ping 75B 无AE：两份 content-length ---
+< HTTP/1.1 200 OK
+< content-length: 75
+< content-type: application/json; charset=utf-8
+< server: IndBankAPI
+< content-length: 75
+< date: Sat, 28 Nov 2026 13:20:50 GMT
+< 
+
+--- [2] transactions size=20 5358B 无AE：两份 content-length ---
+HTTP/1.1 200 OK
+content-length: 5358
+content-type: application/json; charset=utf-8
+server: IndBankAPI
+content-length: 5358
+date: Sat, 28 Nov 2026 13:19:12 GMT
+
+body_bytes=5358
+
+--- [3] 同请求带 AE: gzip：一份 CL（压缩路径覆写）---
+HTTP/1.1 200 OK
+content-length: 1188
+content-type: application/json; charset=utf-8
+server: IndBankAPI
+content-encoding: gzip

@@ -45,7 +45,9 @@ import PlaceholderPage from '@/components/PlaceholderPage';
  * 登录入口双端隔离（DF-27）：/login 与 /admin/login 在守卫之外。
  */
 export const router = createBrowserRouter([
-  { path: '/', element: <Navigate to="/portal/health" replace /> },
+  { path: '/', element: <Navigate to="/portal/accounts" replace /> },
+  // 环境自检仅管理端可见（CP10 调整）：旧用户端地址重定向兼容书签
+  { path: '/portal/health', element: <Navigate to="/portal/accounts" replace /> },
   { path: '/login', element: <LoginPage endpoint="USER" /> },
   { path: '/register', element: <RegisterPage /> },
   { path: '/admin/login', element: <LoginPage endpoint="ADMIN" /> },
@@ -58,8 +60,7 @@ export const router = createBrowserRouter([
       </RequireAuth>
     ),
     children: [
-      { index: true, element: <Navigate to="/portal/health" replace /> },
-      { path: 'health', element: <HealthPage /> },
+      { index: true, element: <Navigate to="/portal/accounts" replace /> },
       { path: 'accounts', element: <AccountListPage /> },
       { path: 'accounts/:id', element: <AccountDetailPage /> },
       { path: 'account-open', element: <AccountOpenPage /> },
@@ -100,6 +101,7 @@ export const router = createBrowserRouter([
       { path: 'batch', element: <AdminBatchPage /> },
       { path: 'limits', element: <AdminLimitsPage /> },
       { path: 'market', element: <AdminMarketPage /> },
+      { path: 'health', element: <HealthPage /> },
       { path: 'system', element: <Navigate to="/admin/market" replace /> },
     ],
   },
