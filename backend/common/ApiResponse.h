@@ -24,6 +24,18 @@ inline std::string dumpJsonUtf8(const Json::Value& value)
     return Json::writeString(builder, value);
 }
 
+// CP9 实测缺陷修复：Drogon 1.9.13 对 >1024 字节 JSON 响应在「无 Accept-Encoding 头」
+// 时走 chunked 分块路径，但分块终止块未发出 → 客户端收满 body 后挂起等终止块
+//（curl 8s 超时；浏览器 axios 15s 超时；size>=4 的交易列表必现）。
+// 带任意 AE 头（identity/gzip/*）则走 Content-Length 路径正常。
+// 修复：统一显式 Content-Length，绕开分块决策（对 gzip 协商无副作用——
+// Drogon 压缩时会自行覆写该头）。
+inline void setJsonBody(const drogon::HttpResponsePtr& resp, const std::string& body)
+{
+    resp->setBody(body);
+    resp->addHeader("Content-Length", std::to_string(body.size()));
+}
+
 inline drogon::HttpResponsePtr ok(const Json::Value& data = Json::Value())
 {
     Json::Value body;
@@ -34,7 +46,7 @@ inline drogon::HttpResponsePtr ok(const Json::Value& data = Json::Value())
     auto resp = drogon::HttpResponse::newHttpResponse();
     resp->setStatusCode(drogon::k200OK);
     resp->setContentTypeCode(drogon::CT_APPLICATION_JSON);
-    resp->setBody(dumpJsonUtf8(body));
+    setJsonBody(resp, dumpJsonUtf8(body));
     return resp;
 }
 
@@ -50,7 +62,7 @@ inline drogon::HttpResponsePtr fail(int code,
     auto resp = drogon::HttpResponse::newHttpResponse();
     resp->setStatusCode(httpStatus);
     resp->setContentTypeCode(drogon::CT_APPLICATION_JSON);
-    resp->setBody(dumpJsonUtf8(body));
+    setJsonBody(resp, dumpJsonUtf8(body));
     return resp;
 }
 

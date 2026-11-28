@@ -1526,7 +1526,8 @@ BEGIN
     INSERT INTO batch_job_log(job_id, object_type, object_id, result, error_message, created_at)
     VALUES (p_job_id, 'IDEM_BATCH', '-', 'SUCCESS', CONCAT('清理过期幂等记录 ', v_rows, ' 条'), NOW(3));
   END IF;
-  SELECT v_rows AS cleaned_rows;
+  -- CP9 修复：去掉末尾 SELECT 结果集（CALL 多响应致 Drogon 连接 bad optional access FATAL）；
+  -- 清理条数已写 batch_job_log，调用方从日志读取
 END$$
 DELIMITER ;
 

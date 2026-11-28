@@ -1,6 +1,7 @@
 import { Button, Layout, Menu, Space, Typography } from 'antd';
 import {
   BankOutlined,
+  DollarOutlined,
   ControlOutlined,
   CreditCardOutlined,
   DashboardOutlined,
@@ -42,6 +43,7 @@ const MENU = [
   { key: '/portal/investments', icon: <FundOutlined />, label: '理财与基金' },
   { key: '/portal/credit-cards', icon: <CreditCardOutlined />, label: '信用卡' },
   { key: '/portal/forex', icon: <GlobalOutlined />, label: '外汇兑换' },
+  { key: '/portal/crypto', icon: <DollarOutlined />, label: '加密货币' },
   { key: '/portal/statistics', icon: <LineChartOutlined />, label: '统计与查询' },
 ];
 

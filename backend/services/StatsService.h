@@ -18,5 +18,14 @@ drogon::Task<drogon::HttpResponsePtr> transactionStats(const drogon::HttpRequest
 drogon::Task<drogon::HttpResponsePtr> investmentStats(const drogon::HttpRequestPtr& req);
 drogon::Task<drogon::HttpResponsePtr> creditCardStats(const drogon::HttpRequestPtr& req);
 drogon::Task<drogon::HttpResponsePtr> adminStats(const drogon::HttpRequestPtr& req);
+// CP8（B8b）：总资产分块（CNY/外币折CNY/加密模拟，不重复计入 BR-STAT-02）
+// + 外汇兑换统计 + 加密资产统计
+drogon::Task<drogon::HttpResponsePtr> assetStats(const drogon::HttpRequestPtr& req);
+drogon::Task<drogon::HttpResponsePtr> fxStats(const drogon::HttpRequestPtr& req);
+drogon::Task<drogon::HttpResponsePtr> cryptoStats(const drogon::HttpRequestPtr& req);
+// CP8（B9）：系统参数查询与范围内调整（FR-ADM-08）
+drogon::Task<drogon::HttpResponsePtr> systemConfig(const drogon::HttpRequestPtr& req);
+drogon::Task<drogon::HttpResponsePtr> updateConfig(const drogon::HttpRequestPtr& req,
+                                                   const std::string& key);
 
 }  // namespace bank::stats

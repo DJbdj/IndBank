@@ -29,6 +29,9 @@ import AdminProductsPage from '@/features/admin/pages/AdminProductsPage';
 import AdminBatchPage from '@/features/admin/pages/AdminBatchPage';
 import AdminLimitsPage from '@/features/admin/pages/AdminLimitsPage';
 import AdminDashboardPage from '@/features/admin/pages/AdminDashboardPage';
+import ForexPage from '@/features/forex/pages/ForexPage';
+import CryptoPage from '@/features/crypto/pages/CryptoPage';
+import AdminMarketPage from '@/features/admin/pages/AdminMarketPage';
 import PlaceholderPage from '@/components/PlaceholderPage';
 
 /**
@@ -72,7 +75,8 @@ export const router = createBrowserRouter([
       { path: 'deposits', element: <DepositPage /> },
       { path: 'investments', element: <InvestmentsPage /> },
       { path: 'credit-cards', element: <CreditCardPage /> },
-      { path: 'forex', element: <PlaceholderPage title="外汇兑换" batch="C4" /> },
+      { path: 'forex', element: <ForexPage /> },
+      { path: 'crypto', element: <CryptoPage /> },
       { path: 'statistics', element: <StatisticsPage /> },
     ],
   },
@@ -95,7 +99,8 @@ export const router = createBrowserRouter([
       { path: 'products', element: <AdminProductsPage /> },
       { path: 'batch', element: <AdminBatchPage /> },
       { path: 'limits', element: <AdminLimitsPage /> },
-      { path: 'system', element: <PlaceholderPage title="系统管理" batch="B9" /> },
+      { path: 'market', element: <AdminMarketPage /> },
+      { path: 'system', element: <Navigate to="/admin/market" replace /> },
     ],
   },
 

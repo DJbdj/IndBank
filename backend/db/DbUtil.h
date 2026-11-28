@@ -63,12 +63,15 @@ inline drogon::Task<bool> commit(std::shared_ptr<drogon::orm::Transaction> trans
     co_return co_await awaiter;
 }
 
-// 死锁判定（MariaDB 1213 / 锁等待超时 1205）：B6 转账重试的触发条件
+// 死锁判定（MariaDB 1213 / 锁等待超时 1205 / 1020 行版本变化）：B6 转账重试的触发条件。
+// 1020 "Record has changed since last read"：InnoDB 乐观锁在 FOR UPDATE 读时行已被
+// 并发事务改写（CP9 双电池并行实测触发）——事务已回滚，重放整个事务安全。
 inline bool isRetryableLockError(const drogon::orm::DrogonDbException& e)
 {
     const std::string what = e.base().what();
     return what.find("Deadlock found") != std::string::npos ||
-           what.find("Lock wait timeout") != std::string::npos;
+           what.find("Lock wait timeout") != std::string::npos ||
+           what.find("Record has changed since last read") != std::string::npos;
 }
 
 // ---------------------------------------------------------------------

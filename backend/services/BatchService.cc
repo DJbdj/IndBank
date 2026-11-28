@@ -205,7 +205,9 @@ drogon::Task<HttpResponsePtr> runJob(const drogon::HttpRequestPtr& req,
             jobId = idr[0]["job_id"].as<int64_t>();
         }
 
-        // 调用存储过程（SP 内部逐对象独立事务 + batch_job_log 留痕）
+        // 调用存储过程（SP 内部逐对象独立事务 + batch_job_log 留痕）。
+        // ⚠️ SP 不得返回结果集：CALL「结果集+OK」多响应致 Drogon mysql 连接
+        // bad optional access FATAL（CP9 实测，sp_cleanup_idempotency 末尾 SELECT 已去掉）。
         const std::string sp = it->second.sp;
         if (jobType == "IDEM_CLEANUP")
             co_await db->execSqlCoro("CALL " + sp + "(?)", jobId);

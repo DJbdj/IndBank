@@ -1,0 +1,69 @@
+=== 0. 登录 ===
+PASS  用户登录
+PASS  管理员登录
+=== CP6 外汇 ===
+PASS  牌价查询
+PASS  牌价有效（自动采集）
+USD 账户: d63190d6-e5c3-11f1-963f-40c2ba4c92eb
+PASS  购汇报价
+PASS  购汇用现汇卖出价
+  预计到账 1004.08 USD
+PASS  购汇成交
+PASS  成交金额=报价快照（不重算）
+PASS  报价已成交复用 40901
+PASS  结汇用现汇买入价
+PASS  结汇幂等回放同单
+PASS  过期报价 40005
+PASS  外币间直兑 40001
+PASS  余额不足 40004
+PASS  超单笔 FX 限额 40003
+PASS  他人报价 40301
+PASS  兑换记录
+PASS  JPY 购汇成交
+JPY 整数位 OK: 2388
+PASS  JPY 0 位精度（BR-FX-05）
+PASS  手动发布牌价
+PASS  批次列表
+PASS  手动触发采集
+PASS  数据源列表
+PASS  数据源停用
+=== CP7 加密货币 ===
+PASS  行情查询
+PASS  BTC 手动价发布
+  BTC CNY 参考价=412316.7325000000000000
+PASS  ETH 手动价发布
+PASS  发布后行情有效
+PASS  BTC 买入
+  买入数量=0.01212659
+PASS  超持仓卖出 40004
+PASS  BTC 卖出
+PASS  卖出已实现收益字段存在（0.00）
+PASS  加密买入幂等回放
+PASS  行情过期 40005
+PASS  资产停用
+PASS  停用资产交易 40902
+PASS  加密持仓
+PASS  加密订单
+PASS  演示钱包
+PASS  地址网络不匹配 40001
+PASS  管理端钱包列表
+PASS  管理端资产列表
+=== CP8 扩展统计 + 系统参数 ===
+PASS  总资产分块
+  总资产 CNY 等值=1102203.92
+PASS  外汇统计
+PASS  加密统计
+PASS  系统参数查询
+PASS  参数范围内调整
+PASS  参数超范围 40001
+PASS  固定参数拒调 40001
+PASS  用户访问参数 40301
+=== CP9 第二轮：并发/幂等/守恒 ===
+PASS  并发 10 笔扣款一致（成功 7，扣 700.00）
+PASS  同键并发只成交一次（回放 10 次）
+PASS  v_account_balance_check diff=0
+PASS  信用卡额度守恒
+
+==============================
+PASS=54 FAIL=0
+__BATTERY_OK__

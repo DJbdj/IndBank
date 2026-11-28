@@ -1,0 +1,431 @@
+import { useCallback, useEffect, useState } from 'react';
+import {
+  Alert,
+  App,
+  Button,
+  Card,
+  Form,
+  Input,
+  Modal,
+  Select,
+  Space,
+  Table,
+  Tabs,
+  Tag,
+  Typography,
+} from 'antd';
+import type { TableProps } from 'antd';
+import AmountText from '@/components/AmountText';
+import PageState from '@/components/PageState';
+import QueryTableShell from '@/components/QueryTableShell';
+import StatusTag from '@/components/StatusTag';
+import { useConfirmAction } from '@/components/ConfirmAction';
+import { accountsApi } from '@/features/accounts/api';
+import { cryptoApi } from '@/features/crypto/api';
+import { BizError } from '@/services/http';
+import { formatDateTime } from '@/utils/format';
+import type {
+  AccountItem,
+  CryptoOrderItem,
+  CryptoPositionItem,
+  CryptoPriceItem,
+  DemoWalletItem,
+} from '@/types/api';
+
+const AMOUNT_RE = /^\d{1,16}(\.\d{1,2})?$/;
+const QTY_RE = /^\d{1,18}(\.\d{1,8})?$/;
+
+/**
+ * 加密货币（FR-CR，CP7/C5）：行情（USD+CNY 参考，30min TTL）+ 模拟买卖 +
+ * 持仓（成本/市值/已实现/浮动）+ 订单 + 演示钱包（非充值入口）。
+ * 数量 8 位小数字符串；CNY 参考价=USD 价×中行折算价（可追溯 BR-CR-06）。
+ */
+export default function CryptoPage() {
+  const { message } = App.useApp();
+  const confirm = useConfirmAction();
+  const [tab, setTab] = useState('market');
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [prices, setPrices] = useState<CryptoPriceItem[]>([]);
+  const [accounts, setAccounts] = useState<AccountItem[]>([]);
+  const [wallets, setWallets] = useState<DemoWalletItem[]>([]);
+  const [disclaimer, setDisclaimer] = useState('');
+
+  const [tradeFor, setTradeFor] = useState<{ price: CryptoPriceItem; direction: 'BUY' | 'SELL' } | null>(null);
+  const [accountId, setAccountId] = useState<string>();
+  const [amount, setAmount] = useState('');
+  const [quantity, setQuantity] = useState('');
+  const [tradePwd, setTradePwd] = useState('');
+  const [acting, setActing] = useState(false);
+
+  const [posStatus, setPosStatus] = useState<string | undefined>('HOLDING');
+  const [orderDir, setOrderDir] = useState<string | undefined>();
+  const [refreshKey, setRefreshKey] = useState(0);
+
+  const load = useCallback(async () => {
+    setLoading(true);
+    setError(null);
+    try {
+      const [p, acc, w] = await Promise.all([
+        cryptoApi.prices(),
+        accountsApi.list({ page: 1, size: 100 }),
+        cryptoApi.wallets(),
+      ]);
+      setPrices(p.list);
+      setAccounts(acc.list.filter((a) => a.status === 'ACTIVE' && a.currency_code === 'CNY'));
+      setWallets(w.list);
+      setDisclaimer(w.disclaimer);
+    } catch (e) {
+      setError(e instanceof BizError ? e.message : '加载失败，请稍后重试');
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    void load();
+  }, [load]);
+
+  const posQuery = useCallback(
+    (p: { page: number; size: number }) => cryptoApi.positions({ ...p, status: posStatus }),
+    [posStatus, refreshKey],
+  );
+  const orderQuery = useCallback(
+    (p: { page: number; size: number }) => cryptoApi.orders({ ...p, direction: orderDir }),
+    [orderDir, refreshKey],
+  );
+
+  const openTrade = (price: CryptoPriceItem, direction: 'BUY' | 'SELL') => {
+    setTradeFor({ price, direction });
+    setAccountId(undefined);
+    setAmount('');
+    setQuantity('');
+    setTradePwd('');
+  };
+
+  const submitTrade = () => {
+    if (!tradeFor) return;
+    const { price, direction } = tradeFor;
+    if (!accountId) return message.warning('请选择结算账户');
+    if (direction === 'BUY' && (!AMOUNT_RE.test(amount) || /^0(\.0{1,2})?$/.test(amount)))
+      return message.warning('金额须为大于 0 的数字，最多两位小数');
+    if (direction === 'SELL' && (!QTY_RE.test(quantity) || /^0(\.0{1,8})?$/.test(quantity)))
+      return message.warning('数量须为大于 0 的数字，最多八位小数');
+    if (!/^\d{6}$/.test(tradePwd)) return message.warning('交易密码须为 6 位数字');
+    const acc = accounts.find((a) => a.public_id === accountId);
+    confirm({
+      title: direction === 'BUY' ? '确认模拟买入？' : '确认模拟卖出？',
+      okText: direction === 'BUY' ? '确认买入' : '确认卖出',
+      content: (
+        <Space orientation="vertical" size={4}>
+          <span>资产：{price.asset_name}（{price.asset_code}）</span>
+          <span>CNY 参考价：{price.cny_reference_price}（USD {price.usd_price} × 中行折算价）</span>
+          <span>结算账户：{acc?.account_no}</span>
+          {direction === 'BUY' ? (
+            <span>买入金额：<AmountText value={amount} strong />（数量按参考价折算 8 位截断）</span>
+          ) : (
+            <span>卖出数量：{quantity}（金额按参考价折算 2 位四舍五入）</span>
+          )}
+          <span>模拟交易，不涉及真实资金与链上转账；成交后不可撤销。</span>
+        </Space>
+      ),
+      onOk: async () => {
+        setActing(true);
+        try {
+          const r = await cryptoApi.order({
+            asset_code: price.asset_code,
+            account_id: accountId,
+            direction,
+            amount: direction === 'BUY' ? amount : undefined,
+            quantity: direction === 'SELL' ? quantity : undefined,
+            trade_password: tradePwd,
+          });
+          message.success(
+            direction === 'BUY'
+              ? `买入成功：${r.order_no}，数量 ${r.quantity}`
+              : `卖出成功：${r.order_no}，到账 ${r.cny_amount} 元`,
+          );
+          setTradeFor(null);
+          setRefreshKey((k) => k + 1);
+          void load();
+        } catch (e) {
+          message.error(e instanceof BizError ? e.message : '交易失败，请稍后重试');
+        } finally {
+          setActing(false);
+        }
+      },
+    });
+  };
+
+  const priceColumns: TableProps<CryptoPriceItem>['columns'] = [
+    { title: '资产', dataIndex: 'asset_code', width: 80 },
+    { title: '名称', dataIndex: 'asset_name', width: 100 },
+    { title: 'USD 价格', dataIndex: 'usd_price', render: (v: string) => v },
+    {
+      title: 'CNY 参考价',
+      dataIndex: 'cny_reference_price',
+      render: (v: string | null) => (v === null ? '—' : <AmountText value={v} strong />),
+    },
+    {
+      title: '换算汇率',
+      dataIndex: 'usd_cny_rate',
+      width: 110,
+      render: (v: string | null) => v ?? '—',
+    },
+    { title: '来源', dataIndex: 'source', width: 100 },
+    { title: '采集时间', dataIndex: 'collected_at', width: 170, render: (v: string) => formatDateTime(v) },
+    {
+      title: '状态',
+      dataIndex: 'expired',
+      width: 90,
+      render: (v: boolean) => (v ? <Tag color="warning">已过期</Tag> : <Tag color="success">有效</Tag>),
+    },
+    {
+      title: '操作',
+      key: 'op',
+      width: 150,
+      render: (_, r) => (
+        <Space size={4}>
+          <Button size="small" type="primary" disabled={r.expired} onClick={() => openTrade(r, 'BUY')}>
+            买入
+          </Button>
+          <Button size="small" disabled={r.expired} onClick={() => openTrade(r, 'SELL')}>
+            卖出
+          </Button>
+        </Space>
+      ),
+    },
+  ];
+
+  const positionColumns: TableProps<CryptoPositionItem>['columns'] = [
+    { title: '资产', dataIndex: 'asset_code', width: 80 },
+    { title: '数量', dataIndex: 'quantity', width: 160 },
+    { title: '平均成本', dataIndex: 'avg_cost', width: 130 },
+    {
+      title: '最新价',
+      dataIndex: 'latest_price',
+      width: 130,
+      render: (v: string | null) => v ?? '—',
+    },
+    {
+      title: '市值',
+      dataIndex: 'market_value',
+      render: (v: string | null) => (v === null ? '—' : <AmountText value={v} />),
+    },
+    {
+      title: '已实现收益',
+      dataIndex: 'realized_income',
+      render: (v: string) => <AmountText value={v} />,
+    },
+    {
+      title: '浮动收益',
+      dataIndex: 'floating_income',
+      render: (v: string | null) => (v === null ? '—' : <AmountText value={v} />),
+    },
+    {
+      title: '状态',
+      dataIndex: 'status',
+      width: 90,
+      render: (v: string) => (v === 'HOLDING' ? <StatusTag status="ACTIVE" /> : <StatusTag status="CLOSED" />),
+    },
+  ];
+
+  const orderColumns: TableProps<CryptoOrderItem>['columns'] = [
+    { title: '订单号', dataIndex: 'order_no', width: 170 },
+    { title: '资产', dataIndex: 'asset_code', width: 80 },
+    {
+      title: '方向',
+      dataIndex: 'direction',
+      width: 70,
+      render: (v: string) => (v === 'BUY' ? '买入' : '卖出'),
+    },
+    { title: '数量', dataIndex: 'quantity', width: 160 },
+    { title: '价格快照', dataIndex: 'price_snapshot', width: 130 },
+    {
+      title: '结算金额',
+      dataIndex: 'cny_amount',
+      render: (v: string) => <AmountText value={v} />,
+    },
+    {
+      title: '已实现收益',
+      dataIndex: 'realized_income',
+      render: (v: string | null) => (v === null ? '—' : <AmountText value={v} />),
+    },
+    { title: '状态', dataIndex: 'status', width: 80, render: (v: string) => <StatusTag status={v} /> },
+    { title: '时间', dataIndex: 'created_at', width: 170, render: (v: string) => formatDateTime(v) },
+  ];
+
+  return (
+    <Space orientation="vertical" size={16} style={{ width: '100%' }}>
+      <div>
+        <Typography.Title level={4} style={{ margin: 0 }}>
+          加密货币（模拟）
+        </Typography.Title>
+        <Typography.Paragraph type="secondary" style={{ margin: '4px 0 0' }}>
+          真实行情、模拟交易、公开地址展示；CNY 参考价 = USD 价 × 中行折算价（可追溯）；
+          不涉及私钥与链上转账。行情来源：CoinGecko / 管理员发布。
+        </Typography.Paragraph>
+      </div>
+      <Tabs
+        activeKey={tab}
+        onChange={setTab}
+        items={[
+          {
+            key: 'market',
+            label: '行情与交易',
+            children: (
+              <PageState loading={loading} error={error} empty={prices.length === 0} onRetry={load}>
+                <Table<CryptoPriceItem>
+                  rowKey="asset_code"
+                  columns={priceColumns}
+                  dataSource={prices}
+                  pagination={false}
+                  size="medium"
+                  scroll={{ x: 'max-content' }}
+                />
+              </PageState>
+            ),
+          },
+          {
+            key: 'positions',
+            label: '我的持仓',
+            children: (
+              <QueryTableShell<CryptoPositionItem>
+                rowKey="asset_code"
+                columns={positionColumns}
+                query={posQuery}
+                filterKey={posStatus ?? ''}
+                emptyText="暂无加密持仓"
+                filters={
+                  <Select
+                    style={{ width: 140 }}
+                    allowClear
+                    placeholder="全部状态"
+                    value={posStatus}
+                    onChange={setPosStatus}
+                    options={[
+                      { value: 'HOLDING', label: '持有中' },
+                      { value: 'CLOSED', label: '已清仓' },
+                    ]}
+                  />
+                }
+              />
+            ),
+          },
+          {
+            key: 'orders',
+            label: '交易记录',
+            children: (
+              <QueryTableShell<CryptoOrderItem>
+                rowKey="public_id"
+                columns={orderColumns}
+                query={orderQuery}
+                filterKey={orderDir ?? ''}
+                emptyText="暂无加密订单"
+                filters={
+                  <Select
+                    style={{ width: 130 }}
+                    allowClear
+                    placeholder="全部方向"
+                    value={orderDir}
+                    onChange={setOrderDir}
+                    options={[
+                      { value: 'BUY', label: '买入' },
+                      { value: 'SELL', label: '卖出' },
+                    ]}
+                  />
+                }
+              />
+            ),
+          },
+          {
+            key: 'wallets',
+            label: '演示钱包',
+            children: (
+              <PageState loading={loading} error={error} empty={wallets.length === 0} onRetry={load}>
+                <Space orientation="vertical" size={12} style={{ width: '100%' }}>
+                  <Alert type="warning" showIcon title="演示用途，非充值入口" description={disclaimer} />
+                  {wallets.map((w) => (
+                    <Card
+                      key={`${w.asset_code}-${w.network}`}
+                      size="small"
+                      title={`${w.asset_name}（${w.network}）`}
+                      extra={
+                        w.explorer_url_template ? (
+                          <Button
+                            size="small"
+                            onClick={() => {
+                              const url = w.explorer_url_template.replace('{addr}', w.address);
+                              Modal.confirm({
+                                title: '即将离开 IndBank',
+                                content: '将打开外部区块浏览器（仅查看公开地址，不调用任何私钥接口）。',
+                                okText: '继续打开',
+                                onOk: () => {
+                                  window.open(url, '_blank', 'noopener');
+                                },
+                              });
+                            }}
+                          >
+                            区块浏览器
+                          </Button>
+                        ) : null
+                      }
+                    >
+                      <Space orientation="vertical" size={4}>
+                        <Typography.Text code copyable={{ text: w.address }}>
+                          {w.address}
+                        </Typography.Text>
+                        <Typography.Text type="secondary">{w.label}</Typography.Text>
+                      </Space>
+                    </Card>
+                  ))}
+                </Space>
+              </PageState>
+            ),
+          },
+        ]}
+      />
+
+      <Modal
+        title={`${tradeFor?.direction === 'BUY' ? '模拟买入' : '模拟卖出'} ${tradeFor?.price.asset_name ?? ''}`}
+        open={tradeFor !== null}
+        onCancel={() => setTradeFor(null)}
+        onOk={submitTrade}
+        okText="下一步：确认"
+        confirmLoading={acting}
+        destroyOnHidden
+      >
+        <Form layout="vertical">
+          <Form.Item label="结算账户（CNY）" required>
+            <Select
+              placeholder="选择本人正常状态人民币账户"
+              value={accountId}
+              onChange={setAccountId}
+              options={accounts.map((a) => ({
+                value: a.public_id,
+                label: `${a.account_no}（可用 ${a.available_amount}）`,
+              }))}
+            />
+          </Form.Item>
+          {tradeFor?.direction === 'BUY' ? (
+            <Form.Item label="买入金额（CNY）" required>
+              <Input value={amount} placeholder="0.00" suffix="CNY" onChange={(e) => setAmount(e.target.value.trim())} />
+            </Form.Item>
+          ) : (
+            <Form.Item label="卖出数量（最多 8 位小数）" required>
+              <Input value={quantity} placeholder="0.00000000" onChange={(e) => setQuantity(e.target.value.trim())} />
+            </Form.Item>
+          )}
+          <Form.Item label="交易密码" required>
+            <Input.Password
+              value={tradePwd}
+              maxLength={6}
+              placeholder="6 位数字"
+              onChange={(e) => setTradePwd(e.target.value.replace(/\D/g, ''))}
+            />
+          </Form.Item>
+        </Form>
+      </Modal>
+    </Space>
+  );
+}

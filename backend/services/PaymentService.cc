@@ -128,7 +128,7 @@ drogon::Task<HttpResponsePtr> simulatedDeposit(const drogon::HttpRequestPtr& req
             auto used = co_await tr->execSqlCoro(
                 "SELECT IFNULL(SUM(amount), 0) AS s FROM `transaction` "
                 "WHERE user_id = ? AND txn_type = 'DEMO_DEPOSIT' AND status = 'SUCCESS' "
-                "AND DATE(txn_time) = CURDATE()",
+                "AND txn_time >= CURDATE() AND txn_time < DATE_ADD(CURDATE(), INTERVAL 1 DAY)",
                 userId);
             auto daily = co_await tr->execSqlCoro(
                 "SELECT (CAST(? AS DECIMAL(18,2)) + CAST(? AS DECIMAL(18,2)) "

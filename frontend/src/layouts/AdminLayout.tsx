@@ -25,7 +25,7 @@ const MENU = [
   { key: '/admin/products', icon: <DatabaseOutlined />, label: '基础数据维护' },
   { key: '/admin/batch', icon: <ScheduleOutlined />, label: '批量任务' },
   { key: '/admin/limits', icon: <ControlOutlined />, label: '限额配置' },
-  { key: '/admin/system', icon: <SettingOutlined />, label: '系统管理' },
+  { key: '/admin/market', icon: <SettingOutlined />, label: '行情与系统' },
 ];
 
 export default function AdminLayout() {

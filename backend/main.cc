@@ -6,6 +6,7 @@
 
 #include "common/ApiResponse.h"
 #include "services/FieldCrypto.h"
+#include "services/FxService.h"
 
 /**
  * IndBank API 入口。
@@ -59,6 +60,10 @@ int main(int argc, char* argv[])
     LOG_INFO << " IndBank API starting";
     LOG_INFO << " config = " << cfgPath;
     LOG_INFO << "==============================================";
+
+    // CP6：中行牌价采集调度（事务外 HTTP，10.7）；
+    // 加密源在运行环境不可达（实测），走管理员手动发布兜底，不调度。
+    bank::fx::startScheduler();
 
     drogon::app().run();
     return 0;

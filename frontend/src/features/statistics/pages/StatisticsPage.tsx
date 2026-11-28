@@ -7,7 +7,14 @@ import MiniChart from '@/features/statistics/components/MiniChart';
 import { statsApi } from '@/features/statistics/api';
 import { TXN_LABEL } from '@/features/transfers/labels';
 import { BizError } from '@/services/http';
-import type { CreditCardStats, InvestmentStats, TransactionStats } from '@/types/api';
+import type {
+  AssetStats,
+  CreditCardStats,
+  CryptoStats,
+  FxStats,
+  InvestmentStats,
+  TransactionStats,
+} from '@/types/api';
 
 /**
  * 统计与查询（FR-STAT，CP5/B8a）：
@@ -22,6 +29,9 @@ export default function StatisticsPage() {
   const [txn, setTxn] = useState<TransactionStats | null>(null);
   const [invest, setInvest] = useState<InvestmentStats | null>(null);
   const [credit, setCredit] = useState<CreditCardStats | null>(null);
+  const [assets, setAssets] = useState<AssetStats | null>(null);
+  const [fxS, setFxS] = useState<FxStats | null>(null);
+  const [cryptoS, setCryptoS] = useState<CryptoStats | null>(null);
   const [range, setRange] = useState<[Dayjs | null, Dayjs | null] | null>(null);
 
   const load = useCallback(async () => {
@@ -35,14 +45,20 @@ export default function StatisticsPage() {
               end_date: range[1].format('YYYY-MM-DD'),
             }
           : undefined;
-      const [t, i, c] = await Promise.all([
+      const [t, i, c, a, f, cr] = await Promise.all([
         statsApi.transactions(params),
         statsApi.investment(),
         statsApi.creditCard(),
+        statsApi.assets(),
+        statsApi.fx(),
+        statsApi.crypto(),
       ]);
       setTxn(t);
       setInvest(i);
       setCredit(c);
+      setAssets(a);
+      setFxS(f);
+      setCryptoS(cr);
     } catch (e) {
       setError(e instanceof BizError ? e.message : '加载失败，请稍后重试');
     } finally {
@@ -246,6 +262,137 @@ export default function StatisticsPage() {
                         </span>
                         <span>
                           持仓市值：<AmountText value={invest?.fund.market_value ?? '0'} />
+                        </span>
+                      </Space>
+                    </Card>
+                  </Col>
+                </Row>
+              </PageState>
+            ),
+          },
+          {
+            key: 'assets',
+            label: '总资产',
+            children: (
+              <PageState loading={loading} error={error} onRetry={load}>
+                <Space orientation="vertical" size={12} style={{ width: '100%' }}>
+                  <Card size="small">
+                    <Statistic
+                      title="总资产（CNY 等值，分块合计不重复计入）"
+                      valueRender={() => (
+                        <AmountText value={assets?.total_cny_equivalent ?? '0'} strong />
+                      )}
+                    />
+                    <Typography.Text type="secondary">
+                      外币折算汇率时间：{assets?.forex_rate_time ?? '无有效牌价'}（现汇卖出价口径）
+                    </Typography.Text>
+                  </Card>
+                  <Row gutter={[12, 12]}>
+                    {[
+                      { t: 'CNY 活期余额', v: assets?.cny_balance },
+                      { t: '外币折 CNY', v: assets?.forex_cny_value },
+                      { t: '定期存续本金', v: assets?.deposit_principal },
+                      { t: '理财持仓本金', v: assets?.wealth_principal },
+                      { t: '基金市值', v: assets?.fund_market_value },
+                      { t: '加密模拟市值', v: assets?.crypto_market_value },
+                    ].map((b) => (
+                      <Col xs={12} md={8} key={b.t}>
+                        <Card size="small">
+                          <Statistic
+                            title={b.t}
+                            valueRender={() => <AmountText value={b.v ?? '0'} />}
+                          />
+                        </Card>
+                      </Col>
+                    ))}
+                  </Row>
+                  <Card size="small" title="外币账户明细">
+                    <Table
+                      rowKey="currency_code"
+                      size="small"
+                      pagination={false}
+                      dataSource={assets?.forex_accounts ?? []}
+                      columns={[
+                        { title: '币种', dataIndex: 'currency_code', width: 80 },
+                        {
+                          title: '余额',
+                          dataIndex: 'balance',
+                          render: (v: string, r: { currency_code: string }) => (
+                            <AmountText value={v} currency={r.currency_code} />
+                          ),
+                        },
+                        { title: '折算汇率', dataIndex: 'rate', render: (v: string | null) => v ?? '无牌价' },
+                        {
+                          title: '折 CNY',
+                          dataIndex: 'cny_value',
+                          render: (v: string | null) => (v === null ? '—' : <AmountText value={v} />),
+                        },
+                      ]}
+                    />
+                  </Card>
+                </Space>
+              </PageState>
+            ),
+          },
+          {
+            key: 'fxcrypto',
+            label: '外汇与加密',
+            children: (
+              <PageState loading={loading} error={error} onRetry={load}>
+                <Row gutter={[12, 12]}>
+                  <Col xs={24} lg={12}>
+                    <Card size="small" title="外汇兑换（按币种对，CNY 等值）">
+                      <Table
+                        rowKey={(r) => `${r.from_currency}-${r.to_currency}`}
+                        size="small"
+                        pagination={false}
+                        dataSource={fxS?.by_currency_pair ?? []}
+                        columns={[
+                          {
+                            title: '方向',
+                            key: 'pair',
+                            render: (_, r: { from_currency: string; to_currency: string }) =>
+                              `${r.from_currency}→${r.to_currency}`,
+                          },
+                          { title: '笔数', dataIndex: 'count', width: 70 },
+                          {
+                            title: 'CNY 等值合计',
+                            dataIndex: 'cny_total',
+                            render: (v: string) => <AmountText value={v} />,
+                          },
+                        ]}
+                      />
+                    </Card>
+                  </Col>
+                  <Col xs={24} lg={12}>
+                    <Card size="small" title="加密交易（按资产/方向）">
+                      <Table
+                        rowKey={(r) => `${r.asset_code}-${r.direction}`}
+                        size="small"
+                        pagination={false}
+                        dataSource={cryptoS?.by_asset ?? []}
+                        columns={[
+                          { title: '资产', dataIndex: 'asset_code', width: 70 },
+                          {
+                            title: '方向',
+                            dataIndex: 'direction',
+                            width: 70,
+                            render: (v: string) => (v === 'BUY' ? '买入' : '卖出'),
+                          },
+                          { title: '笔数', dataIndex: 'count', width: 70 },
+                          {
+                            title: '金额合计',
+                            dataIndex: 'cny_total',
+                            render: (v: string) => <AmountText value={v} />,
+                          },
+                        ]}
+                      />
+                      <Space size={16} style={{ marginTop: 8 }}>
+                        <span>
+                          已实现：<AmountText value={cryptoS?.realized_total ?? '0'} strong />
+                        </span>
+                        <span>
+                          浮动：<AmountText value={cryptoS?.floating_total ?? '0'} />
                         </span>
                       </Space>
                     </Card>

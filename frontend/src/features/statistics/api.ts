@@ -1,7 +1,10 @@
 import { api } from '@/services/http';
 import type {
   AdminStats,
+  AssetStats,
   CreditCardStats,
+  CryptoStats,
+  FxStats,
   InvestmentStats,
   TransactionStats,
 } from '@/types/api';
@@ -20,4 +23,11 @@ export const statsApi = {
   creditCard: () => api.get<CreditCardStats>('/v1/stats/credit-card'),
 
   admin: () => api.get<AdminStats>('/v1/admin/stats'),
+
+  /** CP8：总资产分块（CNY/外币折CNY/加密模拟，不重复计入） */
+  assets: () => api.get<AssetStats>('/v1/stats/assets'),
+
+  fx: () => api.get<FxStats>('/v1/stats/fx'),
+
+  crypto: () => api.get<CryptoStats>('/v1/stats/crypto'),
 };

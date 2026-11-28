@@ -23,9 +23,9 @@ assert_code() {
   if [ "$got" = "$2" ]; then ok "$1"; else bad "$1" "$2" "$got"; fi
 }
 uuid() { python3 -c "import uuid;print(uuid.uuid4())"; }
-post() { curl -s -m 20 -b "$JAR" -c "$JAR" -H 'Content-Type: application/json' ${3:+-H "Idempotency-Key: $3"} -X POST "$API$1" -d "$2"; }
-put()  { curl -s -m 20 -b "$JAR" -c "$JAR" -H 'Content-Type: application/json' -X PUT "$API$1" -d "$2"; }
-get()  { curl -s -m 20 -b "$JAR" -c "$JAR" "$API$1"; }
+post() { curl -s --noproxy "*" -m 20 -b "$JAR" -c "$JAR" -H 'Content-Type: application/json' ${3:+-H "Idempotency-Key: $3"} -X POST "$API$1" -d "$2"; }
+put()  { curl -s --noproxy "*" -m 20 -b "$JAR" -c "$JAR" -H 'Content-Type: application/json' -X PUT "$API$1" -d "$2"; }
+get()  { curl -s --noproxy "*" -m 20 -b "$JAR" -c "$JAR" "$API$1"; }
 
 echo "=== 0. 登录 test_u000001（交易密码 135790）与 admin ==="
 rm -f "$JAR" /tmp/cp-admin-jar.txt
@@ -38,25 +38,25 @@ print(next(a['public_id'] for a in d if a['currency_code']=='CNY' and a['status'
 ACC_NO=$(m "SELECT account_no FROM bank_account WHERE public_id='$ACC'")
 echo "CNY 账户: $ACC"
 AJAR=/tmp/cp-admin-jar.txt
-RA=$(curl -s -m 20 -c "$AJAR" -H 'Content-Type: application/json' -X POST "$API/admin/auth/login" -d '{"username":"admin","password":"Admin@12345"}')
+RA=$(curl -s --noproxy "*" -m 20 -c "$AJAR" -H 'Content-Type: application/json' -X POST "$API/admin/auth/login" -d '{"username":"admin","password":"Admin@12345"}')
 CODE=$(echo "$RA" | python3 -c "import sys,json;print(json.load(sys.stdin)['code'])" 2>/dev/null || echo ERR)
 if [ "$CODE" != "0" ]; then
   # 电池曾把 admin 密码改为 Admin@CP12345（强制改密流程），用新密码重登
-  RA=$(curl -s -m 20 -c "$AJAR" -H 'Content-Type: application/json' -X POST "$API/admin/auth/login" -d '{"username":"admin","password":"Admin@CP12345"}')
+  RA=$(curl -s --noproxy "*" -m 20 -c "$AJAR" -H 'Content-Type: application/json' -X POST "$API/admin/auth/login" -d '{"username":"admin","password":"Admin@CP12345"}')
 fi
 assert_code "管理员登录" 0 "$RA"
 # seed admin must_change_password=1：强制改密期间管理端接口一律 40902（B4 语义），先完成改密
 MUST=$(echo "$RA" | python3 -c "import sys,json;print(json.load(sys.stdin)['data']['user']['must_change_password'])")
 if [ "$MUST" = "True" ]; then
-  R=$(curl -s -m 20 -b "$AJAR" -H 'Content-Type: application/json' -X PUT "$API/auth/password" \
+  R=$(curl -s --noproxy "*" -m 20 -b "$AJAR" -H 'Content-Type: application/json' -X PUT "$API/auth/password" \
       -d '{"old_password":"Admin@12345","new_password":"Admin@CP12345","confirm_password":"Admin@CP12345"}')
   assert_code "管理员强制改密" 0 "$R"
-  RA=$(curl -s -m 20 -c "$AJAR" -H 'Content-Type: application/json' -X POST "$API/admin/auth/login" -d '{"username":"admin","password":"Admin@CP12345"}')
+  RA=$(curl -s --noproxy "*" -m 20 -c "$AJAR" -H 'Content-Type: application/json' -X POST "$API/admin/auth/login" -d '{"username":"admin","password":"Admin@CP12345"}')
   assert_code "管理员改密后重登" 0 "$RA"
 fi
-aget() { curl -s -m 20 -b "$AJAR" "$API$1"; }
-apost() { curl -s -m 20 -b "$AJAR" -H 'Content-Type: application/json' -X POST "$API$1" -d "$2"; }
-aput() { curl -s -m 20 -b "$AJAR" -H 'Content-Type: application/json' -X PUT "$API$1" -d "$2"; }
+aget() { curl -s --noproxy "*" -m 20 -b "$AJAR" "$API$1"; }
+apost() { curl -s --noproxy "*" -m 20 -b "$AJAR" -H 'Content-Type: application/json' -X POST "$API$1" -d "$2"; }
+aput() { curl -s --noproxy "*" -m 20 -b "$AJAR" -H 'Content-Type: application/json' -X PUT "$API$1" -d "$2"; }
 
 echo "=== CP1 模拟入金 ==="
 R=$(post "/accounts/$ACC/simulated-deposit" '{"amount":"1000.00"}' "$(uuid)")
@@ -377,11 +377,11 @@ assert_code "用户访问全行统计 40301" 40301 "$R"
 
 echo "=== 越权与归属 ==="
 rm -f /tmp/cp-b-jar.txt
-R=$(curl -s -m 20 -c /tmp/cp-b-jar.txt -H 'Content-Type: application/json' -X POST "$API/auth/login" -d '{"username":"test_u000002","password":"Demo@12345"}')
+R=$(curl -s --noproxy "*" -m 20 -c /tmp/cp-b-jar.txt -H 'Content-Type: application/json' -X POST "$API/auth/login" -d '{"username":"test_u000002","password":"Demo@12345"}')
 assert_code "用户B登录" 0 "$R"
-R=$(curl -s -m 20 -b /tmp/cp-b-jar.txt "$API/deposits/$DC2/interest")
+R=$(curl -s --noproxy "*" -m 20 -b /tmp/cp-b-jar.txt "$API/deposits/$DC2/interest")
 assert_code "他人合同利息 40301" 40301 "$R"
-R=$(curl -s -m 20 -b /tmp/cp-b-jar.txt -H 'Content-Type: application/json' -H "Idempotency-Key: $(uuid)" -X POST "$API/wealth-orders/$WO/redeem" -d '{"trade_password":"246801"}')
+R=$(curl -s --noproxy "*" -m 20 -b /tmp/cp-b-jar.txt -H 'Content-Type: application/json' -H "Idempotency-Key: $(uuid)" -X POST "$API/wealth-orders/$WO/redeem" -d '{"trade_password":"246801"}')
 assert_code "他人订单赎回 40301" 40301 "$R"
 
 echo "=== 守恒核对 ==="

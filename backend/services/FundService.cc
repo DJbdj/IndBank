@@ -360,7 +360,7 @@ drogon::Task<HttpResponsePtr> listTransactions(const drogon::HttpRequestPtr& req
         auto c = co_await db->execSqlCoro(
             "SELECT COUNT(*) AS n FROM `transaction` "
             "WHERE user_id = ? AND (txn_type = ? OR ? = '') AND (status = ? OR ? = '') "
-            "AND (? = '' OR DATE(txn_time) >= ?) AND (? = '' OR DATE(txn_time) <= ?)",
+            "AND (? = '' OR txn_time >= ?) AND (? = '' OR txn_time < DATE_ADD(?, INTERVAL 1 DAY))",
             userId, txnType, txnType, status, status,
             startDate, startDate, endDate, endDate);
         const int64_t total = c[0]["n"].as<int64_t>();
@@ -370,7 +370,7 @@ drogon::Task<HttpResponsePtr> listTransactions(const drogon::HttpRequestPtr& req
             "       DATE_FORMAT(txn_time, '%Y-%m-%d %H:%i:%s') AS txn_time "
             "FROM `transaction` "
             "WHERE user_id = ? AND (txn_type = ? OR ? = '') AND (status = ? OR ? = '') "
-            "AND (? = '' OR DATE(txn_time) >= ?) AND (? = '' OR DATE(txn_time) <= ?) "
+            "AND (? = '' OR txn_time >= ?) AND (? = '' OR txn_time < DATE_ADD(?, INTERVAL 1 DAY)) "
             "ORDER BY txn_time DESC, txn_id DESC LIMIT " +
                 std::to_string(pg.size) + " OFFSET " + std::to_string(pg.offset()),
             userId, txnType, txnType, status, status,

@@ -724,3 +724,232 @@ export interface AdminStats {
   by_type: TxnTypeAgg[];
   daily_trend: { date: string; count: number; total: Decimal }[];
 }
+// ---------------------------------------------------------------------
+// CP6 外汇兑换（接口清单 §3.10 / §6.12）
+// ---------------------------------------------------------------------
+
+export interface FxRateItem {
+  currency_code: string;
+  currency_cn_name: string;
+  spot_buy: Decimal | null;
+  spot_sell: Decimal | null;
+  boc_conversion: Decimal | null;
+  norm_spot_buy: Decimal | null;
+  norm_spot_sell: Decimal | null;
+}
+
+export interface FxRatesResult {
+  batch: {
+    source_type: string;
+    published_at: string;
+    quote_unit: number;
+    source_name: string;
+  } | null;
+  expired: boolean;
+  list: FxRateItem[];
+}
+
+export interface FxQuoteResult {
+  quote_id: string;
+  direction: 'BUY_FOREX' | 'SELL_FOREX';
+  from_currency: string;
+  to_currency: string;
+  from_amount: Decimal;
+  to_amount_estimated: Decimal;
+  rate: Decimal;
+  rate_type: 'SPOT_SELL' | 'SPOT_BUY';
+  fee: Decimal;
+  expires_in: number;
+  batch_source: string;
+  batch_published_at: string;
+}
+
+export interface FxOrderResult {
+  public_id: string;
+  order_no: string;
+  txn_no: string;
+  direction: string;
+  from_currency: string;
+  to_currency: string;
+  from_amount: Decimal;
+  to_amount: Decimal;
+  rate_snapshot: Decimal;
+  rounding_diff: Decimal;
+  cny_equivalent: Decimal;
+  fee: Decimal;
+  status: string;
+  balance_after: Decimal;
+  to_balance_after: Decimal;
+  txn_time: string;
+}
+
+export interface FxOrderItem {
+  public_id: string;
+  order_no: string;
+  direction: string;
+  from_currency: string;
+  to_currency: string;
+  from_amount: Decimal;
+  to_amount: Decimal;
+  rate_snapshot: Decimal;
+  rounding_diff: Decimal;
+  cny_equivalent: Decimal;
+  status: string;
+  created_at: string;
+}
+
+export interface AdminFxBatchItem {
+  batch_id: string;
+  source_type: string;
+  status: string;
+  need_confirm: boolean;
+  quote_unit: number;
+  published_at: string;
+  collected_at: string;
+  remark: string;
+}
+
+export interface MarketSourceItem {
+  source_id: string;
+  source_name: string;
+  source_type: string;
+  url: string;
+  status: string;
+  updated_at: string;
+}
+
+// ---------------------------------------------------------------------
+// CP7 加密货币（接口清单 §3.11 / §6.13）
+// ---------------------------------------------------------------------
+
+export interface CryptoPriceItem {
+  asset_code: string;
+  asset_name: string;
+  display_decimals: number;
+  usd_price: Decimal;
+  quote_currency: string;
+  usd_cny_rate: Decimal | null;
+  cny_reference_price: Decimal | null;
+  source: string;
+  collected_at: string;
+  expired: boolean;
+}
+
+export interface CryptoOrderResult {
+  public_id: string;
+  order_no: string;
+  asset_code: string;
+  direction: 'BUY' | 'SELL';
+  price_snapshot: Decimal;
+  usd_price: Decimal;
+  usd_cny_rate: Decimal | null;
+  quantity: Decimal;
+  cny_amount: Decimal;
+  realized_income?: Decimal;
+  status: string;
+  balance_after: Decimal;
+  txn_no: string;
+  txn_time: string;
+}
+
+export interface CryptoPositionItem {
+  asset_code: string;
+  asset_name: string;
+  quantity: Decimal;
+  avg_cost: Decimal;
+  realized_income: Decimal;
+  status: string;
+  latest_price: Decimal | null;
+  market_value: Decimal | null;
+  floating_income: Decimal | null;
+}
+
+export interface CryptoOrderItem {
+  public_id: string;
+  order_no: string;
+  asset_code: string;
+  direction: 'BUY' | 'SELL';
+  quantity: Decimal;
+  price_snapshot: Decimal;
+  usd_price: Decimal | null;
+  usd_cny_rate: Decimal | null;
+  cny_amount: Decimal;
+  realized_income: Decimal | null;
+  status: string;
+  created_at: string;
+}
+
+export interface DemoWalletItem {
+  asset_code: string;
+  asset_name: string;
+  network: string;
+  address: string;
+  label: string;
+  explorer_url_template: string;
+}
+
+export interface AdminCryptoAssetItem {
+  asset_code: string;
+  asset_name: string;
+  display_decimals: number;
+  is_active: boolean;
+  latest_usd: Decimal | null;
+  latest_cny: Decimal | null;
+  collected_at: string | null;
+}
+
+export interface AdminWalletItem {
+  address_id: string;
+  asset_code: string;
+  network: string;
+  address: string;
+  label: string;
+  explorer_url_template: string;
+  status: string;
+}
+
+// ---------------------------------------------------------------------
+// CP8 扩展统计 + 系统参数（接口清单 §3.12 / §3.13 / §6.14）
+// ---------------------------------------------------------------------
+
+export interface AssetStats {
+  cny_balance: Decimal;
+  forex_cny_value: Decimal;
+  forex_accounts: {
+    currency_code: string;
+    balance: Decimal;
+    rate: Decimal | null;
+    cny_value: Decimal | null;
+  }[];
+  forex_rate_time: string | null;
+  deposit_principal: Decimal;
+  wealth_principal: Decimal;
+  fund_market_value: Decimal;
+  crypto_market_value: Decimal;
+  total_cny_equivalent: Decimal;
+}
+
+export interface FxStats {
+  by_currency_pair: {
+    from_currency: string;
+    to_currency: string;
+    count: number;
+    cny_total: Decimal;
+  }[];
+  monthly: { month: string; count: number; cny_total: Decimal }[];
+}
+
+export interface CryptoStats {
+  by_asset: { asset_code: string; direction: string; count: number; cny_total: Decimal }[];
+  realized_total: Decimal;
+  floating_total: Decimal;
+}
+
+export interface SystemConfigItem {
+  config_key: string;
+  config_value: string;
+  value_type: string;
+  value_range: string;
+  description: string;
+  updated_at: string;
+}
