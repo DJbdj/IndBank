@@ -363,6 +363,7 @@ Table payee {
 
 Table merchant {
   merchant_id bigint [pk, increment]
+  public_id char(36) [unique, not null, note: 'D4 对外标识（CP1 补齐：原设计遗漏，迁移 cp1-5.sql 同步）']
   merchant_name varchar(64) [not null]
   category varchar(32) [not null, note: '餐饮/零售/交通等（表7-12 seed 10个）']
   status varchar(20) [not null, default: 'ACTIVE', note: 'ACTIVE/DISABLED 基础数据可停用（BR-GEN-05）']
@@ -405,6 +406,7 @@ Table idempotency_key {
 
 Table deposit_product {
   product_id bigint [pk, increment]
+  public_id char(36) [unique, not null, note: 'D4 对外标识（CP 补齐，迁移 cp1-5.sql 同步）']
   product_name varchar(64) [not null]
   term_months smallint [not null, note: '3/6/12/24/36（BR-DEP-01）seed各1']
   annual_rate decimal(9,6) [not null, note: 'DI-14；调息只影响新合同（BR-DEP-06）']
@@ -470,6 +472,7 @@ Table interest_record {
 
 Table wealth_product {
   product_id bigint [pk, increment]
+  public_id char(36) [unique, not null, note: 'D4 对外标识（CP 补齐，迁移 cp1-5.sql 同步）']
   product_name varchar(64) [not null]
   risk_level varchar(4) [not null, note: 'R1/R2/R3（表7-12 seed 4个）']
   term_days smallint [not null, note: '30/90/180/365']
@@ -623,6 +626,7 @@ Table fund_position {
 
 Table card_product {
   product_id bigint [pk, increment]
+  public_id char(36) [unique, not null, note: 'D4 对外标识（CP 补齐，迁移 cp1-5.sql 同步）']
   product_name varchar(64) [not null, note: '普卡/金卡（表7-12 seed 2）']
   card_level varchar(16) [not null]
   credit_limit_min decimal(18,2) [not null, note: '5000（BR-CARD-01）']
@@ -919,6 +923,7 @@ Table crypto_order {
   order_no char(18) [unique, not null, note: 'CR+yyyyMMdd+8位（13.2）']
   user_id bigint [not null]
   asset_id bigint [not null]
+  network varchar(32) [not null, note: '交易链（CP11；引用 crypto_network.network_code）']
   account_id bigint [not null, note: 'CNY结算账户']
   direction varchar(4) [not null, note: 'BUY/SELL']
   quantity decimal(36,18) [not null, note: 'CHECK>0 有效8位；买入=CNY金额/参考价（BR-CR-02）']
@@ -958,6 +963,97 @@ Table demo_wallet_address {
   Note: '演示钱包地址展示（7.1 demo_wallet_address）；二维码前端生成 内容仅地址（10.7）；链上余额不并入模拟持仓（4.13.1）'
 }
 
+Table crypto_network {
+  network_id bigint [pk, increment]
+  asset_id bigint [not null]
+  network_code varchar(32) [not null, note: 'Bitcoin/Ethereum；与 demo_wallet_address.network 同口径']
+  network_name varchar(64) [not null]
+  address_format varchar(24) [not null, note: 'BTC_BASE58_BECH32/EVM_HEX；地址校验分支键（AddressRules.h）']
+  explorer_url_template varchar(255) [null, note: '前端拼外链 新窗口+离开提示（10.7）']
+  sort_order int [not null, default: 0]
+  status varchar(20) [not null, default: 'ACTIVE']
+  created_at datetime(3) [not null]
+  updated_at datetime(3) [not null]
+
+  indexes {
+    (asset_id, network_code) [unique, name: 'uk_crypto_network_asset_code']
+  }
+
+  Note: '交易链字典（CP11）；订单/用户钱包按 (asset_id,network_code) 引用；扩展=加资产+字典行+校验分支'
+}
+
+Table user_wallet_address {
+  wallet_id bigint [pk, increment]
+  public_id char(36) [unique, not null]
+  user_id bigint [not null]
+  asset_id bigint [not null]
+  network varchar(32) [not null]
+  address varchar(128) [not null, note: '仅公开地址，无私钥（BR-CR-05）；仅审核通过时变更']
+  label varchar(64) [null]
+  status varchar(20) [not null, default: 'ACTIVE']
+  created_at datetime(3) [not null]
+  updated_at datetime(3) [not null]
+
+  indexes {
+    (user_id, asset_id, network) [unique, name: 'uk_user_wallet']
+  }
+
+  Note: '用户自有钱包（CP11）；每用户每资产每链一个地址；添加/修改均走 WALLET_CHANGE 审核'
+}
+
+Table user_wallet_change {
+  change_id bigint [pk, increment]
+  public_id char(36) [unique, not null]
+  application_no char(18) [unique, not null, note: 'WA+yyyyMMdd+8位（复用 seq_app）']
+  user_id bigint [not null]
+  wallet_id bigint [null, note: 'ADD 申请时 NULL，审核通过后回填']
+  change_type varchar(8) [not null, note: 'ADD/MODIFY']
+  asset_id bigint [not null]
+  network varchar(32) [not null]
+  old_address varchar(128) [null, note: 'MODIFY 时旧地址快照']
+  new_address varchar(128) [not null]
+  label varchar(64) [null]
+  status varchar(20) [not null, default: 'PENDING']
+  reject_reason varchar(255) [null]
+  reviewed_by bigint [null]
+  reviewed_at datetime(3) [null]
+  applied_at datetime(3) [not null]
+  created_at datetime(3) [not null]
+  updated_at datetime(3) [not null]
+  pending_wallet_marker bigint [null, note: 'D1/M3：STORED 生成列 IF(PENDING AND MODIFY,wallet_id,NULL)，在途修改唯一']
+  pending_add_marker varchar(80) [null, note: 'D1/M3：STORED 生成列 IF(PENDING AND ADD,user:asset:network,NULL)，在途添加唯一']
+
+  indexes {
+    pending_wallet_marker [unique, name: 'uk_pending_wallet']
+    pending_add_marker [unique, name: 'uk_pending_add']
+    (user_id, applied_at) [name: 'idx_uwc_user_applied']
+  }
+
+  Note: '钱包添加/修改申请（CP11）；approval_record biz_type=WALLET_CHANGE biz_id=change_id；审核通过触发钱包创建/地址变更'
+}
+
+Table crypto_kline {
+  kline_id bigint [pk, increment]
+  asset_id bigint [not null]
+  interval_minutes int [not null, note: '1/5/60/1440']
+  bucket_ts datetime(3) [not null, note: 'UTC 桶起点（OKX ts 毫秒换算；1Dutc 日桶对齐）']
+  open decimal(24,8) [not null]
+  high decimal(24,8) [not null]
+  low decimal(24,8) [not null]
+  close decimal(24,8) [not null]
+  volume decimal(36,18) [null, note: '基础币成交量（OKX vol）']
+  quote_currency varchar(8) [not null, default: 'USDT']
+  source varchar(16) [not null, note: 'okx；UK 含 source 预留多源']
+  collected_at datetime(3) [not null]
+  created_at datetime(3) [not null]
+
+  indexes {
+    (asset_id, interval_minutes, bucket_ts, source) [unique, name: 'uk_crypto_kline']
+  }
+
+  Note: 'K线（CP11 Windows 侧采集写入 后端只读）；行情可视化非交易依据（成交仍用 crypto_price 快照）'
+}
+
 // ---------- 域 10：管理与任务（5） ----------
 
 Table approval_record {
@@ -986,6 +1082,7 @@ Table approval_record {
 
 Table batch_job {
   job_id bigint [pk, increment]
+  public_id char(36) [unique, not null, note: 'D4 对外标识（CP2 补齐：原设计遗漏，迁移 cp1-5.sql 同步）']
   job_no varchar(24) [unique, not null, note: 'JOB+yyyyMMdd+类型+4位（13.2）']
   job_type varchar(32) [not null, note: 'DEPOSIT_MATURITY/DEMAND_INTEREST/CREDIT_BILL/WEALTH_MATURITY/IDEM_CLEANUP/LIMIT_RESET/FX_COLLECT/CRYPTO_COLLECT']
   biz_date date [not null, note: '业务日期（BR-GEN-02）']
@@ -1159,6 +1256,13 @@ Ref: crypto_order.account_id > bank_account.account_id
 Ref: crypto_order.price_id > crypto_price.price_id
 Ref: crypto_order.txn_id - transaction.txn_id
 Ref: demo_wallet_address.asset_id > crypto_asset.asset_id
+Ref: crypto_network.asset_id > crypto_asset.asset_id
+Ref: user_wallet_address.user_id > user.user_id
+Ref: user_wallet_address.asset_id > crypto_asset.asset_id
+Ref: user_wallet_change.user_id > user.user_id
+Ref: user_wallet_change.wallet_id > user_wallet_address.wallet_id
+Ref: user_wallet_change.asset_id > crypto_asset.asset_id
+Ref: crypto_kline.asset_id > crypto_asset.asset_id
 
 // 管理与任务
 Ref: approval_record.applicant_id > user.user_id
@@ -1243,6 +1347,10 @@ TableGroup g9_crypto {
   crypto_position
   crypto_order
   demo_wallet_address
+  crypto_network
+  user_wallet_address
+  user_wallet_change
+  crypto_kline
 }
 
 TableGroup g10_admin_task {

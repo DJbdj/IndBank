@@ -26,11 +26,14 @@ import { BizError } from '@/services/http';
 import { formatDateTime } from '@/utils/format';
 import type {
   AccountItem,
+  CryptoNetworkItem,
   CryptoOrderItem,
   CryptoPositionItem,
   CryptoPriceItem,
   DemoWalletItem,
 } from '@/types/api';
+import KlinePanel from '@/features/crypto/components/KlinePanel';
+import MyWalletsPanel from '@/features/crypto/components/MyWalletsPanel';
 
 const AMOUNT_RE = /^\d{1,16}(\.\d{1,2})?$/;
 const QTY_RE = /^\d{1,18}(\.\d{1,8})?$/;
@@ -50,9 +53,11 @@ export default function CryptoPage() {
   const [accounts, setAccounts] = useState<AccountItem[]>([]);
   const [wallets, setWallets] = useState<DemoWalletItem[]>([]);
   const [disclaimer, setDisclaimer] = useState('');
+  const [networks, setNetworks] = useState<CryptoNetworkItem[]>([]);
 
   const [tradeFor, setTradeFor] = useState<{ price: CryptoPriceItem; direction: 'BUY' | 'SELL' } | null>(null);
   const [accountId, setAccountId] = useState<string>();
+  const [network, setNetwork] = useState<string>();
   const [amount, setAmount] = useState('');
   const [quantity, setQuantity] = useState('');
   const [tradePwd, setTradePwd] = useState('');
@@ -66,15 +71,17 @@ export default function CryptoPage() {
     setLoading(true);
     setError(null);
     try {
-      const [p, acc, w] = await Promise.all([
+      const [p, acc, w, n] = await Promise.all([
         cryptoApi.prices(),
         accountsApi.list({ page: 1, size: 100 }),
         cryptoApi.wallets(),
+        cryptoApi.networks(),
       ]);
       setPrices(p.list);
       setAccounts(acc.list.filter((a) => a.status === 'ACTIVE' && a.currency_code === 'CNY'));
       setWallets(w.list);
       setDisclaimer(w.disclaimer);
+      setNetworks(n.list);
     } catch (e) {
       setError(e instanceof BizError ? e.message : '加载失败，请稍后重试');
     } finally {
@@ -98,6 +105,9 @@ export default function CryptoPage() {
   const openTrade = (price: CryptoPriceItem, direction: 'BUY' | 'SELL') => {
     setTradeFor({ price, direction });
     setAccountId(undefined);
+    // CP11：单链资产自动选中（BTC→Bitcoin / ETH→Ethereum）
+    const chains = networks.filter((n) => n.asset_code === price.asset_code);
+    setNetwork(chains.length === 1 ? chains[0].network_code : undefined);
     setAmount('');
     setQuantity('');
     setTradePwd('');
@@ -107,6 +117,7 @@ export default function CryptoPage() {
     if (!tradeFor) return;
     const { price, direction } = tradeFor;
     if (!accountId) return message.warning('请选择结算账户');
+    if (!network) return message.warning('请选择交易链');
     if (direction === 'BUY' && (!AMOUNT_RE.test(amount) || /^0(\.0{1,2})?$/.test(amount)))
       return message.warning('金额须为大于 0 的数字，最多两位小数');
     if (direction === 'SELL' && (!QTY_RE.test(quantity) || /^0(\.0{1,8})?$/.test(quantity)))
@@ -119,6 +130,7 @@ export default function CryptoPage() {
       content: (
         <Space orientation="vertical" size={4}>
           <span>资产：{price.asset_name}（{price.asset_code}）</span>
+          <span>交易链：{network}</span>
           <span>CNY 参考价：{price.cny_reference_price}（USD {price.usd_price} × 中行折算价）</span>
           <span>结算账户：{acc?.account_no}</span>
           {direction === 'BUY' ? (
@@ -135,6 +147,7 @@ export default function CryptoPage() {
           const r = await cryptoApi.order({
             asset_code: price.asset_code,
             account_id: accountId,
+            network,
             direction,
             amount: direction === 'BUY' ? amount : undefined,
             quantity: direction === 'SELL' ? quantity : undefined,
@@ -161,6 +174,21 @@ export default function CryptoPage() {
     { title: '资产', dataIndex: 'asset_code', width: 80 },
     { title: '名称', dataIndex: 'asset_name', width: 100 },
     { title: 'USD 价格', dataIndex: 'usd_price', render: (v: string) => v },
+    {
+      title: '涨跌',
+      dataIndex: 'change_pct',
+      width: 100,
+      render: (v: string | null) => {
+        if (v === null) return '—';
+        const n = Number(v);
+        // 国内惯例：涨红跌绿
+        return (
+          <Tag color={n > 0 ? 'red' : n < 0 ? 'green' : 'default'}>
+            {n > 0 ? '+' : ''}{v}%
+          </Tag>
+        );
+      },
+    },
     {
       title: 'CNY 参考价',
       dataIndex: 'cny_reference_price',
@@ -233,6 +261,7 @@ export default function CryptoPage() {
   const orderColumns: TableProps<CryptoOrderItem>['columns'] = [
     { title: '订单号', dataIndex: 'order_no', width: 170 },
     { title: '资产', dataIndex: 'asset_code', width: 80 },
+    { title: '链', dataIndex: 'network', width: 100 },
     {
       title: '方向',
       dataIndex: 'direction',
@@ -275,14 +304,17 @@ export default function CryptoPage() {
             label: '行情与交易',
             children: (
               <PageState loading={loading} error={error} empty={prices.length === 0} onRetry={load}>
-                <Table<CryptoPriceItem>
-                  rowKey="asset_code"
-                  columns={priceColumns}
-                  dataSource={prices}
-                  pagination={false}
-                  size="medium"
-                  scroll={{ x: 'max-content' }}
-                />
+                <Space orientation="vertical" size={12} style={{ width: '100%' }}>
+                  <Table<CryptoPriceItem>
+                    rowKey="asset_code"
+                    columns={priceColumns}
+                    dataSource={prices}
+                    pagination={false}
+                    size="medium"
+                    scroll={{ x: 'max-content' }}
+                  />
+                  <KlinePanel assets={prices.map((p) => p.asset_code)} />
+                </Space>
               </PageState>
             ),
           },
@@ -337,6 +369,11 @@ export default function CryptoPage() {
                 }
               />
             ),
+          },
+          {
+            key: 'my-wallets',
+            label: '我的钱包',
+            children: <MyWalletsPanel networks={networks} />,
           },
           {
             key: 'wallets',
@@ -405,6 +442,16 @@ export default function CryptoPage() {
                 value: a.public_id,
                 label: `${a.account_no}（可用 ${a.available_amount}）`,
               }))}
+            />
+          </Form.Item>
+          <Form.Item label="交易链" required>
+            <Select
+              placeholder="选择交易链（订单记录链信息）"
+              value={network}
+              onChange={setNetwork}
+              options={networks
+                .filter((n) => n.asset_code === tradeFor?.price.asset_code)
+                .map((n) => ({ value: n.network_code, label: `${n.network_name}（${n.network_code}）` }))}
             />
           </Form.Item>
           {tradeFor?.direction === 'BUY' ? (

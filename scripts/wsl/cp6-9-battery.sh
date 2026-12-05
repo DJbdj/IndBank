@@ -190,35 +190,35 @@ print(all(not p['expired'] for p in d))")
 # 与信用卡额度夹具同性质；跨日时 checkLimit 本就会惰性重置）。
 m "UPDATE user_limit SET used_amount=0, used_date=CURDATE() WHERE user_id=(SELECT user_id FROM \`user\` WHERE username='test_u000001') AND txn_type='CRYPTO_BUY'"
 # 买入
-R=$(post /crypto/orders "{\"asset_code\":\"BTC\",\"account_id\":\"$ACC\",\"direction\":\"BUY\",\"amount\":\"5000.00\",\"trade_password\":\"135790\"}" "$(uuid)")
+R=$(post /crypto/orders "{\"asset_code\":\"BTC\",\"account_id\":\"$ACC\",\"network\":\"Bitcoin\",\"direction\":\"BUY\",\"amount\":\"5000.00\",\"trade_password\":\"135790\"}" "$(uuid)")
 assert_code "BTC 买入" 0 "$R"
 QTY=$(echo "$R" | python3 -c "import sys,json;print(json.load(sys.stdin)['data']['quantity'])")
 echo "  买入数量=$QTY"
 # 超持仓卖出
-R=$(post /crypto/orders "{\"asset_code\":\"BTC\",\"account_id\":\"$ACC\",\"direction\":\"SELL\",\"quantity\":\"999.00000000\",\"trade_password\":\"135790\"}" "$(uuid)")
+R=$(post /crypto/orders "{\"asset_code\":\"BTC\",\"account_id\":\"$ACC\",\"network\":\"Bitcoin\",\"direction\":\"SELL\",\"quantity\":\"999.00000000\",\"trade_password\":\"135790\"}" "$(uuid)")
 assert_code "超持仓卖出 40004" 40004 "$R"
 # 卖出一半（已实现收益）
 HALF=$(python3 -c "from decimal import Decimal;print((Decimal('$QTY')/2).quantize(Decimal('0.00000001')))")
-R=$(post /crypto/orders "{\"asset_code\":\"BTC\",\"account_id\":\"$ACC\",\"direction\":\"SELL\",\"quantity\":\"$HALF\",\"trade_password\":\"135790\"}" "$(uuid)")
+R=$(post /crypto/orders "{\"asset_code\":\"BTC\",\"account_id\":\"$ACC\",\"network\":\"Bitcoin\",\"direction\":\"SELL\",\"quantity\":\"$HALF\",\"trade_password\":\"135790\"}" "$(uuid)")
 assert_code "BTC 卖出" 0 "$R"
 RI=$(echo "$R" | python3 -c "import sys,json;print(json.load(sys.stdin)['data'].get('realized_income',''))")
 [ -n "$RI" ] && ok "卖出已实现收益字段存在（$RI）" || bad "已实现收益" "非空" "$RI"
 # 幂等
 K=$(uuid)
-R1=$(post /crypto/orders "{\"asset_code\":\"ETH\",\"account_id\":\"$ACC\",\"direction\":\"BUY\",\"amount\":\"1000.00\",\"trade_password\":\"135790\"}" "$K")
-R2=$(post /crypto/orders "{\"asset_code\":\"ETH\",\"account_id\":\"$ACC\",\"direction\":\"BUY\",\"amount\":\"1000.00\",\"trade_password\":\"135790\"}" "$K")
+R1=$(post /crypto/orders "{\"asset_code\":\"ETH\",\"account_id\":\"$ACC\",\"network\":\"Ethereum\",\"direction\":\"BUY\",\"amount\":\"1000.00\",\"trade_password\":\"135790\"}" "$K")
+R2=$(post /crypto/orders "{\"asset_code\":\"ETH\",\"account_id\":\"$ACC\",\"network\":\"Ethereum\",\"direction\":\"BUY\",\"amount\":\"1000.00\",\"trade_password\":\"135790\"}" "$K")
 T1=$(echo "$R1" | python3 -c "import sys,json;print(json.load(sys.stdin)['data']['order_no'])")
 T2=$(echo "$R2" | python3 -c "import sys,json;print(json.load(sys.stdin)['data']['order_no'])")
 [ "$T1" = "$T2" ] && ok "加密买入幂等回放" || bad "幂等回放" "$T1" "$T2"
 # 行情过期拒绝（SQL 改 collected_at）
 m "UPDATE crypto_price SET collected_at=DATE_SUB(NOW(3),INTERVAL 61 MINUTE) WHERE asset_id=(SELECT asset_id FROM crypto_asset WHERE asset_code='BTC')"
-R=$(post /crypto/orders "{\"asset_code\":\"BTC\",\"account_id\":\"$ACC\",\"direction\":\"BUY\",\"amount\":\"100.00\",\"trade_password\":\"135790\"}" "$(uuid)")
+R=$(post /crypto/orders "{\"asset_code\":\"BTC\",\"account_id\":\"$ACC\",\"network\":\"Bitcoin\",\"direction\":\"BUY\",\"amount\":\"100.00\",\"trade_password\":\"135790\"}" "$(uuid)")
 assert_code "行情过期 40005" 40005 "$R"
 apost /admin/crypto/prices '{"asset_code":"BTC","usd_price":"61500.00"}' >/dev/null
 # 资产停用
 R=$(aput /admin/crypto/assets/BTC '{"is_active":false}')
 assert_code "资产停用" 0 "$R"
-R=$(post /crypto/orders "{\"asset_code\":\"BTC\",\"account_id\":\"$ACC\",\"direction\":\"BUY\",\"amount\":\"100.00\",\"trade_password\":\"135790\"}" "$(uuid)")
+R=$(post /crypto/orders "{\"asset_code\":\"BTC\",\"account_id\":\"$ACC\",\"network\":\"Bitcoin\",\"direction\":\"BUY\",\"amount\":\"100.00\",\"trade_password\":\"135790\"}" "$(uuid)")
 assert_code "停用资产交易 40902" 40902 "$R"
 aput /admin/crypto/assets/BTC '{"is_active":true}' >/dev/null
 R=$(get '/crypto/positions?page=1&size=20')

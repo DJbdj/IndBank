@@ -180,7 +180,8 @@ export type ApprovalBizType =
   | 'UNFREEZE'
   | 'CLOSE_ACCOUNT'
   | 'CREDIT_CARD'
-  | 'REAL_NAME_CHANGE';
+  | 'REAL_NAME_CHANGE'
+  | 'WALLET_CHANGE';
 
 export interface ApprovalItem {
   public_id: string;
@@ -211,6 +212,13 @@ export interface ApprovalDetail extends ApprovalItem {
     credit_limit_min?: Decimal;
     credit_limit_max?: Decimal;
     approved_limit?: Decimal | null;
+    // WALLET_CHANGE（CP11）
+    change_type?: 'ADD' | 'MODIFY';
+    asset_code?: string;
+    network?: string;
+    old_address?: string | null;
+    new_address?: string;
+    label?: string | null;
   };
 }
 
@@ -833,12 +841,98 @@ export interface CryptoPriceItem {
   source: string;
   collected_at: string;
   expired: boolean;
+  /** CP11：较上一条价格快照的涨跌幅（%），无前价 null */
+  prev_usd_price: Decimal | null;
+  change_pct: Decimal | null;
+}
+
+/** CP11：交易链字典（资产-链映射） */
+export interface CryptoNetworkItem {
+  asset_code: string;
+  asset_name: string;
+  network_code: string;
+  network_name: string;
+  address_format: string;
+  explorer_url_template: string | null;
+}
+
+/** CP11：K线 OHLC（UTC 桶；Windows 侧 OKX 采集写入） */
+export interface KlineItem {
+  bucket_ts: string;
+  open: Decimal;
+  high: Decimal;
+  low: Decimal;
+  close: Decimal;
+  volume: Decimal | null;
+  source: string;
+}
+
+export interface KlineResult {
+  asset_code: string;
+  interval_minutes: number;
+  quote_currency: string;
+  list: KlineItem[];
+}
+
+/** CP11：用户自有钱包（地址仅审核通过时变更） */
+export interface UserWalletItem {
+  public_id: string;
+  asset_code: string;
+  asset_name: string;
+  network: string;
+  network_name: string;
+  address: string;
+  label: string | null;
+  status: string;
+  explorer_url_template: string | null;
+  updated_at: string;
+  pending: {
+    application_public_id: string;
+    change_type: 'ADD' | 'MODIFY';
+    new_address: string;
+    applied_at: string;
+  } | null;
+}
+
+/** CP11：钱包添加/修改申请记录 */
+export interface UserWalletChangeItem {
+  public_id: string;
+  application_no: string;
+  change_type: 'ADD' | 'MODIFY';
+  asset_code: string;
+  network: string;
+  old_address: string | null;
+  new_address: string;
+  status: 'PENDING' | 'APPROVED' | 'REJECTED';
+  reject_reason: string | null;
+  applied_at: string;
+  reviewed_at: string | null;
+}
+
+export interface WalletApplyResult {
+  application_public_id: string;
+  application_no: string;
+  status: string;
+}
+
+/** CP11 管理端：链字典维护行 */
+export interface AdminNetworkItem {
+  network_id: string;
+  asset_code: string;
+  asset_name: string;
+  network_code: string;
+  network_name: string;
+  address_format: string;
+  explorer_url_template: string | null;
+  sort_order: number;
+  status: string;
 }
 
 export interface CryptoOrderResult {
   public_id: string;
   order_no: string;
   asset_code: string;
+  network: string;
   direction: 'BUY' | 'SELL';
   price_snapshot: Decimal;
   usd_price: Decimal;
@@ -868,6 +962,7 @@ export interface CryptoOrderItem {
   public_id: string;
   order_no: string;
   asset_code: string;
+  network: string;
   direction: 'BUY' | 'SELL';
   quantity: Decimal;
   price_snapshot: Decimal;

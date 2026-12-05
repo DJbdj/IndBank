@@ -1,0 +1,39 @@
+=== 0. 登录 ===
+PASS  用户登录
+PASS  管理员登录
+=== 1. 链字典 ===
+PASS  链字典查询
+PASS  BTC 含 Bitcoin 链
+=== 2. 选链买卖 ===
+PASS  BTC 选链买入
+PASS  订单回传 network=Bitcoin
+PASS  错链 BTC+Ethereum 40001
+PASS  缺 network 40001
+PASS  订单列表含 network 字段
+=== 3. 价差卖出钉死 realized_income ===
+PASS  价差卖出
+PASS  realized=金额−数量×均本（224.72）
+PASS  价差 realized≠0（验证盲区已钉死）
+=== 4. 用户钱包审核闭环 ===
+PASS  钱包 MODIFY 申请
+PASS  在途重复 MODIFY 40901
+PASS  他人钱包 40301
+PASS  MODIFY 审核通过
+PASS  审核后地址生效（3J98t1WpEZ73CNmQviecrnyiWrnqRhWNLy）
+PASS  再 MODIFY 申请
+PASS  MODIFY 驳回
+PASS  申请记录查询
+PASS  申请记录≥3 条（多次申请历史保留）
+PASS  USER 访问审核列表 40301
+=== 5. K线 ===
+PASS  K线查询
+PASS  K线升序且≥3 根
+PASS  K线 high>=low
+PASS  非法 interval 40001
+PASS  不存在资产 40401
+=== 6. 涨跌 ===
+PASS  change_pct 非空（0.80）
+
+==============================
+PASS=28 FAIL=0
+__CP11_BATTERY_OK__

@@ -34,11 +34,28 @@ const BTC: CryptoPriceItem = {
   source: 'manual',
   collected_at: '2026-11-27 22:20:00',
   expired: false,
+  prev_usd_price: '61000.00000000',
+  change_pct: '0.77',
 };
 
 function mockGet() {
   vi.spyOn(api, 'get').mockImplementation((url: string) => {
     if (url.includes('/crypto/prices')) return Promise.resolve({ list: [BTC], ttl_minutes: 30 });
+    if (url.includes('/crypto/networks'))
+      return Promise.resolve({
+        list: [
+          {
+            asset_code: 'BTC',
+            asset_name: '比特币',
+            network_code: 'Bitcoin',
+            network_name: '比特币主网',
+            address_format: 'BTC_BASE58_BECH32',
+            explorer_url_template: 'https://www.blockchain.com/btc/address/{addr}',
+          },
+        ],
+      });
+    if (url.includes('/crypto/klines'))
+      return Promise.resolve({ asset_code: 'BTC', interval_minutes: 60, quote_currency: 'USDT', list: [] });
     if (url.includes('/accounts'))
       return Promise.resolve({ list: [CNY], total: 1, page: 1, size: 100 });
     if (url.includes('/crypto/wallets'))
@@ -88,6 +105,7 @@ describe('CryptoPage（CP7 加密货币）', () => {
       public_id: 'co-1',
       order_no: 'CR2026112700000001',
       asset_code: 'BTC',
+      network: 'Bitcoin',
       direction: 'BUY',
       price_snapshot: '412316.73250000',
       usd_price: '61471.00000000',
@@ -102,7 +120,8 @@ describe('CryptoPage（CP7 加密货币）', () => {
     const user = userEvent.setup();
     renderPage();
     await user.click(await screen.findByRole('button', { name: /买\s*入/ }));
-    await user.click(screen.getByRole('combobox'));
+    // CP11：Modal 内两个 combobox（结算账户 + 交易链）+ K线面板两个，取 Modal 内第一个
+    await user.click(screen.getAllByRole('combobox').at(-2)!);
     await user.click(await screen.findByTitle('6222 **** **** 0001（可用 100000.00）'));
     await user.type(screen.getByPlaceholderText('0.00'), '5000.00');
     await user.type(screen.getByPlaceholderText('6 位数字'), '135790');
@@ -114,6 +133,7 @@ describe('CryptoPage（CP7 加密货币）', () => {
       {
         asset_code: 'BTC',
         account_id: 'acc-cny',
+        network: 'Bitcoin',
         direction: 'BUY',
         amount: '5000.00',
         quantity: undefined,
@@ -129,7 +149,7 @@ describe('CryptoPage（CP7 加密货币）', () => {
     const user = userEvent.setup();
     renderPage();
     await user.click(await screen.findByRole('button', { name: /卖\s*出/ }));
-    await user.click(screen.getByRole('combobox'));
+    await user.click(screen.getAllByRole('combobox').at(-2)!);
     await user.click(await screen.findByTitle('6222 **** **** 0001（可用 100000.00）'));
     await user.type(screen.getByPlaceholderText('0.00000000'), '999.00000000');
     await user.type(screen.getByPlaceholderText('6 位数字'), '135790');

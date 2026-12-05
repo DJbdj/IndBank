@@ -1,5 +1,6 @@
 #include "services/ApprovalService.h"
 
+#include "common/AddressRules.h"
 #include "common/ApiResponse.h"
 #include "common/Crypto.h"
 #include "common/Decimal.h"
@@ -61,7 +62,8 @@ drogon::Task<HttpResponsePtr> list(const drogon::HttpRequestPtr& req)
         pg = Paging::fromRequest(req);
         bizType = validate::queryEnum(req, "biz_type",
                                       {"ACCOUNT_OPEN", "UNLOSS", "UNFREEZE", "CLOSE_ACCOUNT",
-                                       "CREDIT_CARD", "REAL_NAME_CHANGE"}, "业务类型筛选");
+                                       "CREDIT_CARD", "REAL_NAME_CHANGE", "WALLET_CHANGE"},
+                                      "业务类型筛选");
         result = validate::queryEnum(req, "result",
                                      {"PENDING", "APPROVED", "REJECTED"}, "结果筛选");
     }
@@ -171,6 +173,29 @@ drogon::Task<HttpResponsePtr> detail(const drogon::HttpRequestPtr& req,
                 b["approved_limit"] = app[0]["approved_limit"].isNull()
                                           ? Json::Value()
                                           : Json::Value(app[0]["approved_limit"].as<std::string>());
+                data["business"] = b;
+            }
+        } else if (bizType == "WALLET_CHANGE") {
+            // CP11：钱包添加/修改申请（biz_id=user_wallet_change.change_id）
+            auto app = co_await db->execSqlCoro(
+                "SELECT c.public_id, c.application_no, c.status, c.change_type, "
+                "       a.asset_code, c.network, c.old_address, c.new_address, c.label "
+                "FROM user_wallet_change c JOIN crypto_asset a ON a.asset_id = c.asset_id "
+                "WHERE c.change_id = ?",
+                bizId);
+            if (!app.empty()) {
+                Json::Value b;
+                b["application_public_id"] = app[0]["public_id"].as<std::string>();
+                b["application_no"] = app[0]["application_no"].as<std::string>();
+                b["application_status"] = app[0]["status"].as<std::string>();
+                b["change_type"] = app[0]["change_type"].as<std::string>();
+                b["asset_code"] = app[0]["asset_code"].as<std::string>();
+                b["network"] = app[0]["network"].as<std::string>();
+                b["old_address"] = app[0]["old_address"].isNull() ? Json::Value()
+                                       : Json::Value(app[0]["old_address"].as<std::string>());
+                b["new_address"] = app[0]["new_address"].as<std::string>();
+                b["label"] = app[0]["label"].isNull() ? Json::Value()
+                                 : Json::Value(app[0]["label"].as<std::string>());
                 data["business"] = b;
             }
         } else {
@@ -317,6 +342,76 @@ drogon::Task<HttpResponsePtr> approve(const drogon::HttpRequestPtr& req,
                 approvedLimit, bizId);
             // M3 复查 + 建卡（DB uk_user_active 生成列唯一键兜底）
             co_await credit::createCardForApplication(tr, bizId, operatorId);
+        } else if (bizType == "WALLET_CHANGE") {
+            // CP11：钱包添加/修改审核通过 → 创建钱包 / 变更地址（同事务）
+            auto cr = co_await tr->execSqlCoro(
+                "SELECT c.change_id, c.user_id, c.wallet_id, c.change_type, c.asset_id, "
+                "       c.network, c.new_address, c.label, c.status, a.asset_code "
+                "FROM user_wallet_change c JOIN crypto_asset a ON a.asset_id = c.asset_id "
+                "WHERE c.change_id = ? FOR UPDATE",
+                bizId);
+            if (cr.empty() || cr[0]["status"].as<std::string>() != "PENDING")
+                co_return failAuto(err::kConflict, "钱包申请状态已变化");
+            // Result 跨 co_await 先拷贝（Drogon 实测坑）
+            const std::string changeType = cr[0]["change_type"].as<std::string>();
+            const int64_t applicantId = cr[0]["user_id"].as<int64_t>();
+            const int64_t assetId = cr[0]["asset_id"].as<int64_t>();
+            const std::string network = cr[0]["network"].as<std::string>();
+            const std::string newAddress = cr[0]["new_address"].as<std::string>();
+            const std::string newLabel = cr[0]["label"].isNull() ? "" : cr[0]["label"].as<std::string>();
+            const std::string assetCode = cr[0]["asset_code"].as<std::string>();
+            const bool hasWallet = !cr[0]["wallet_id"].isNull();
+            const int64_t walletId = hasWallet ? cr[0]["wallet_id"].as<int64_t>() : 0;
+            // 地址格式复查（字典 format；提交时已校验，审核时再验防字典变更）
+            auto nf = co_await tr->execSqlCoro(
+                "SELECT address_format FROM crypto_network "
+                "WHERE asset_id = ? AND network_code = ? AND status = 'ACTIVE'",
+                assetId, network);
+            if (nf.empty())
+                co_return failAuto(err::kStatusInvalid, "交易链已停用或不存在，无法通过");
+            if (!address::addressValidForFormat(nf[0]["address_format"].as<std::string>(),
+                                                newAddress))
+                co_return failAuto(err::kBadRequest, "地址格式与交易链不匹配（BR-CR-05）");
+            if (changeType == "MODIFY") {
+                auto w = co_await tr->execSqlCoro(
+                    "SELECT wallet_id, user_id, status FROM user_wallet_address "
+                    "WHERE wallet_id = ? FOR UPDATE",
+                    walletId);
+                if (w.empty() || w[0]["user_id"].as<int64_t>() != applicantId)
+                    co_return failAuto(err::kConflict, "钱包不存在或归属已变化");
+                if (w[0]["status"].as<std::string>() != "ACTIVE")
+                    co_return failAuto(err::kStatusInvalid, "钱包已停用，无法通过修改");
+                co_await tr->execSqlCoro(
+                    "UPDATE user_wallet_address SET address = ?, label = ? WHERE wallet_id = ?",
+                    newAddress,
+                    newLabel.empty() ? std::optional<std::string>{}
+                                     : std::optional<std::string>{newLabel},
+                    walletId);
+            } else {
+                // ADD：M2 式复查——同用户同资产同链不得已有钱包
+                auto dup = co_await tr->execSqlCoro(
+                    "SELECT wallet_id FROM user_wallet_address "
+                    "WHERE user_id = ? AND asset_id = ? AND network = ?",
+                    applicantId, assetId, network);
+                if (!dup.empty())
+                    co_return failAuto(err::kConflict, "该资产此链已有钱包，无法通过添加");
+                auto ins = co_await tr->execSqlCoro(
+                    "INSERT INTO user_wallet_address "
+                    "(public_id, user_id, asset_id, network, address, label, status) "
+                    "VALUES (?, ?, ?, ?, ?, ?, 'ACTIVE')",
+                    crypto::uuidV4(), applicantId, assetId, network, newAddress,
+                    newLabel.empty() ? std::optional<std::string>{}
+                                     : std::optional<std::string>{newLabel});
+                const int64_t newWalletId = static_cast<int64_t>(ins.insertId());
+                co_await tr->execSqlCoro(
+                    "UPDATE user_wallet_change SET wallet_id = ? WHERE change_id = ?",
+                    newWalletId, bizId);
+            }
+            co_await tr->execSqlCoro(
+                "UPDATE user_wallet_change SET status = 'APPROVED', reviewed_by = ?, "
+                "reviewed_at = NOW(3) WHERE change_id = ?",
+                operatorId, bizId);
+            (void)assetCode;
         } else {
             co_return failAuto(err::kStatusInvalid, "该业务类型尚未开放审核");
         }
@@ -386,6 +481,12 @@ drogon::Task<HttpResponsePtr> reject(const drogon::HttpRequestPtr& req,
                 "UPDATE credit_card_application SET status = 'REJECTED', reject_reason = ?, "
                 "reviewed_by = ?, reviewed_at = NOW(3) "
                 "WHERE application_id = ? AND status = 'PENDING'",
+                reason, operatorId, a["biz_id"].as<int64_t>());
+        } else if (bizType == "WALLET_CHANGE") {
+            co_await tr->execSqlCoro(
+                "UPDATE user_wallet_change SET status = 'REJECTED', reject_reason = ?, "
+                "reviewed_by = ?, reviewed_at = NOW(3) "
+                "WHERE change_id = ? AND status = 'PENDING'",
                 reason, operatorId, a["biz_id"].as<int64_t>());
         }
         co_await tr->execSqlCoro(

@@ -146,6 +146,11 @@ INSERT INTO crypto_asset (asset_id, asset_code, asset_name, display_decimals, is
 (1,'BTC','比特币',8,1,1),
 (2,'ETH','以太坊',8,1,2);
 
+-- ---------- 交易链字典（CP11；资产-链映射，订单/用户钱包按链引用）----------
+INSERT INTO crypto_network (network_id, asset_id, network_code, network_name, address_format, explorer_url_template, sort_order) VALUES
+(1,1,'Bitcoin','比特币主网','BTC_BASE58_BECH32','https://www.blockchain.com/btc/address/{addr}',1),
+(2,2,'Ethereum','以太坊主网','EVM_HEX','https://etherscan.io/address/{addr}',2);
+
 -- ---------- 演示钱包地址（2，仅公开地址展示，无私钥，BR-CR-05）----------
 INSERT INTO demo_wallet_address (address_id, asset_id, network, address, label, explorer_url_template, status) VALUES
 (1,1,'Bitcoin','1A1zP1eP5QGefi2DMPTfTL5SLmv7DivfNa','BTC 演示地址（仅展示，无私钥）','https://www.blockchain.com/btc/address/{addr}','ACTIVE'),

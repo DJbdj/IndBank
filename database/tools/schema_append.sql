@@ -431,6 +431,106 @@ BEGIN
     INSERT INTO batch_job_log(job_id, object_type, object_id, result, error_message, created_at)
     VALUES (p_job_id, 'IDEM_BATCH', '-', 'SUCCESS', CONCAT('清理过期幂等记录 ', v_rows, ' 条'), NOW(3));
   END IF;
-  SELECT v_rows AS cleaned_rows;
+  -- CP9 修复：去掉末尾 SELECT 结果集（CALL 多响应致 Drogon 连接 bad optional access FATAL）；
+  -- 清理条数已写 batch_job_log，调用方从日志读取
+END$$
+DELIMITER ;
+
+-- 5) 理财到期批量本息兑付（CP3/C2；与迁移 cp1-5.sql 同源）
+DROP PROCEDURE IF EXISTS sp_settle_wealth_maturity;
+DELIMITER $$
+CREATE PROCEDURE sp_settle_wealth_maturity(IN p_biz_date DATE, IN p_job_id BIGINT)
+MODIFIES SQL DATA
+COMMENT '理财到期批量：本息入账 收益wealth_income PAID 订单REDEEMED 持仓SETTLED；按订单幂等'
+BEGIN
+  DECLARE v_done INT DEFAULT 0;
+  DECLARE v_order_id BIGINT;
+  DECLARE v_account_id BIGINT;
+  DECLARE v_user_id BIGINT;
+  DECLARE v_balance DECIMAL(18,2);
+  DECLARE v_principal DECIMAL(18,2);
+  DECLARE v_yield DECIMAL(9,6);
+  DECLARE v_start DATE;
+  DECLARE v_days INT;
+  DECLARE v_income DECIMAL(18,2);
+  DECLARE v_amount DECIMAL(18,2);
+  DECLARE v_txn_id BIGINT;
+  DECLARE v_txn_no CHAR(21);
+  DECLARE cur_wm CURSOR FOR
+    SELECT order_id, account_id, user_id, amount, annual_yield_snapshot, start_date
+    FROM wealth_order
+    WHERE status = 'CONFIRMED' AND maturity_date <= p_biz_date
+    ORDER BY order_id;
+  DECLARE CONTINUE HANDLER FOR NOT FOUND SET v_done = 1;
+
+  OPEN cur_wm;
+  loop_wm: LOOP
+    FETCH cur_wm INTO v_order_id, v_account_id, v_user_id, v_principal, v_yield, v_start;
+    IF v_done = 1 THEN LEAVE loop_wm; END IF;
+
+    -- 幂等：同订单只支付一次（wealth_income UK(order_id, accrual_date) + 状态双保险）
+    IF EXISTS (SELECT 1 FROM wealth_income
+                WHERE order_id = v_order_id AND status = 'PAID') THEN
+      IF p_job_id IS NOT NULL THEN
+        INSERT INTO batch_job_log(job_id, object_type, object_id, result, error_message, created_at)
+        VALUES (p_job_id, 'ORDER', CAST(v_order_id AS CHAR), 'SKIPPED', '已兑付（幂等跳过）', NOW(3));
+      END IF;
+      ITERATE loop_wm;
+    END IF;
+
+    SET v_txn_no = CONCAT('TXN', DATE_FORMAT(NOW(), '%Y%m%d'), LPAD(NEXT VALUE FOR seq_txn, 10, '0'));
+
+    BEGIN
+      DECLARE EXIT HANDLER FOR SQLEXCEPTION
+      BEGIN
+        ROLLBACK;
+        IF p_job_id IS NOT NULL THEN
+          INSERT INTO batch_job_log(job_id, object_type, object_id, result, error_message, created_at)
+          VALUES (p_job_id, 'ORDER', CAST(v_order_id AS CHAR), 'FAILED', '兑付异常已回滚，可重试', NOW(3));
+        END IF;
+      END;
+
+      START TRANSACTION;
+        SELECT balance INTO v_balance FROM bank_account WHERE account_id = v_account_id FOR UPDATE;
+
+        -- 实际天数 = 业务日期 − 起息日（算头不算尾；顺延期间照付）
+        SET v_days = DATEDIFF(p_biz_date, v_start);
+        SET v_income = ROUND(v_principal * v_yield * v_days / 365, 2);
+        SET v_amount = v_principal + v_income;
+
+        INSERT INTO `transaction`(public_id, txn_no, user_id, txn_type, amount, currency_code, status,
+                                  biz_order_no, remark, txn_time, created_at)
+        SELECT UUID(), v_txn_no, v_user_id, 'WM_REDEEM', v_amount, 'CNY', 'SUCCESS',
+               o.order_no, '理财到期本息兑付', NOW(3), NOW(3)
+        FROM wealth_order o WHERE o.order_id = v_order_id;
+        SET v_txn_id = LAST_INSERT_ID();
+
+        -- 收益四舍五入为 0 的极小额订单：本息只付本金，不造 0.01 假收益（CHECK amount>0）
+        IF v_income > 0 THEN
+          INSERT INTO wealth_income(order_id, accrual_date, amount, status, txn_id, paid_at, created_at)
+          VALUES (v_order_id, p_biz_date, v_income, 'PAID', v_txn_id, NOW(3), NOW(3));
+        END IF;
+
+        UPDATE bank_account SET balance = balance + v_amount, updated_at = NOW(3)
+         WHERE account_id = v_account_id;
+        INSERT INTO account_flow(account_id, txn_id, direction, amount, currency_code, balance_after, flow_time, created_at)
+        VALUES (v_account_id, v_txn_id, 'CREDIT', v_amount, 'CNY', v_balance + v_amount, NOW(3), NOW(3));
+
+        UPDATE wealth_order SET status = 'MATURED', actual_income = v_income, updated_at = NOW(3)
+         WHERE order_id = v_order_id;
+        UPDATE wealth_order SET status = 'REDEEMED', updated_at = NOW(3)
+         WHERE order_id = v_order_id;
+        UPDATE wealth_position SET status = 'SETTLED', updated_at = NOW(3)
+         WHERE order_id = v_order_id;
+      COMMIT;
+
+      IF p_job_id IS NOT NULL THEN
+        INSERT INTO batch_job_log(job_id, object_type, object_id, result, error_message, created_at)
+        VALUES (p_job_id, 'ORDER', CAST(v_order_id AS CHAR), 'SUCCESS',
+                CONCAT('本息 ', v_amount, ' 元（收益 ', v_income, '）'), NOW(3));
+      END IF;
+    END;
+  END LOOP;
+  CLOSE cur_wm;
 END$$
 DELIMITER ;

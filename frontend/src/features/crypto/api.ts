@@ -1,12 +1,17 @@
 import { api } from '@/services/http';
 import type {
+  CryptoNetworkItem,
   CryptoOrderItem,
   CryptoOrderResult,
   CryptoPositionItem,
   CryptoPriceItem,
   DemoWalletItem,
+  KlineResult,
   PageQuery,
   PageResult,
+  UserWalletChangeItem,
+  UserWalletItem,
+  WalletApplyResult,
 } from '@/types/api';
 
 /**
@@ -20,6 +25,7 @@ export const cryptoApi = {
   order: (body: {
     asset_code: string;
     account_id: string;
+    network: string;
     direction: 'BUY' | 'SELL';
     amount?: string;
     quantity?: string;
@@ -34,4 +40,22 @@ export const cryptoApi = {
 
   wallets: () =>
     api.get<{ list: DemoWalletItem[]; disclaimer: string }>('/v1/crypto/wallets'),
+
+  // ---- CP11：链字典 / K线 / 用户钱包 ----
+  networks: (assetCode?: string) =>
+    api.get<{ list: CryptoNetworkItem[] }>('/v1/crypto/networks', assetCode ? { asset_code: assetCode } : {}),
+
+  klines: (params: { asset: string; interval?: number; limit?: number }) =>
+    api.get<KlineResult>('/v1/crypto/klines', params),
+
+  myWallets: () => api.get<{ list: UserWalletItem[] }>('/v1/crypto/my-wallets'),
+
+  addWallet: (body: { asset_code: string; network: string; address: string; label?: string }) =>
+    api.post<WalletApplyResult>('/v1/crypto/my-wallets', body),
+
+  changeWallet: (walletPublicId: string, body: { new_address: string; label?: string }) =>
+    api.put<WalletApplyResult>(`/v1/crypto/my-wallets/${walletPublicId}`, body),
+
+  myWalletApplications: (params: PageQuery & { status?: string }) =>
+    api.get<PageResult<UserWalletChangeItem>>('/v1/crypto/my-wallet-applications', params),
 };

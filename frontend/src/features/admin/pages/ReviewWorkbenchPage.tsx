@@ -15,6 +15,7 @@ const BIZ_LABEL: Record<string, string> = {
   CLOSE_ACCOUNT: '销户',
   CREDIT_CARD: '信用卡',
   REAL_NAME_CHANGE: '实名变更',
+  WALLET_CHANGE: '钱包地址',
 };
 
 /**
@@ -67,7 +68,9 @@ export default function ReviewWorkbenchPage() {
       content: approve
         ? isCredit
           ? `审批额度 ${approvedLimit} 元；通过后立即建卡（每人限一张正常卡）。`
-          : '通过后业务动作立即生效（开户建户建卡/解挂解冻恢复/销户关闭/实名更新）。'
+          : detail.biz_type === 'WALLET_CHANGE'
+            ? '通过后钱包立即创建/地址变更生效（仅公开地址，不涉及私钥）。'
+            : '通过后业务动作立即生效（开户建户建卡/解挂解冻恢复/销户关闭/实名更新）。'
         : `驳回理由：${reason}`,
       okText: approve ? '确认通过' : '确认驳回',
       okButtonProps: { danger: !approve },

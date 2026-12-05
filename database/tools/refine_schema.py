@@ -23,7 +23,7 @@ append_sql = open(APPEND, encoding="utf-8").read()
 
 # ---- 1. CREATE TABLE 块（保持初稿顺序 = DBML 域顺序） ----
 tables = re.findall(r"CREATE TABLE `(\w+)` \((.*?)\n\);", draft, re.S)
-assert len(tables) == 55, f"expect 55 tables, got {len(tables)}"
+assert len(tables) == 59, f"expect 59 tables, got {len(tables)}"
 
 # ---- 2. 表级 COMMENT ----
 tcomments = dict(re.findall(r"ALTER TABLE `(\w+)` COMMENT = '([^']*)';", draft))
@@ -73,7 +73,7 @@ for m in re.finditer(r"^Ref:\s*(\w+)\.(\w+)\s*(>|<|-)\s*(\w+)\.(\w+)", dbml, re.
     if key not in seen:
         seen.add(key)
         refs.append(key)
-assert len(refs) == 96, f"expect 96 refs, got {len(refs)}"
+assert len(refs) == 103, f"expect 103 refs, got {len(refs)}"
 
 # ---- 4. CHECK 约束（需求 7.4：金额>0、余额>=0、状态枚举、日期关系、标记列） ----
 CHECKS = {
@@ -189,6 +189,10 @@ CHECKS = {
         "direction IN ('BUY','SELL')", "status IN ('SUCCESS','FAILED')",
     ],
     "demo_wallet_address": ["status IN ('ACTIVE','DISABLED')"],
+    "crypto_network": ["status IN ('ACTIVE','DISABLED')", "address_format IN ('BTC_BASE58_BECH32','EVM_HEX')"],
+    "user_wallet_address": ["status IN ('ACTIVE','DISABLED')"],
+    "user_wallet_change": ["status IN ('PENDING','APPROVED','REJECTED')", "change_type IN ('ADD','MODIFY')"],
+    "crypto_kline": ["interval_minutes IN (1,5,60,1440)", "high >= low AND open > 0 AND close > 0", "quote_currency IN ('USD','USDT','CNY')"],
     "approval_record": ["result IN ('PENDING','APPROVED','REJECTED')"],
     "batch_job": [
         "total_count >= 0", "success_count >= 0", "fail_count >= 0",
@@ -205,13 +209,20 @@ GENERATED = {
     ("account_application", "pending_marker"): "IF(`status` = 'PENDING', 1, NULL)",
     ("credit_card_application", "pending_marker"): "IF(`status` = 'PENDING', 1, NULL)",
     ("credit_card", "active_marker"): "IF(`status` = 'ACTIVE', 1, NULL)",
+    ("user_wallet_change", "pending_wallet_marker"): "IF(`status` = 'PENDING' AND `change_type` = 'MODIFY', `wallet_id`, NULL)",
+    ("user_wallet_change", "pending_add_marker"): "IF(`status` = 'PENDING' AND `change_type` = 'ADD', CONCAT(`user_id`, ':', `asset_id`, ':', `network`), NULL)",
+}
+
+GENERATED_COMMENTS = {
+    ("user_wallet_change", "pending_wallet_marker"): "D1/M3：在途修改唯一（每钱包至多一条）",
+    ("user_wallet_change", "pending_add_marker"): "D1/M3：在途添加唯一（每人每资产每链至多一条）",
 }
 
 HEADER = """-- =====================================================================
 -- IndBank 网上银行系统 · 数据库创建脚本（DDL）
 -- 库名 indbank · MariaDB 11.8 (InnoDB, utf8mb4/utf8mb4_unicode_ci)
 --
--- 事实源：docs/design/schema.dbml（55 实体，需求 V1.2 §7.1）
+-- 事实源：docs/design/schema.dbml（59 实体，需求 V1.2 §7.1 + CP11 扩展 4 表）
 -- 生成方式：dbml2sql(@dbml/cli) 导出初稿 → database/tools/refine_schema.py 精修
 --   （外键/索引自 DBML 重新解析生成；注入 CHECK/表选项/时间戳默认值；
 --     追加视图/触发器/存储过程段）。修改表结构请先改 DBML 再重新生成。
@@ -236,12 +247,14 @@ for tname, body in tables:
                     r"\1 DEFAULT CURRENT_TIMESTAMP(3)", ln)
         ln = re.sub(r"(`updated_at` datetime\(3\) NOT NULL)(?!\s*DEFAULT)",
                     r"\1 DEFAULT CURRENT_TIMESTAMP(3) ON UPDATE CURRENT_TIMESTAMP(3)", ln)
-        mg = re.match(r"\s*`(\w+)` (\w+)(.*)$", ln)
+        mg = re.match(r"\s*`(\w+)` (\w+(?:\(\d+(?:,\d+)?\))?)(.*)$", ln)
         if mg and (tname, mg.group(1)) in GENERATED:
             col, typ = mg.group(1), mg.group(2)
             comma = "," if ln.rstrip().endswith(",") else ""
+            gen_cmt = GENERATED_COMMENTS.get((tname, col),
+                'D1/M3：STORED 生成列，由 status 自动派生，DB 级同步唯一性')
             ln = (f"  `{col}` {typ} AS ({GENERATED[(tname, col)]}) STORED "
-                  f"COMMENT 'D1/M3：STORED 生成列，由 status 自动派生，DB 级同步唯一性'{comma}")
+                  f"COMMENT '{gen_cmt}'{comma}")
         lines.append(ln)
     block = "\n".join(lines).rstrip()
 
@@ -268,11 +281,24 @@ for child, ccol, parent, pcol in refs:
     out.append(f"ALTER TABLE `{child}` ADD CONSTRAINT `fk_{child}_{ccol}` "
                f"FOREIGN KEY (`{ccol}`) REFERENCES `{parent}` (`{pcol}`);")
 
+# ---- 5b. 复合外键（CP11：DBML Ref 仅单列，复合 FK 在此登记生成） ----
+COMPOSITE_FKS = [
+    ("crypto_order", "fk_crypto_order_network", ["asset_id", "network"],
+     "crypto_network", ["asset_id", "network_code"]),
+    ("user_wallet_address", "fk_user_wallet_address_network", ["asset_id", "network"],
+     "crypto_network", ["asset_id", "network_code"]),
+]
+for child, name, ccols, parent, pcols in COMPOSITE_FKS:
+    cs = ", ".join(f"`{c}`" for c in ccols)
+    ps = ", ".join(f"`{c}`" for c in pcols)
+    out.append(f"ALTER TABLE `{child}` ADD CONSTRAINT `{name}` "
+               f"FOREIGN KEY ({cs}) REFERENCES `{parent}` ({ps});")
+
 out.append("\n" + append_sql)
 
 text = "\n".join(out)
 with open(OUT, "w", encoding="utf-8", newline="\n") as fp:
     fp.write(text)
 
-print(f"OK tables=55 fks={len(refs)} indexes={n_idx} checks={n_chk} "
+print(f"OK tables=59 fks={len(refs)} indexes={n_idx} checks={n_chk} "
       f"lines={text.count(chr(10))} bytes={len(text.encode('utf-8'))}")

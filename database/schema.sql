@@ -2,7 +2,7 @@
 -- IndBank 网上银行系统 · 数据库创建脚本（DDL）
 -- 库名 indbank · MariaDB 11.8 (InnoDB, utf8mb4/utf8mb4_unicode_ci)
 --
--- 事实源：docs/design/schema.dbml（55 实体，需求 V1.2 §7.1）
+-- 事实源：docs/design/schema.dbml（59 实体，需求 V1.2 §7.1 + CP11 扩展 4 表）
 -- 生成方式：dbml2sql(@dbml/cli) 导出初稿 → database/tools/refine_schema.py 精修
 --   （外键/索引自 DBML 重新解析生成；注入 CHECK/表选项/时间戳默认值；
 --     追加视图/触发器/存储过程段）。修改表结构请先改 DBML 再重新生成。
@@ -878,6 +878,7 @@ CREATE TABLE `crypto_order` (
   `order_no` char(18) UNIQUE NOT NULL COMMENT 'CR+yyyyMMdd+8位（13.2）',
   `user_id` bigint NOT NULL,
   `asset_id` bigint NOT NULL,
+  `network` varchar(32) NOT NULL COMMENT '交易链（CP11；引用 crypto_network.network_code）',
   `account_id` bigint NOT NULL COMMENT 'CNY结算账户',
   `direction` varchar(4) NOT NULL COMMENT 'BUY/SELL',
   `quantity` decimal(36,18) NOT NULL COMMENT 'CHECK>0 有效8位；买入=CNY金额/参考价（BR-CR-02）',
@@ -913,6 +914,89 @@ CREATE TABLE `demo_wallet_address` (
   UNIQUE KEY `uk_demo_wallet_address_asset_id_network` (`asset_id`, `network`),
   CONSTRAINT `chk_demo_wallet_address_1` CHECK (status IN ('ACTIVE','DISABLED'))
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='演示钱包地址展示（7.1 demo_wallet_address）；二维码前端生成 内容仅地址（10.7）；链上余额不并入模拟持仓（4.13.1）';
+
+CREATE TABLE `crypto_network` (
+
+  `network_id` bigint PRIMARY KEY AUTO_INCREMENT,
+  `asset_id` bigint NOT NULL,
+  `network_code` varchar(32) NOT NULL COMMENT 'Bitcoin/Ethereum；与 demo_wallet_address.network 同口径',
+  `network_name` varchar(64) NOT NULL,
+  `address_format` varchar(24) NOT NULL COMMENT 'BTC_BASE58_BECH32/EVM_HEX；地址校验分支键（AddressRules.h）',
+  `explorer_url_template` varchar(255) COMMENT '前端拼外链 新窗口+离开提示（10.7）',
+  `sort_order` int NOT NULL DEFAULT 0,
+  `status` varchar(20) NOT NULL DEFAULT 'ACTIVE',
+  `created_at` datetime(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
+  `updated_at` datetime(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3) ON UPDATE CURRENT_TIMESTAMP(3),
+  UNIQUE KEY `uk_crypto_network_asset_code` (`asset_id`, `network_code`),
+  CONSTRAINT `chk_crypto_network_1` CHECK (status IN ('ACTIVE','DISABLED')),
+  CONSTRAINT `chk_crypto_network_2` CHECK (address_format IN ('BTC_BASE58_BECH32','EVM_HEX'))
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='交易链字典（CP11）；订单/用户钱包按 (asset_id,network_code) 引用；扩展=加资产+字典行+校验分支';
+
+CREATE TABLE `user_wallet_address` (
+
+  `wallet_id` bigint PRIMARY KEY AUTO_INCREMENT,
+  `public_id` char(36) UNIQUE NOT NULL,
+  `user_id` bigint NOT NULL,
+  `asset_id` bigint NOT NULL,
+  `network` varchar(32) NOT NULL,
+  `address` varchar(128) NOT NULL COMMENT '仅公开地址，无私钥（BR-CR-05）；仅审核通过时变更',
+  `label` varchar(64),
+  `status` varchar(20) NOT NULL DEFAULT 'ACTIVE',
+  `created_at` datetime(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
+  `updated_at` datetime(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3) ON UPDATE CURRENT_TIMESTAMP(3),
+  UNIQUE KEY `uk_user_wallet` (`user_id`, `asset_id`, `network`),
+  CONSTRAINT `chk_user_wallet_address_1` CHECK (status IN ('ACTIVE','DISABLED'))
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='用户自有钱包（CP11）；每用户每资产每链一个地址；添加/修改均走 WALLET_CHANGE 审核';
+
+CREATE TABLE `user_wallet_change` (
+
+  `change_id` bigint PRIMARY KEY AUTO_INCREMENT,
+  `public_id` char(36) UNIQUE NOT NULL,
+  `application_no` char(18) UNIQUE NOT NULL COMMENT 'WA+yyyyMMdd+8位（复用 seq_app）',
+  `user_id` bigint NOT NULL,
+  `wallet_id` bigint COMMENT 'ADD 申请时 NULL，审核通过后回填',
+  `change_type` varchar(8) NOT NULL COMMENT 'ADD/MODIFY',
+  `asset_id` bigint NOT NULL,
+  `network` varchar(32) NOT NULL,
+  `old_address` varchar(128) COMMENT 'MODIFY 时旧地址快照',
+  `new_address` varchar(128) NOT NULL,
+  `label` varchar(64),
+  `status` varchar(20) NOT NULL DEFAULT 'PENDING',
+  `reject_reason` varchar(255),
+  `reviewed_by` bigint,
+  `reviewed_at` datetime(3),
+  `applied_at` datetime(3) NOT NULL,
+  `created_at` datetime(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
+  `updated_at` datetime(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3) ON UPDATE CURRENT_TIMESTAMP(3),
+  `pending_wallet_marker` bigint AS (IF(`status` = 'PENDING' AND `change_type` = 'MODIFY', `wallet_id`, NULL)) STORED COMMENT 'D1/M3：在途修改唯一（每钱包至多一条）',
+  `pending_add_marker` varchar(80) AS (IF(`status` = 'PENDING' AND `change_type` = 'ADD', CONCAT(`user_id`, ':', `asset_id`, ':', `network`), NULL)) STORED COMMENT 'D1/M3：在途添加唯一（每人每资产每链至多一条）',
+  UNIQUE KEY `uk_pending_wallet` (`pending_wallet_marker`),
+  UNIQUE KEY `uk_pending_add` (`pending_add_marker`),
+  KEY `idx_uwc_user_applied` (`user_id`, `applied_at`),
+  CONSTRAINT `chk_user_wallet_change_1` CHECK (status IN ('PENDING','APPROVED','REJECTED')),
+  CONSTRAINT `chk_user_wallet_change_2` CHECK (change_type IN ('ADD','MODIFY'))
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='钱包添加/修改申请（CP11）；approval_record biz_type=WALLET_CHANGE biz_id=change_id；审核通过触发钱包创建/地址变更';
+
+CREATE TABLE `crypto_kline` (
+
+  `kline_id` bigint PRIMARY KEY AUTO_INCREMENT,
+  `asset_id` bigint NOT NULL,
+  `interval_minutes` int NOT NULL COMMENT '1/5/60/1440',
+  `bucket_ts` datetime(3) NOT NULL COMMENT 'UTC 桶起点（OKX ts 毫秒换算；1Dutc 日桶对齐）',
+  `open` decimal(24,8) NOT NULL,
+  `high` decimal(24,8) NOT NULL,
+  `low` decimal(24,8) NOT NULL,
+  `close` decimal(24,8) NOT NULL,
+  `volume` decimal(36,18) COMMENT '基础币成交量（OKX vol）',
+  `quote_currency` varchar(8) NOT NULL DEFAULT 'USDT',
+  `source` varchar(16) NOT NULL COMMENT 'okx；UK 含 source 预留多源',
+  `collected_at` datetime(3) NOT NULL,
+  `created_at` datetime(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
+  UNIQUE KEY `uk_crypto_kline` (`asset_id`, `interval_minutes`, `bucket_ts`, `source`),
+  CONSTRAINT `chk_crypto_kline_1` CHECK (interval_minutes IN (1,5,60,1440)),
+  CONSTRAINT `chk_crypto_kline_2` CHECK (high >= low AND open > 0 AND close > 0),
+  CONSTRAINT `chk_crypto_kline_3` CHECK (quote_currency IN ('USD','USDT','CNY'))
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='K线（CP11 Windows 侧采集写入 后端只读）；行情可视化非交易依据（成交仍用 crypto_price 快照）';
 
 CREATE TABLE `approval_record` (
 
@@ -1088,10 +1172,19 @@ ALTER TABLE `crypto_order` ADD CONSTRAINT `fk_crypto_order_account_id` FOREIGN K
 ALTER TABLE `crypto_order` ADD CONSTRAINT `fk_crypto_order_price_id` FOREIGN KEY (`price_id`) REFERENCES `crypto_price` (`price_id`);
 ALTER TABLE `crypto_order` ADD CONSTRAINT `fk_crypto_order_txn_id` FOREIGN KEY (`txn_id`) REFERENCES `transaction` (`txn_id`);
 ALTER TABLE `demo_wallet_address` ADD CONSTRAINT `fk_demo_wallet_address_asset_id` FOREIGN KEY (`asset_id`) REFERENCES `crypto_asset` (`asset_id`);
+ALTER TABLE `crypto_network` ADD CONSTRAINT `fk_crypto_network_asset_id` FOREIGN KEY (`asset_id`) REFERENCES `crypto_asset` (`asset_id`);
+ALTER TABLE `user_wallet_address` ADD CONSTRAINT `fk_user_wallet_address_user_id` FOREIGN KEY (`user_id`) REFERENCES `user` (`user_id`);
+ALTER TABLE `user_wallet_address` ADD CONSTRAINT `fk_user_wallet_address_asset_id` FOREIGN KEY (`asset_id`) REFERENCES `crypto_asset` (`asset_id`);
+ALTER TABLE `user_wallet_change` ADD CONSTRAINT `fk_user_wallet_change_user_id` FOREIGN KEY (`user_id`) REFERENCES `user` (`user_id`);
+ALTER TABLE `user_wallet_change` ADD CONSTRAINT `fk_user_wallet_change_wallet_id` FOREIGN KEY (`wallet_id`) REFERENCES `user_wallet_address` (`wallet_id`);
+ALTER TABLE `user_wallet_change` ADD CONSTRAINT `fk_user_wallet_change_asset_id` FOREIGN KEY (`asset_id`) REFERENCES `crypto_asset` (`asset_id`);
+ALTER TABLE `crypto_kline` ADD CONSTRAINT `fk_crypto_kline_asset_id` FOREIGN KEY (`asset_id`) REFERENCES `crypto_asset` (`asset_id`);
 ALTER TABLE `approval_record` ADD CONSTRAINT `fk_approval_record_applicant_id` FOREIGN KEY (`applicant_id`) REFERENCES `user` (`user_id`);
 ALTER TABLE `approval_record` ADD CONSTRAINT `fk_approval_record_approver_id` FOREIGN KEY (`approver_id`) REFERENCES `user` (`user_id`);
 ALTER TABLE `batch_job_log` ADD CONSTRAINT `fk_batch_job_log_job_id` FOREIGN KEY (`job_id`) REFERENCES `batch_job` (`job_id`);
 ALTER TABLE `system_config` ADD CONSTRAINT `fk_system_config_updated_by` FOREIGN KEY (`updated_by`) REFERENCES `user` (`user_id`);
+ALTER TABLE `crypto_order` ADD CONSTRAINT `fk_crypto_order_network` FOREIGN KEY (`asset_id`, `network`) REFERENCES `crypto_network` (`asset_id`, `network_code`);
+ALTER TABLE `user_wallet_address` ADD CONSTRAINT `fk_user_wallet_address_network` FOREIGN KEY (`asset_id`, `network`) REFERENCES `crypto_network` (`asset_id`, `network_code`);
 
 -- =====================================================================
 -- 精修追加段：序列 / 视图 / 触发器 / 存储过程

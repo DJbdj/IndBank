@@ -290,17 +290,25 @@ assert_code "重复审核 40901" 40901 "$R"
 fi
 CC=$(get /credit-cards | python3 -c "import sys,json;print(json.load(sys.stdin)['data']['cards'][0]['public_id'])")
 # 可重跑前置：历史轮次消费累积占用额度（CP10 实测 used=9000/10000，可用 1000<1200
-# → 40004 正确拒绝但电池 FAIL）。测试夹具：按历史净额补一笔 CARD_REPAY 平账交易，
-# 再把 used_limit 复位 0——「额度守恒 used=SUM(PAY)-SUM(REPAY)」不变量保持成立。
+# → 40004 正确拒绝但电池 FAIL）。测试夹具：把 used_limit 对齐到历史净额
+# GREATEST(0,SUM(PAY)-SUM(REPAY))——「额度守恒」不变量恒成立（CP11 修正：
+# 旧版补平账交易+复位 0 在多轮后 PAY<REPAY 时 GREATEST 截断致守恒漂移）。
+# 可用额度不足时调高 total_limit（卡产品范围 5000–50000 内，CHECK 允许）。
 # 不 DELETE 任何历史交易（AGENTS §8）；与 bill_day/due_day SQL 夹具同性质。
 CARD_ID=$(m "SELECT card_id FROM credit_card WHERE public_id='$CC'")
 CARD_UID=$(m "SELECT user_id FROM credit_card WHERE public_id='$CC'")
-NET_USED=$(m "SELECT GREATEST(0, IFNULL((SELECT SUM(amount) FROM \`transaction\` WHERE card_id=$CARD_ID AND txn_type='CARD_PAY' AND status='SUCCESS'),0) - IFNULL((SELECT SUM(amount) FROM \`transaction\` WHERE card_id=$CARD_ID AND txn_type='CARD_REPAY' AND status='SUCCESS'),0))")
-if [ "$NET_USED" != "0.00" ] && [ "$NET_USED" != "0" ]; then
+# 历史多轮「补平账+复位0」夹具累积致 REPAY>PAY（GREATEST 截断后守恒漂移）：
+# 先补一笔 CARD_PAY 平账交易把净额拉回非负（remark 标记夹具，不 DELETE 历史）
+NET_RAW=$(m "SELECT IFNULL((SELECT SUM(amount) FROM \`transaction\` WHERE card_id=$CARD_ID AND txn_type='CARD_PAY' AND status='SUCCESS'),0) - IFNULL((SELECT SUM(amount) FROM \`transaction\` WHERE card_id=$CARD_ID AND txn_type='CARD_REPAY' AND status='SUCCESS'),0)")
+NEG=$(python3 -c "from decimal import Decimal;n=Decimal('$NET_RAW');print(-n if n<0 else Decimal('0'))")
+if [ "$NEG" != "0" ] && [ "$NEG" != "0.00" ]; then
+  # CARD_PAY 须 merchant_id（chk_transaction_4）；取首个商户
+  FIX_MID=$(m "SELECT merchant_id FROM merchant ORDER BY merchant_id LIMIT 1")
   FIX_NO="TXN$(date +%Y%m%d)$(printf '%010d' $((RANDOM*RANDOM%10000000000)))"
-  m "INSERT INTO \`transaction\`(public_id, txn_no, user_id, txn_type, card_id, amount, currency_code, status, remark, txn_time) VALUES(UUID(), '$FIX_NO', $CARD_UID, 'CARD_REPAY', $CARD_ID, $NET_USED, 'CNY', 'SUCCESS', '电池重跑夹具平账（非真实资金）', NOW(3))"
+  m "INSERT INTO \`transaction\`(public_id, txn_no, user_id, txn_type, card_id, merchant_id, amount, currency_code, status, remark, txn_time) VALUES(UUID(), '$FIX_NO', $CARD_UID, 'CARD_PAY', $CARD_ID, $FIX_MID, $NEG, 'CNY', 'SUCCESS', '电池重跑夹具平账（非真实资金）', NOW(3))"
 fi
-m "UPDATE credit_card SET used_limit=0 WHERE public_id='$CC'"
+m "UPDATE credit_card c SET c.used_limit = GREATEST(0, IFNULL((SELECT SUM(t.amount) FROM \`transaction\` t WHERE t.card_id=c.card_id AND t.txn_type='CARD_PAY' AND t.status='SUCCESS'),0) - IFNULL((SELECT SUM(t.amount) FROM \`transaction\` t WHERE t.card_id=c.card_id AND t.txn_type='CARD_REPAY' AND t.status='SUCCESS'),0)) WHERE c.public_id='$CC'"
+m "UPDATE credit_card SET total_limit=50000 WHERE public_id='$CC' AND total_limit - used_limit < 2000"
 USED_BEFORE=$(m "SELECT used_limit FROM credit_card WHERE public_id='$CC'")
 R=$(post /payments "{\"channel\":\"CREDIT\",\"source_id\":\"$CC\",\"merchant_id\":\"$MID\",\"amount\":\"1200.00\",\"trade_password\":\"135790\"}" "$(uuid)")
 assert_code "信用卡消费成功" 0 "$R"
@@ -363,8 +371,15 @@ print(d[0]['status'] if d else '')")
     assert_code "部分还款成功" 0 "$R"
     # 余款按还款后实际 unpaid 重新读取（避免快照过期）
     REST=$(m "SELECT unpaid_amount FROM credit_card_bill WHERE public_id='$BILL'")
-    R=$(post /credit-card-payments "{\"bill_id\":\"$BILL\",\"account_id\":\"$ACC\",\"amount\":\"$REST\",\"trade_password\":\"135790\"}" "$(uuid)")
-    assert_code "还清余款成功" 0 "$R"
+    # 可重跑：UNPAID<=1 时 PART=全额已还清（REST=0），再还触发「已还清 40902」是正确语义
+    REST_ZERO=$(python3 -c "from decimal import Decimal;print(Decimal('$REST')==0)")
+    if [ "$REST_ZERO" = "True" ]; then
+      R=$(post /credit-card-payments "{\"bill_id\":\"$BILL\",\"account_id\":\"$ACC\",\"amount\":\"1.00\",\"trade_password\":\"135790\"}" "$(uuid)")
+      assert_code "还清余款成功（小额账单部分还款即全额，再还 40902）" 40902 "$R"
+    else
+      R=$(post /credit-card-payments "{\"bill_id\":\"$BILL\",\"account_id\":\"$ACC\",\"amount\":\"$REST\",\"trade_password\":\"135790\"}" "$(uuid)")
+      assert_code "还清余款成功" 0 "$R"
+    fi
     BST=$(m "SELECT status FROM credit_card_bill WHERE public_id='$BILL'")
     [ "$BST" = "PAID" ] && ok "账单状态 PAID" || bad "账单状态" "PAID" "$BST"
     USED2=$(m "SELECT used_limit FROM credit_card WHERE public_id='$CC'")
