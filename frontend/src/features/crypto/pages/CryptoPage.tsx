@@ -37,9 +37,11 @@ import MyWalletsPanel from '@/features/crypto/components/MyWalletsPanel';
 
 const AMOUNT_RE = /^\d{1,16}(\.\d{1,2})?$/;
 const QTY_RE = /^\d{1,18}(\.\d{1,8})?$/;
+/** 行情自动刷新间隔（毫秒）；与每小时采集 + 60 分钟 TTL 相比足够密，页面常开也能及时看到新价 */
+const PRICE_REFRESH_MS = 60_000;
 
 /**
- * 加密货币（FR-CR，CP7/C5）：行情（USD+CNY 参考，30min TTL）+ 模拟买卖 +
+ * 加密货币（FR-CR，CP7/C5）：行情（USD+CNY 参考，60min TTL，CP12 起 60s 自动刷新）+ 模拟买卖 +
  * 持仓（成本/市值/已实现/浮动）+ 订单 + 演示钱包（非充值入口）。
  * 数量 8 位小数字符串；CNY 参考价=USD 价×中行折算价（可追溯 BR-CR-06）。
  */
@@ -92,6 +94,32 @@ export default function CryptoPage() {
   useEffect(() => {
     void load();
   }, [load]);
+
+  // 行情自动刷新：静默 refetch（不触发整页 loading，失败保留旧数据）。
+  // 页面隐藏时不发请求；恢复可见立即刷一次；卸载时清 timer 与监听。
+  useEffect(() => {
+    let alive = true;
+    const refreshPrices = async () => {
+      try {
+        const p = await cryptoApi.prices();
+        if (alive) setPrices(p.list);
+      } catch {
+        // 静默：保留上次数据，下个周期重试
+      }
+    };
+    const timer = setInterval(() => {
+      if (!document.hidden) void refreshPrices();
+    }, PRICE_REFRESH_MS);
+    const onVisible = () => {
+      if (!document.hidden) void refreshPrices();
+    };
+    document.addEventListener('visibilitychange', onVisible);
+    return () => {
+      alive = false;
+      clearInterval(timer);
+      document.removeEventListener('visibilitychange', onVisible);
+    };
+  }, []);
 
   const posQuery = useCallback(
     (p: { page: number; size: number }) => cryptoApi.positions({ ...p, status: posStatus }),
@@ -201,7 +229,17 @@ export default function CryptoPage() {
       render: (v: string | null) => v ?? '—',
     },
     { title: '来源', dataIndex: 'source', width: 100 },
-    { title: '采集时间', dataIndex: 'collected_at', width: 170, render: (v: string) => formatDateTime(v) },
+    {
+      title: '采集时间',
+      dataIndex: 'collected_at',
+      width: 230,
+      render: (v: string, r) => (
+        <span>
+          {formatDateTime(v)}
+          <Typography.Text type="secondary"> · 源 {r.source}</Typography.Text>
+        </span>
+      ),
+    },
     {
       title: '状态',
       dataIndex: 'expired',
@@ -292,7 +330,7 @@ export default function CryptoPage() {
         </Typography.Title>
         <Typography.Paragraph type="secondary" style={{ margin: '4px 0 0' }}>
           真实行情、模拟交易、公开地址展示；CNY 参考价 = USD 价 × 中行折算价（可追溯）；
-          不涉及私钥与链上转账。行情来源：CoinGecko / 管理员发布。
+          不涉及私钥与链上转账。行情来源：OKX / Binance 每小时采集（USDT≈USD 口径）/ 管理员发布；页面每 60 秒自动刷新。
         </Typography.Paragraph>
       </div>
       <Tabs
