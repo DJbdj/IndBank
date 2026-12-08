@@ -1,6 +1,8 @@
 import { useCallback, useState } from 'react';
-import { Select, Space, Typography } from 'antd';
+import { Select, Space } from 'antd';
 import type { TableProps } from 'antd';
+import CurrencyBadge from '@/components/CurrencyBadge';
+import PageHeader from '@/components/PageHeader';
 import QueryTableShell from '@/components/QueryTableShell';
 import StatusTag from '@/components/StatusTag';
 import { accountsApi } from '@/features/accounts/api';
@@ -18,7 +20,12 @@ export default function MyApplicationsPage() {
 
   const columns: TableProps<AccountApplicationItem>['columns'] = [
     { title: '申请号', dataIndex: 'application_no', width: 200 },
-    { title: '币种', dataIndex: 'currency_code', width: 80 },
+    {
+      title: '币种',
+      dataIndex: 'currency_code',
+      width: 100,
+      render: (v: string) => <CurrencyBadge code={v} size={18} />,
+    },
     { title: '状态', dataIndex: 'status', width: 100, render: (v: string) => <StatusTag status={v} /> },
     { title: '驳回理由', dataIndex: 'reject_reason', render: (v: string) => v || '—' },
     { title: '申请时间', dataIndex: 'applied_at', width: 170, render: (v: string) => formatDateTime(v) },
@@ -31,16 +38,13 @@ export default function MyApplicationsPage() {
   ];
 
   return (
-    <Space orientation="vertical" size={16} style={{ width: '100%' }}>
-      <div>
-        <Typography.Title level={4} style={{ margin: 0 }}>
-          我的开户申请
-        </Typography.Title>
-        <Typography.Paragraph type="secondary" style={{ margin: '4px 0 0' }}>
-          审核通过后账户自动生效，可在「我的账户」查看。
-        </Typography.Paragraph>
-      </div>
+    <Space orientation="vertical" size={20} style={{ width: '100%' }}>
+      <PageHeader
+        title="我的开户申请"
+        description="审核通过后账户自动生效，可在「我的账户」查看。"
+      />
       <QueryTableShell<AccountApplicationItem>
+        surface
         rowKey="public_id"
         columns={columns}
         query={query}

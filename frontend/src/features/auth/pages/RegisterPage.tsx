@@ -58,7 +58,11 @@ export default function RegisterPage() {
     <div className="indbank-auth">
       <section className="indbank-auth-art" aria-label="注册流程说明">
         <div className="indbank-brand" style={{ padding: 0, cursor: 'default' }}>
-          <span className="indbank-brand-mark">i</span>
+          <span className="indbank-brand-mark" aria-hidden="true">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none">
+              <path d="M5.5 19L10.4 5h5.1l-2.3 6.5h6.1l-1.3 3.7h-6.1L10.6 19H5.5Z" fill="currentColor" />
+            </svg>
+          </span>
           <div>
             <div className="indbank-brand-title">IndBank</div>
             <span className="indbank-brand-sub">个人网上银行 · 新用户注册</span>
@@ -99,7 +103,17 @@ export default function RegisterPage() {
         <Card className="indbank-auth-card" style={{ maxWidth: 468 }}>
           <Space orientation="vertical" size={14} style={{ width: '100%' }}>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-              <Tag color="#b6f24a" style={{ color: '#0f2a1d', border: '1px solid #cde5a3', fontWeight: 600, paddingInline: 10, margin: 0 }}>
+              <Tag
+                style={{
+                  background: '#9fe870',
+                  color: '#163300',
+                  border: 0,
+                  fontWeight: 700,
+                  paddingInline: 12,
+                  paddingBlock: 2,
+                  margin: 0,
+                }}
+              >
                 新用户注册
               </Tag>
               <Typography.Link style={{ fontSize: 12, fontWeight: 500 }} onClick={() => navigate('/login')}>

@@ -1,6 +1,7 @@
 import { useCallback, useState } from 'react';
 import { App, Button, Input, Select, Space, Tag, Typography } from 'antd';
 import type { TableProps } from 'antd';
+import PageHeader from '@/components/PageHeader';
 import QueryTableShell from '@/components/QueryTableShell';
 import StatusTag from '@/components/StatusTag';
 import { useConfirmAction } from '@/components/ConfirmAction';
@@ -111,16 +112,13 @@ export default function AdminUsersPage() {
   ];
 
   return (
-    <Space orientation="vertical" size={16} style={{ width: '100%' }}>
-      <div>
-        <Typography.Title level={4} style={{ margin: 0 }}>
-          用户管理
-        </Typography.Title>
-        <Typography.Paragraph type="secondary" style={{ margin: '4px 0 0' }}>
-          启停用与密码重置均写审计；不能停用自己；敏感字段脱敏展示。
-        </Typography.Paragraph>
-      </div>
+    <Space orientation="vertical" size={20} style={{ width: '100%' }}>
+      <PageHeader
+        title="用户管理"
+        description="启停用与密码重置均写审计；不能停用自己；敏感字段脱敏展示。"
+      />
       <QueryTableShell<AdminUserItem>
+        surface
         rowKey="public_id"
         columns={columns}
         query={query}

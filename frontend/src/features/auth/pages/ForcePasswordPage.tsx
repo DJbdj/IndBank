@@ -22,7 +22,11 @@ export default function ForcePasswordPage() {
         <Space orientation="vertical" size={16} style={{ width: '100%' }}>
           <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
             <div className="indbank-brand" style={{ padding: 0, cursor: 'default' }}>
-              <span className="indbank-brand-mark">i</span>
+              <span className="indbank-brand-mark" aria-hidden="true">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none">
+                  <path d="M5.5 19L10.4 5h5.1l-2.3 6.5h6.1l-1.3 3.7h-6.1L10.6 19H5.5Z" fill="currentColor" />
+                </svg>
+              </span>
               <span className="indbank-brand-title">IndBank</span>
             </div>
             <Tag color="warning" className="indbank-pill-tag">

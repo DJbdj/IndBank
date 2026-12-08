@@ -9,10 +9,10 @@ import {
   Space,
   Table,
   Tabs,
-  Typography,
 } from 'antd';
 import type { TableProps } from 'antd';
 import AmountText from '@/components/AmountText';
+import PageHeader from '@/components/PageHeader';
 import PageState from '@/components/PageState';
 import QueryTableShell from '@/components/QueryTableShell';
 import StatusTag from '@/components/StatusTag';
@@ -284,15 +284,11 @@ export default function DepositPage() {
   ];
 
   return (
-    <Space orientation="vertical" size={16} style={{ width: '100%' }}>
-      <div>
-        <Typography.Title level={4} style={{ margin: 0 }}>
-          存款业务
-        </Typography.Title>
-        <Typography.Paragraph type="secondary" style={{ margin: '4px 0 0' }}>
-          整存整取定期存款；单利 算头不算尾 实际天数/365；到期批量结息或手工支取。
-        </Typography.Paragraph>
-      </div>
+    <Space orientation="vertical" size={20} style={{ width: '100%' }}>
+      <PageHeader
+        title="存款业务"
+        description="整存整取定期存款；单利 算头不算尾 实际天数/365；到期批量结息或手工支取。"
+      />
       <Tabs
         activeKey={tab}
         onChange={setTab}

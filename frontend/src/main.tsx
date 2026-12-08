@@ -13,8 +13,9 @@ import { userTheme } from '@/styles/antdTheme';
 dayjs.locale('zh-cn');
 
 /**
- * 全局主题：青柠绿 (#b6f24a) + 深森林墨 (#0f2a1d) + 暖白纸底 (#f5f6f0)。
- * 管理端在 AdminLayout 与管理端登录页内通过嵌套 ConfigProvider 切换为沉稳变体。
+ * 全局主题（对齐 Wise 最新 Neptune/WDS 视觉体系）：
+ * 亮青柠 (#9fe870) + 深森林绿 (#163300) + 纯白画布 (#ffffff) + 鼠尾草石中性面 (#ecefeb)。
+ * 管理端在 AdminLayout 与管理端登录页内通过嵌套 ConfigProvider 切换为高密度运营变体。
  */
 ReactDOM.createRoot(document.getElementById('root') as HTMLElement).render(
   <React.StrictMode>

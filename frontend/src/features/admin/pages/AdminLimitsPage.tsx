@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useState } from 'react';
-import { App, Button, Form, Input, Modal, Space, Switch, Table, Typography } from 'antd';
+import { App, Button, Form, Input, Modal, Space, Switch, Table } from 'antd';
 import type { TableProps } from 'antd';
 import AmountText from '@/components/AmountText';
+import PageHeader from '@/components/PageHeader';
 import PageState from '@/components/PageState';
 import { adminPaymentsApi } from '@/features/payments/api';
 import { BizError } from '@/services/http';
@@ -115,24 +116,22 @@ export default function AdminLimitsPage() {
   ];
 
   return (
-    <Space orientation="vertical" size={16} style={{ width: '100%' }}>
-      <div>
-        <Typography.Title level={4} style={{ margin: 0 }}>
-          限额配置
-        </Typography.Title>
-        <Typography.Paragraph type="secondary" style={{ margin: '4px 0 0' }}>
-          四类交易默认值与系统上限（表 4-8）；默认值只影响新建限额行；须满足 单笔默认 ≤ 单笔上限、单笔默认 ≤ 日默认 ≤ 日上限。
-        </Typography.Paragraph>
-      </div>
+    <Space orientation="vertical" size={20} style={{ width: '100%' }}>
+      <PageHeader
+        title="限额配置"
+        description="四类交易默认值与系统上限（表 4-8）；默认值只影响新建限额行；须满足 单笔默认 ≤ 单笔上限、单笔默认 ≤ 日默认 ≤ 日上限。"
+      />
       <PageState loading={loading} error={error} empty={rows.length === 0} onRetry={load}>
-        <Table<AdminLimitConfigItem>
-          rowKey="txn_type"
-          columns={columns}
-          dataSource={rows}
-          pagination={false}
-          size="medium"
-          scroll={{ x: 'max-content' }}
-        />
+        <div className="indbank-surface-panel-tight">
+          <Table<AdminLimitConfigItem>
+            rowKey="txn_type"
+            columns={columns}
+            dataSource={rows}
+            pagination={false}
+            size="medium"
+            scroll={{ x: 'max-content' }}
+          />
+        </div>
       </PageState>
 
       <Modal

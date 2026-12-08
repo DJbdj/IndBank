@@ -1,7 +1,8 @@
 import { useCallback, useState } from 'react';
-import { App, Button, Form, Input, Modal, Select, Space, Switch, Tabs, Tag, Typography } from 'antd';
+import { App, Button, Form, Input, Modal, Select, Space, Switch, Tabs, Tag } from 'antd';
 import type { TableProps } from 'antd';
 import AmountText from '@/components/AmountText';
+import PageHeader from '@/components/PageHeader';
 import QueryTableShell from '@/components/QueryTableShell';
 import StatusTag from '@/components/StatusTag';
 import { adminDepositsApi } from '@/features/deposits/api';
@@ -404,15 +405,11 @@ export default function AdminProductsPage() {
   ];
 
   return (
-    <Space orientation="vertical" size={16} style={{ width: '100%' }}>
-      <div>
-        <Typography.Title level={4} style={{ margin: 0 }}>
-          基础数据维护
-        </Typography.Title>
-        <Typography.Paragraph type="secondary" style={{ margin: '4px 0 0' }}>
-          商户 / 存款 / 理财 / 基金 / 卡产品；停用不删除；调息只影响新合同；全部操作留痕审计。
-        </Typography.Paragraph>
-      </div>
+    <Space orientation="vertical" size={20} style={{ width: '100%' }}>
+      <PageHeader
+        title="基础数据维护"
+        description="商户 / 存款 / 理财 / 基金 / 卡产品；停用不删除；调息只影响新合同；全部操作留痕审计。"
+      />
       <Tabs
         activeKey={tab}
         onChange={setTab}

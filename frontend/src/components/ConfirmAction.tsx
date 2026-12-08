@@ -34,7 +34,7 @@ export function useConfirmAction() {
       cancelText: '取消',
       okButtonProps: { danger: opts.danger ?? true },
       onOk: opts.onOk,
-      maskClosable: false,
+      mask: { closable: false },
     });
   };
 }

@@ -75,22 +75,22 @@ export default function StatisticsPage() {
     tooltip: { trigger: 'axis' as const },
     legend: { data: ['收入', '支出'] },
     xAxis: { type: 'category' as const, data: txn?.trend.map((p) => p.date) ?? [] },
-    yAxis: { type: 'value' as const, splitLine: { lineStyle: { color: '#ebeee4', type: 'dashed' as const } } },
+    yAxis: { type: 'value' as const, splitLine: { lineStyle: { color: 'rgba(14, 15, 12, 0.08)', type: 'dashed' as const } } },
     series: [
       {
         name: '收入',
         type: 'line' as const,
         smooth: true,
-        lineStyle: { color: '#1b6e3f', width: 2.2 },
-        itemStyle: { color: '#1b6e3f' },
+        lineStyle: { color: '#163300', width: 2.4 },
+        itemStyle: { color: '#9fe870', borderColor: '#163300', borderWidth: 2 },
         data: txn?.trend.map((p) => Number(p.income)) ?? [],
       },
       {
         name: '支出',
         type: 'line' as const,
         smooth: true,
-        lineStyle: { color: '#d98b00', width: 2.2 },
-        itemStyle: { color: '#d98b00' },
+        lineStyle: { color: '#df8700', width: 2.4 },
+        itemStyle: { color: '#df8700' },
         data: txn?.trend.map((p) => Number(p.expense)) ?? [],
       },
     ],
@@ -103,13 +103,13 @@ export default function StatisticsPage() {
       data: txn?.by_type.map((t) => TXN_LABEL[t.txn_type] ?? t.txn_type) ?? [],
       axisLabel: { rotate: 30 },
     },
-    yAxis: { type: 'value' as const, splitLine: { lineStyle: { color: '#ebeee4', type: 'dashed' as const } } },
+    yAxis: { type: 'value' as const, splitLine: { lineStyle: { color: 'rgba(14, 15, 12, 0.08)', type: 'dashed' as const } } },
     series: [
       {
         name: '支出金额',
         type: 'bar' as const,
         data: txn?.by_type.map((t) => Number(t.total)) ?? [],
-        itemStyle: { color: '#1b6e3f', borderRadius: [4, 4, 0, 0] },
+        itemStyle: { color: '#163300', borderRadius: [6, 6, 0, 0] },
       },
     ],
   };
@@ -144,10 +144,10 @@ export default function StatisticsPage() {
     tooltip: { trigger: 'axis' as const },
     legend: { data: ['消费', '还款'] },
     xAxis: { type: 'category' as const, data: creditMonthly.months },
-    yAxis: { type: 'value' as const, splitLine: { lineStyle: { color: '#ebeee4', type: 'dashed' as const } } },
+    yAxis: { type: 'value' as const, splitLine: { lineStyle: { color: 'rgba(14, 15, 12, 0.08)', type: 'dashed' as const } } },
     series: [
-      { name: '消费', type: 'bar' as const, itemStyle: { color: '#d98b00', borderRadius: [4, 4, 0, 0] }, data: creditMonthly.pay },
-      { name: '还款', type: 'bar' as const, itemStyle: { color: '#1b6e3f', borderRadius: [4, 4, 0, 0] }, data: creditMonthly.repay },
+      { name: '消费', type: 'bar' as const, itemStyle: { color: '#df8700', borderRadius: [6, 6, 0, 0] }, data: creditMonthly.pay },
+      { name: '还款', type: 'bar' as const, itemStyle: { color: '#163300', borderRadius: [6, 6, 0, 0] }, data: creditMonthly.repay },
     ],
   };
 

@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { App, Button, Card, Descriptions, Form, Input, Modal, Space, Switch, Tag, Typography } from 'antd';
+import { CreditCardOutlined, PlusOutlined, SettingOutlined } from '@ant-design/icons';
 import { useNavigate, useParams } from 'react-router-dom';
 import AmountText from '@/components/AmountText';
 import CurrencyBadge from '@/components/CurrencyBadge';
@@ -20,8 +21,8 @@ const BIZ_LABEL: Record<string, string> = {
 };
 
 /**
- * 账户详情（FR-ACCT-03/04/05/09）：余额/冻结/可用（Decimal 字符串）、
- * 别名与默认账户编辑、销户申请（BR-ACC-04 条件由后端校验）、关联卡与在途审核。
+ * 账户详情（FR-ACCT-03/04/05/09，对齐 Wise /balances 详情 Hero）：
+ * 余额/冻结/可用（Decimal 字符串）、别名与默认账户编辑、销户申请、关联卡与在途审核。
  */
 export default function AccountDetailPage() {
   const { id = '' } = useParams();
@@ -137,12 +138,16 @@ export default function AccountDetailPage() {
   const items = data
     ? [
         { key: 'no', label: '账号（脱敏）', children: <Typography.Text code>{data.account_no}</Typography.Text> },
-        { key: 'ccy', label: '币种', children: <CurrencyBadge code={data.currency_code} showName size={18} /> },
+        { key: 'ccy', label: '币种', children: <CurrencyBadge code={data.currency_code} showName size={20} /> },
         { key: 'bal', label: '余额', children: <AmountText value={data.balance} currency={data.currency_code} strong /> },
         { key: 'frz', label: '冻结金额', children: <AmountText value={data.frozen_amount} currency={data.currency_code} /> },
         { key: 'avail', label: '可用余额', children: <AmountText value={data.available_amount} currency={data.currency_code} /> },
         { key: 'status', label: '状态', children: <StatusTag status={data.status} /> },
-        { key: 'default', label: '默认账户', children: data.is_default ? <Tag color="blue">默认</Tag> : '—' },
+        {
+          key: 'default',
+          label: '默认账户',
+          children: data.is_default ? <Tag color="#e9f7e1" style={{ color: '#163300', fontWeight: 600 }}>默认</Tag> : '—',
+        },
         { key: 'alias', label: '别名', children: data.account_alias || '—' },
         { key: 'opened', label: '开户时间', children: formatDateTime(data.opened_at) },
         {
@@ -174,43 +179,73 @@ export default function AccountDetailPage() {
     : [];
 
   return (
-    <Space orientation="vertical" size={20} style={{ width: '100%' }}>
+    <Space orientation="vertical" size={22} style={{ width: '100%' }}>
       <PageHeader
         title="账户详情"
         description="金额由后端精确计算展示；申请销户须保持余额为零且无未结清业务。"
       />
       <PageState loading={loading} error={error} onRetry={() => void load()}>
-        <Card
-          size="small"
-          extra={
-            <Space>
-              <Button size="small" onClick={openEdit}>
-                别名/默认设置
-              </Button>
-              <Button
-                size="small"
-                type="primary"
-                disabled={data?.status !== 'ACTIVE'}
-                onClick={() => { setDepositOpen(true); setDepositAmount(''); }}
-              >
-                模拟入金
-              </Button>
-              <Button
-                size="small"
-                danger
-                disabled={data?.status !== 'ACTIVE' || (data?.pending_approvals.length ?? 0) > 0}
-                onClick={() => setCloseOpen(true)}
-              >
-                销户申请
-              </Button>
-              <Button size="small" onClick={() => navigate('/portal/cards')}>
-                查看卡片
-              </Button>
-            </Space>
-          }
-        >
-          <Descriptions bordered size="small" column={1} styles={{ label: { width: 160 } }} items={items} />
-        </Card>
+        <Space orientation="vertical" size={18} style={{ width: '100%' }}>
+          {data && (
+            <section className="indbank-wise-hero" aria-label="账户余额概览">
+              <div className="indbank-wise-hero-top">
+                <Space orientation="vertical" size={8}>
+                  <Space size={10} align="center">
+                    <CurrencyBadge code={data.currency_code} showName size={36} />
+                    <StatusTag status={data.status} />
+                    {data.is_default && (
+                      <Tag color="#e9f7e1" style={{ color: '#163300', fontWeight: 600, margin: 0 }}>
+                        默认账户
+                      </Tag>
+                    )}
+                  </Space>
+                  <div>
+                    <div className="indbank-wise-hero-label">可用余额</div>
+                    <div style={{ fontSize: 34, lineHeight: 1.15, marginTop: 4 }}>
+                      <AmountText value={data.available_amount} currency={data.currency_code} strong animate />
+                    </div>
+                  </div>
+                  <Space size={18} wrap style={{ fontSize: 13, color: 'var(--ib-ink-2)' }}>
+                    <span>
+                      账户总额：<AmountText value={data.balance} currency={data.currency_code} />
+                    </span>
+                    <span>
+                      冻结金额：<AmountText value={data.frozen_amount} currency={data.currency_code} />
+                    </span>
+                    <span style={{ fontFamily: 'var(--ib-font-mono)' }}>{data.account_no}</span>
+                  </Space>
+                </Space>
+              </div>
+              <div className="indbank-wise-hero-actions">
+                <Button
+                  type="primary"
+                  icon={<PlusOutlined />}
+                  disabled={data.status !== 'ACTIVE'}
+                  onClick={() => { setDepositOpen(true); setDepositAmount(''); }}
+                >
+                  模拟入金
+                </Button>
+                <Button className="indbank-wise-pill-soft" icon={<SettingOutlined />} onClick={openEdit}>
+                  别名/默认设置
+                </Button>
+                <Button icon={<CreditCardOutlined />} onClick={() => navigate('/portal/cards')}>
+                  查看卡片
+                </Button>
+                <Button
+                  danger
+                  disabled={data.status !== 'ACTIVE' || data.pending_approvals.length > 0}
+                  onClick={() => setCloseOpen(true)}
+                >
+                  销户申请
+                </Button>
+              </div>
+            </section>
+          )}
+
+          <Card size="small" title="账户基础信息">
+            <Descriptions bordered size="small" column={1} styles={{ label: { width: 160 } }} items={items} />
+          </Card>
+        </Space>
       </PageState>
 
       <Modal

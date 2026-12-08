@@ -1,51 +1,84 @@
 /* =====================================================================
-   IndBank 正式前端设计系统（去 AI 模板化 · 浅色金融建筑感）
-   - 中性暖白纸底 (#f5f6f0) + 纯白容器 (#ffffff) + 1px 墨绿灰细线
-   - 单一锐利圆角标尺（12px 容器 / 8px 面板与按钮 / 6px 小控件）
-   - 精密零过冲动效（150ms in / 120ms out / 90ms press），全量遵守 reduced-motion
+   IndBank 正式前端设计系统（对齐 Wise 最新 Neptune / WDS 视觉体系）
+   Token 基准源自 designRefer/task_28_design_tokens.json & task_28.json：
+   - 亮青柠 #9fe870（主操作）+ 深森林绿 #163300（品牌锚点）+ 纯白画布 #ffffff
+   - 鼠尾草石中性面 #ecefeb / #edeeec + 1px 极细半透明边框 rgba(14,15,12,0.12)
+   - 圆角阶梯 10px(--radius-small) / 16px(--radius-medium) / 24px(--radius-large) / 9999px(--radius-full)
+   - Wise 标准动效曲线 cubic-bezier(.3, 0, .1, 1)，全量遵守 prefers-reduced-motion
    ===================================================================== */
 
 :root {
-  --ib-lime: #b6f24a;
-  --ib-lime-600: #95d426;
-  --ib-lime-100: #ecfad2;
-  --ib-lime-50: #f7fde9;
-  --ib-forest: #0f2a1d;
-  --ib-forest-700: #1b6e3f;
-  --ib-forest-600: #2e5e44;
-  --ib-mint: #2a9d8f;
-  --ib-paper: #f5f6f0;
+  /* ---- Wise 精准核心色板 ---- */
+  --ib-lime: #9fe870;
+  --ib-lime-hover: #8bd35d;
+  --ib-lime-active: #7cc44f;
+  --ib-lime-100: #e9f7e1;
+  --ib-lime-50: #f4fbf0;
+  --ib-nav-hover: rgba(211, 242, 192, 0.42);
+
+  --ib-forest: #163300;
+  --ib-forest-hover: #0d1f00;
+  --ib-forest-active: #001a00;
+  --ib-forest-700: #245200;
+  --ib-forest-600: #2f6608;
+
+  /* Wise 次级品牌与情绪色（来自爬取 Token） */
+  --ib-bright-blue: #a0e1e1;
+  --ib-celebration-bg: #ecf9f9;
+  --ib-celebration-ink: #0e4242;
+  --ib-info-ink: #0b4c72;
+  --ib-bright-yellow: #ffeb69;
+
+  /* 画布与中性表面（Wise 纯白画布 + 鼠尾草石实体中性面） */
+  --ib-paper: #ffffff;
   --ib-surface: #ffffff;
-  --ib-sunken: #eff1ea;
-  --ib-line: #dde1d6;
-  --ib-line-strong: #c4cab9;
-  --ib-ink: #0f2a1d;
-  --ib-ink-2: #425449;
-  --ib-ink-3: #66756b;
-  --ib-up: #d63b40;
-  --ib-down: #128547;
-  --ib-font-num: "Bahnschrift", "DIN Alternate", "SF Pro Display", "Segoe UI", "Microsoft YaHei UI", sans-serif;
-  --ib-font-mono: "Cascadia Mono", "Consolas", "SF Mono", monospace;
+  --ib-neutral: #ecefeb;
+  --ib-neutral-hover: #e2e6df;
+  --ib-sunken: #f4f5f2;
+  --ib-line: rgba(14, 15, 12, 0.12);
+  --ib-line-soft: rgba(14, 15, 12, 0.07);
+  --ib-line-strong: rgba(14, 15, 12, 0.22);
 
-  /* 圆角统一标尺 */
-  --ib-r-lg: 12px;
-  --ib-r-md: 8px;
-  --ib-r-sm: 6px;
+  /* 内容墨阶 */
+  --ib-ink: #0e0f0c;
+  --ib-ink-2: #454745;
+  --ib-ink-3: #6a6c6a;
 
-  /* 精密克制动效 Token（零回弹、零过冲） */
-  --ib-ease: cubic-bezier(.2, .8, .2, 1);
-  --ib-ease-enter: cubic-bezier(.22, 1, .36, 1);
-  --ib-dur-in: 150ms;
-  --ib-dur-out: 120ms;
+  /* 金融涨跌语义（国内惯例：涨红跌绿，与品牌青柠解耦） */
+  --ib-up: #d03238;
+  --ib-down: #008026;
+
+  /* 字体栈（对齐 Wise Inter + Noto Sans SC + 表格等宽数字） */
+  --ib-font-display: "Inter", "HarmonyOS Sans SC", "PingFang SC", "Noto Sans SC", "Microsoft YaHei UI", system-ui, sans-serif;
+  --ib-font-num: "Inter", "Bahnschrift", "DIN Alternate", "SF Pro Display", "Segoe UI", "Microsoft YaHei UI", sans-serif;
+  --ib-font-mono: "Cascadia Mono", "Consolas", "SF Mono", ui-monospace, monospace;
+
+  /* Wise 圆角标尺 */
+  --ib-r-sm: 10px;
+  --ib-r-md: 16px;
+  --ib-r-lg: 24px;
+  --ib-r-xl: 32px;
+  --ib-r-pill: 9999px;
+
+  /* Wise 轻投影（默认平铺细线，浮层与聚焦卡片使用克制抬升） */
+  --ib-elev-1: 0 1px 3px rgba(14, 15, 12, 0.06);
+  --ib-elev-2: 0 10px 32px rgba(14, 15, 12, 0.08), 0 2px 8px rgba(14, 15, 12, 0.04);
+  --ib-elev-card: 0 14px 36px -12px rgba(22, 51, 0, 0.22);
+
+  /* Wise 动效 Token（--cubic-bezier-animation / --navigation-transition-timing-function） */
+  --ib-ease: cubic-bezier(.3, 0, .1, 1);
+  --ib-ease-nav: cubic-bezier(.8, .05, .2, .95);
+  --ib-dur-in: 180ms;
+  --ib-dur-out: 140ms;
   --ib-dur-press: 90ms;
   --ib-dur-base: 260ms;
-  --ib-dur-slow: 460ms;
+  --ib-dur-slow: 400ms;
   --ib-rise-y: 8px;
 }
 
 .indbank-admin,
 .indbank-admin-auth {
-  --ib-paper: #f2f4ef;
+  --ib-paper: #f5f6f3;
   --ib-dur-base: 200ms;
   --ib-rise-y: 5px;
 }
@@ -54,6 +87,7 @@ body {
   background: var(--ib-paper);
   color: var(--ib-ink);
   -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
 }
 
 /* ---------------- 关键帧（克制、语义驱动） ---------------- */
@@ -66,9 +100,9 @@ body {
   to { opacity: 1; transform: none; }
 }
 @keyframes ibPulseDot {
-  0% { box-shadow: 0 0 0 0 rgba(18, 133, 71, .4); }
-  70% { box-shadow: 0 0 0 6px rgba(18, 133, 71, 0); }
-  100% { box-shadow: 0 0 0 0 rgba(18, 133, 71, 0); }
+  0% { box-shadow: 0 0 0 0 rgba(0, 128, 38, .42); }
+  70% { box-shadow: 0 0 0 6px rgba(0, 128, 38, 0); }
+  100% { box-shadow: 0 0 0 0 rgba(0, 128, 38, 0); }
 }
 @keyframes ibSoftShake {
   0%, 100% { transform: translateX(0); }
@@ -81,8 +115,8 @@ body {
   to { stroke-dashoffset: 0; }
 }
 @keyframes ibFlashRing {
-  0% { box-shadow: 0 0 0 0 rgba(149, 212, 38, .48); }
-  100% { box-shadow: 0 0 0 6px rgba(149, 212, 38, 0); }
+  0% { box-shadow: 0 0 0 0 rgba(159, 232, 112, .7); }
+  100% { box-shadow: 0 0 0 8px rgba(159, 232, 112, 0); }
 }
 @keyframes ibTickStep {
   from { opacity: .45; transform: translateY(-2px); }
@@ -93,15 +127,15 @@ body {
   to { transform: scaleX(1); }
 }
 @keyframes ibPriceUpFlash {
-  0% { background: rgba(214, 59, 64, .18); }
+  0% { background: rgba(208, 50, 56, .18); }
   100% { background: transparent; }
 }
 @keyframes ibPriceDownFlash {
-  0% { background: rgba(18, 133, 71, .18); }
+  0% { background: rgba(0, 128, 38, .18); }
   100% { background: transparent; }
 }
 
-/* ---------------- 应用壳层（用户端 / 管理端，纯实底细线架构） ---------------- */
+/* ---------------- 应用壳层（Wise Web App 纯白极简壳 + 管理端高密度运营壳） ---------------- */
 .indbank-shell {
   min-height: 100vh;
   background: var(--ib-paper) !important;
@@ -112,45 +146,53 @@ body {
   top: 0;
   height: 100vh;
   overflow-y: auto;
-  border-right: 1px solid var(--ib-line);
-  background: var(--ib-surface) !important;
+  border-right: 1px solid var(--ib-line-soft);
+  background: #ffffff !important;
 }
 .indbank-admin .indbank-sider {
-  background: #fafbf8 !important;
+  background: #fafbf9 !important;
   border-right: 1px solid var(--ib-line);
 }
 
 .indbank-brand {
   display: flex;
   align-items: center;
-  gap: 10px;
-  padding: 18px 16px 14px;
+  gap: 11px;
+  padding: 20px 18px 14px;
   cursor: pointer;
   user-select: none;
 }
 .indbank-brand-mark {
-  width: 32px;
-  height: 32px;
+  width: 34px;
+  height: 34px;
   flex: none;
-  border-radius: var(--ib-r-md);
+  border-radius: 10px;
   display: grid;
   place-items: center;
   background: var(--ib-lime);
-  border: 1px solid rgba(15, 42, 29, .14);
   color: var(--ib-forest);
-  font-family: var(--ib-font-num);
-  font-weight: 700;
-  font-size: 17px;
-  transition: background var(--ib-dur-in) var(--ib-ease);
+  font-family: var(--ib-font-display);
+  font-weight: 800;
+  font-size: 18px;
+  letter-spacing: -.04em;
+  transition: background var(--ib-dur-in) var(--ib-ease), transform var(--ib-dur-press) var(--ib-ease);
 }
 .indbank-brand:hover .indbank-brand-mark {
-  background: #a6e538;
+  background: var(--ib-lime-hover);
+}
+.indbank-brand:active .indbank-brand-mark {
+  transform: scale(.96);
+}
+.indbank-admin .indbank-brand-mark {
+  background: var(--ib-forest);
+  color: var(--ib-lime);
 }
 .indbank-brand-title {
-  font-weight: 700;
-  font-size: 16px;
-  letter-spacing: -.02em;
-  line-height: 1.2;
+  font-family: var(--ib-font-display);
+  font-weight: 800;
+  font-size: 18px;
+  letter-spacing: -.035em;
+  line-height: 1.15;
   color: var(--ib-forest);
 }
 .indbank-brand-sub {
@@ -158,39 +200,53 @@ body {
   font-size: 11px;
   font-weight: 500;
   color: var(--ib-ink-3);
+  margin-top: 1px;
+}
+
+/* Wise 侧栏主操作快捷胶囊（类似 wise.com/home 左侧常驻 Send 入口） */
+.indbank-sider-cta {
+  padding: 2px 14px 14px;
 }
 
 .indbank-sider .ant-menu-item {
+  font-weight: 500;
+  margin-block: 3px !important;
   transition: background var(--ib-dur-in) var(--ib-ease), color var(--ib-dur-in) var(--ib-ease) !important;
 }
 .indbank-sider .ant-menu-item-selected {
-  font-weight: 600;
-  box-shadow: inset 2px 0 0 var(--ib-forest-700);
+  font-weight: 700;
 }
 .indbank-sider .ant-menu-item-selected .anticon {
-  color: var(--ib-forest-700) !important;
+  color: var(--ib-forest) !important;
 }
 .indbank-sider .ant-menu-submenu-title {
   font-size: 12px;
-  font-weight: 600;
+  font-weight: 700;
+  letter-spacing: .01em;
   color: var(--ib-ink-3) !important;
+  margin-top: 6px !important;
 }
 
+/* Wise 磨砂半透明粘性顶栏（--navigation-background-alpha: rgba(255,255,255,0.8)） */
 .indbank-topbar {
   position: sticky;
   top: 0;
   z-index: 20;
-  height: 58px !important;
+  height: 64px !important;
   line-height: normal !important;
   display: flex;
   align-items: center;
   gap: 14px;
-  padding: 0 28px !important;
-  background: var(--ib-surface) !important;
-  border-bottom: 1px solid var(--ib-line);
+  padding: 0 32px !important;
+  background: rgba(255, 255, 255, 0.86) !important;
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  border-bottom: 1px solid var(--ib-line-soft);
 }
 .indbank-admin .indbank-topbar {
-  background: #fafbf8 !important;
+  height: 58px !important;
+  background: rgba(250, 251, 249, 0.92) !important;
+  border-bottom: 1px solid var(--ib-line);
 }
 
 .indbank-crumb {
@@ -202,40 +258,57 @@ body {
 }
 .indbank-crumb b {
   color: var(--ib-ink);
-  font-weight: 600;
+  font-weight: 700;
+}
+
+.indbank-admin-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 11px;
+  border-radius: var(--ib-r-pill);
+  background: var(--ib-forest);
+  color: var(--ib-lime);
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: .01em;
 }
 
 .indbank-user-chip {
   display: inline-flex;
   align-items: center;
-  gap: 8px;
-  padding: 3px 10px 3px 4px;
-  border-radius: var(--ib-r-md);
-  background: var(--ib-paper);
-  border: 1px solid var(--ib-line);
+  gap: 9px;
+  padding: 4px 14px 4px 4px;
+  border-radius: var(--ib-r-pill);
+  background: var(--ib-neutral);
+  border: 1px solid transparent;
+  transition: background var(--ib-dur-in) var(--ib-ease);
+}
+.indbank-user-chip:hover {
+  background: var(--ib-neutral-hover);
 }
 .indbank-avatar {
-  width: 26px;
-  height: 26px;
-  border-radius: var(--ib-r-sm);
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
   display: grid;
   place-items: center;
   font-weight: 700;
   font-size: 12px;
-  background: var(--ib-lime);
-  color: var(--ib-forest);
-}
-.indbank-admin .indbank-avatar {
-  background: var(--ib-lime-100);
-  color: var(--ib-forest);
-  border: 1px solid #cde5a3;
+  background: var(--ib-forest);
+  color: var(--ib-lime);
 }
 
+/* Wise 标准内容容器宽度 1164px（用户端居中聚焦，管理端 1320px 高密度宽表） */
 .indbank-content {
-  padding: 24px 28px 40px;
-  max-width: 1320px;
+  padding: 28px 32px 48px;
+  max-width: 1164px;
   width: 100%;
   margin: 0 auto;
+}
+.indbank-admin .indbank-content {
+  padding: 22px 28px 40px;
+  max-width: 1320px;
 }
 
 .indbank-footer {
@@ -243,67 +316,73 @@ body {
   background: transparent !important;
   color: var(--ib-ink-3) !important;
   font-size: 12px;
-  padding: 14px 24px 22px !important;
-  border-top: 1px solid var(--ib-line);
+  padding: 16px 24px 24px !important;
+  border-top: 1px solid var(--ib-line-soft);
 }
 
-/* ---------------- 统一页面抬头 / 一级面板 / 双栏工作台 ---------------- */
+/* ---------------- Wise 风格统一页面抬头 / 表面面板 / 双栏工作台 ---------------- */
 .indbank-page-head {
   display: flex;
   align-items: flex-end;
   justify-content: space-between;
   gap: 16px;
   flex-wrap: wrap;
-  padding-bottom: 16px;
-  border-bottom: 1px solid var(--ib-line);
+  padding-bottom: 18px;
+  border-bottom: 1px solid var(--ib-line-soft);
 }
 .indbank-page-head-title {
   margin: 0 !important;
+  font-family: var(--ib-font-display) !important;
+  font-size: 26px !important;
+  line-height: 1.2 !important;
+  font-weight: 800 !important;
+  letter-spacing: -.03em;
+  color: var(--ib-ink) !important;
+}
+.indbank-admin .indbank-page-head-title {
   font-size: 22px !important;
-  line-height: 1.25 !important;
-  font-weight: 600 !important;
-  letter-spacing: -.02em;
-  color: var(--ib-forest) !important;
+  font-weight: 700 !important;
 }
 .indbank-page-head-desc {
   margin: 6px 0 0 !important;
-  font-size: 13.5px;
+  font-size: 14px;
   line-height: 1.55;
   color: var(--ib-ink-2);
-  max-width: 64ch;
+  max-width: 68ch;
 }
 
 .indbank-surface-panel {
   background: var(--ib-surface);
   border: 1px solid var(--ib-line);
-  border-radius: var(--ib-r-lg);
-  padding: 20px;
+  border-radius: var(--ib-r-md);
+  padding: 24px;
 }
 .indbank-surface-panel-tight {
   background: var(--ib-surface);
   border: 1px solid var(--ib-line);
-  border-radius: var(--ib-r-lg);
-  padding: 16px;
+  border-radius: var(--ib-r-md);
+  padding: 16px 18px;
 }
 
+/* Wise 风格中性鼠尾草石侧栏（对应 wise.com/send 核对单与牌价板） */
 .indbank-work-split {
   display: grid;
   grid-template-columns: minmax(0, 7fr) minmax(300px, 5fr);
-  gap: 20px;
+  gap: 24px;
   align-items: start;
 }
 .indbank-summary-rail {
-  background: var(--ib-surface);
-  border: 1px solid var(--ib-line);
+  background: var(--ib-neutral);
+  border: 1px solid transparent;
   border-radius: var(--ib-r-lg);
-  padding: 18px 20px;
+  padding: 22px 24px;
 }
 .indbank-summary-rail-title {
-  font-size: 13px;
-  font-weight: 600;
-  color: var(--ib-ink-2);
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--ib-forest);
   margin: 0 0 12px;
-  padding-bottom: 10px;
+  padding-bottom: 12px;
   border-bottom: 1px solid var(--ib-line);
   display: flex;
   align-items: center;
@@ -314,73 +393,92 @@ body {
   justify-content: space-between;
   align-items: baseline;
   gap: 12px;
-  padding: 8px 0;
-  border-bottom: 1px solid #eff1ea;
-  font-size: 13px;
+  padding: 10px 0;
+  border-bottom: 1px solid rgba(14, 15, 12, 0.06);
+  font-size: 13.5px;
 }
 .indbank-summary-row:last-child {
   border-bottom: 0;
 }
 .indbank-summary-row > span:first-child {
-  color: var(--ib-ink-3);
+  color: var(--ib-ink-2);
   flex: none;
 }
 .indbank-summary-row > span:last-child {
   color: var(--ib-ink);
   text-align: right;
-  font-weight: 500;
+  font-weight: 600;
 }
 
 /* ---------------- 路由切页与四态入场动效 ---------------- */
 .indbank-page-enter {
-  animation: ibRiseIn var(--ib-dur-base) var(--ib-ease-enter) both;
+  animation: ibRiseIn var(--ib-dur-base) var(--ib-ease) both;
 }
 .indbank-state-enter {
-  animation: ibFadeSwap var(--ib-dur-base) var(--ib-ease-enter) both;
+  animation: ibFadeSwap var(--ib-dur-base) var(--ib-ease) both;
 }
 
-/* ---------------- Ant Design 组件精细质感收敛 ---------------- */
+/* ---------------- Ant Design 组件 Wise 精细化覆盖 ---------------- */
 .indbank-shell .ant-card {
   border-color: var(--ib-line);
   box-shadow: none;
+}
+.indbank-shell .ant-card-head {
+  border-bottom-color: var(--ib-line-soft);
 }
 .indbank-shell .ant-btn {
   transition: background var(--ib-dur-in) var(--ib-ease), border-color var(--ib-dur-in) var(--ib-ease), color var(--ib-dur-in) var(--ib-ease), transform var(--ib-dur-press) var(--ib-ease) !important;
 }
 .indbank-shell .ant-btn-primary:not(:disabled) {
-  border: 1px solid rgba(15, 42, 29, .16) !important;
+  border: 0 !important;
 }
 .indbank-shell .ant-btn:not(:disabled):active {
-  transform: scale(.985);
+  transform: scale(.98);
 }
 
+/* Wise 风格无外框表格 + 清晰行间距 */
 .indbank-shell .ant-table-wrapper .ant-table {
-  border-radius: var(--ib-r-md);
+  border-radius: var(--ib-r-sm);
   overflow: hidden;
 }
 .indbank-shell .ant-table-thead > tr > th {
   font-size: 12px;
-  font-weight: 600 !important;
+  font-weight: 700 !important;
+  letter-spacing: .01em;
 }
 .indbank-shell .ant-table-tbody > tr > td {
   transition: background var(--ib-dur-out) var(--ib-ease) !important;
 }
+.indbank-shell .ant-tabs-nav::before {
+  border-bottom-color: var(--ib-line-soft) !important;
+}
+.indbank-shell .ant-tabs-tab {
+  font-weight: 600;
+}
+.indbank-shell .ant-statistic-title {
+  color: var(--ib-ink-2);
+  font-size: 12.5px;
+  font-weight: 500;
+}
 .indbank-shell .ant-statistic-content-value,
-.indbank-money {
+.indbank-money,
+.ant-typography.indbank-money {
   font-family: var(--ib-font-num);
   font-variant-numeric: tabular-nums;
   font-feature-settings: "tnum";
+  font-size: inherit;
+  line-height: inherit;
 }
 
-/* 低饱和金融状态灯标签 */
+/* ---------------- Wise 状态灯胶囊（柔和语义底色 + 6px 状态灯） ---------------- */
 .indbank-status-pill {
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  padding: 2px 8px;
-  border-radius: var(--ib-r-sm);
+  padding: 2px 10px;
+  border-radius: var(--ib-r-pill);
   font-size: 12px;
-  font-weight: 500;
+  font-weight: 600;
   line-height: 1.5;
   border: 1px solid transparent;
   white-space: nowrap;
@@ -391,23 +489,23 @@ body {
   border-radius: 50%;
   flex: none;
 }
-.indbank-status-success { background: #eef9f2; border-color: #cbead6; color: #126b39; }
-.indbank-status-success .indbank-status-dot { background: #169c51; }
-.indbank-status-warning { background: #fef8eb; border-color: #f4dfae; color: #9a5d00; }
-.indbank-status-warning .indbank-status-dot { background: #d98b00; }
-.indbank-status-error { background: #fdf0f0; border-color: #f4cbcb; color: #a82428; }
-.indbank-status-error .indbank-status-dot { background: #d63b40; }
-.indbank-status-info { background: #eef7f6; border-color: #c5e5e1; color: #0b6e61; }
-.indbank-status-info .indbank-status-dot { background: #169a88; }
-.indbank-status-neutral { background: #f3f4ef; border-color: #dde1d6; color: #4e5e54; }
-.indbank-status-neutral .indbank-status-dot { background: #819086; }
+.indbank-status-success { background: #e9f7e1; border-color: rgba(0, 128, 38, .18); color: #006d13; }
+.indbank-status-success .indbank-status-dot { background: #008026; }
+.indbank-status-warning { background: #fffbeb; border-color: rgba(154, 101, 0, .2); color: #855400; }
+.indbank-status-warning .indbank-status-dot { background: #df8700; }
+.indbank-status-error { background: #fdf0f0; border-color: rgba(207, 41, 41, .2); color: #b80419; }
+.indbank-status-error .indbank-status-dot { background: #d03238; }
+.indbank-status-info { background: var(--ib-celebration-bg); border-color: rgba(11, 76, 114, .18); color: var(--ib-info-ink); }
+.indbank-status-info .indbank-status-dot { background: #0e4242; }
+.indbank-status-neutral { background: var(--ib-neutral); border-color: var(--ib-line); color: var(--ib-ink-2); }
+.indbank-status-neutral .indbank-status-dot { background: #6a6c6a; }
 
-/* 矢量币种徽标 */
+/* 矢量圆形币种徽标 */
 .indbank-ccy-badge {
   display: inline-flex;
   align-items: center;
-  gap: 7px;
-  font-weight: 600;
+  gap: 8px;
+  font-weight: 700;
   color: var(--ib-ink);
   line-height: 1;
 }
@@ -418,8 +516,8 @@ body {
 
 .indbank-live-dot {
   display: inline-block;
-  width: 7px;
-  height: 7px;
+  width: 8px;
+  height: 8px;
   border-radius: 50%;
   background: var(--ib-down);
   margin-right: 7px;
@@ -427,111 +525,283 @@ body {
   animation: ibPulseDot 2.4s ease-out infinite;
 }
 
-/* ---------------- 信用卡与借记卡（建筑感纯浅面 + 1px 细框，去渐变去扫光） ---------------- */
+/* ---------------- Wise 风格账户总览 Hero + 圆形/胶囊快捷操作栏 + 鼠尾草石余额砖 ---------------- */
+.indbank-wise-hero {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  padding: 24px 28px;
+  border-radius: var(--ib-r-lg);
+  background: var(--ib-neutral);
+  position: relative;
+  overflow: hidden;
+}
+.indbank-wise-hero-top {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+.indbank-wise-hero-label {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--ib-ink-2);
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+.indbank-wise-hero-actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.indbank-wise-pill-soft {
+  background: var(--ib-lime-100) !important;
+  color: var(--ib-forest) !important;
+  border-color: transparent !important;
+}
+.indbank-wise-pill-soft:hover {
+  background: #dcf2ce !important;
+  color: var(--ib-forest-hover) !important;
+}
+
+/* Wise /home 多币种余额瓷砖（#ecefeb 实底 + 36px 圆币徽 + 大字号等宽余额 + 2px 轻悬停） */
+.indbank-wallet-strip {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(224px, 1fr));
+  gap: 16px;
+}
+.indbank-wallet-pod {
+  border-radius: var(--ib-r-md);
+  padding: 20px;
+  background: var(--ib-neutral);
+  border: 1px solid transparent;
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  min-height: 152px;
+  transition: transform var(--ib-dur-in) var(--ib-ease), background var(--ib-dur-in) var(--ib-ease), border-color var(--ib-dur-in) var(--ib-ease), box-shadow var(--ib-dur-in) var(--ib-ease);
+}
+@media (hover: hover) and (pointer: fine) {
+  .indbank-wallet-pod:hover {
+    transform: translateY(-2px);
+    background: #e5e9e3;
+    border-color: rgba(22, 51, 0, 0.14);
+    box-shadow: var(--ib-elev-1);
+  }
+}
+.indbank-wallet-pod:active {
+  transform: scale(.99);
+}
+.indbank-wallet-pod-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-top: 8px;
+  padding-top: 10px;
+  border-top: 1px solid rgba(14, 15, 12, 0.06);
+  font-size: 12px;
+  color: var(--ib-ink-3);
+}
+
+/* ---------------- Wise 标志性银行卡面（亮青柠借记卡 + 深森林信用卡） ---------------- */
+/* 借记卡：Wise Eco 亮青柠实底 + 深森林文字 + 护照微点纹理 */
+.indbank-debit-card {
+  position: relative;
+  overflow: hidden;
+  border: 1px solid rgba(22, 51, 0, 0.14) !important;
+  background:
+    radial-gradient(circle at 86% 14%, rgba(255, 255, 255, 0.34), transparent 44%),
+    radial-gradient(rgba(22, 51, 0, 0.08) 1px, transparent 1px),
+    var(--ib-lime) !important;
+  background-size: auto, 12px 12px, auto !important;
+  color: var(--ib-forest) !important;
+  border-radius: var(--ib-r-lg) !important;
+  box-shadow: 0 10px 26px -16px rgba(22, 51, 0, 0.32);
+}
+.indbank-debit-card .ant-card-head {
+  border-bottom-color: rgba(22, 51, 0, 0.12) !important;
+  color: var(--ib-forest) !important;
+  background: transparent;
+}
+.indbank-debit-card .ant-btn-default {
+  background: rgba(255, 255, 255, 0.72) !important;
+  color: var(--ib-forest) !important;
+}
+.indbank-debit-card .ant-btn-default:hover {
+  background: #ffffff !important;
+}
+
+/* 信用卡：Wise 深森林绿尊享卡面 + 亮青柠点缀与额度进度条 */
 .indbank-credit-card {
   position: relative;
   overflow: hidden;
-  border: 1px solid var(--ib-line) !important;
-  border-top: 3px solid var(--ib-lime) !important;
-  background: var(--ib-surface) !important;
-  color: var(--ib-ink);
+  border: 1px solid rgba(22, 51, 0, 0.25) !important;
+  background:
+    radial-gradient(circle at 92% 10%, rgba(159, 232, 112, 0.16), transparent 46%),
+    radial-gradient(rgba(255, 255, 255, 0.06) 1px, transparent 1px),
+    var(--ib-forest) !important;
+  background-size: auto, 14px 14px, auto !important;
+  color: #ffffff !important;
   border-radius: var(--ib-r-lg) !important;
+  box-shadow: var(--ib-elev-card);
 }
 .indbank-credit-card .ant-card-head {
-  border-bottom-color: #ebeee4 !important;
-  color: var(--ib-forest) !important;
-  background: #fafbf7;
+  border-bottom-color: rgba(255, 255, 255, 0.12) !important;
+  color: #ffffff !important;
+  background: transparent;
+}
+.indbank-credit-card .ant-card-head-title {
+  color: #ffffff !important;
+  font-weight: 700;
 }
 .indbank-credit-card .ant-statistic-title {
-  color: var(--ib-ink-3) !important;
+  color: rgba(255, 255, 255, 0.72) !important;
   font-size: 12px;
 }
 .indbank-credit-card .ant-statistic-content,
-.indbank-credit-card .ant-descriptions-item-label,
+.indbank-credit-card .ant-statistic-content-value,
+.indbank-credit-card .indbank-money,
 .indbank-credit-card .ant-descriptions-item-content {
-  color: var(--ib-ink) !important;
+  color: #ffffff !important;
+}
+.indbank-credit-card .ant-descriptions-item-label {
+  color: rgba(255, 255, 255, 0.68) !important;
+}
+.indbank-credit-card .ant-btn-default {
+  background: rgba(255, 255, 255, 0.14) !important;
+  color: #ffffff !important;
+  border-color: rgba(255, 255, 255, 0.22) !important;
+}
+.indbank-credit-card .ant-btn-default:hover {
+  background: rgba(255, 255, 255, 0.22) !important;
+  color: #ffffff !important;
+}
+.indbank-credit-card .indbank-meter {
+  background: rgba(255, 255, 255, 0.16);
+}
+.indbank-credit-card .indbank-meter > span {
+  background: var(--ib-lime);
 }
 
-/* ---------------- 认证分屏页（登录 / 注册，浅色建筑排版 + 真产品 UI 切片窗） ---------------- */
+/* 卡背统一使用深森林简洁背面 */
+.indbank-card-back {
+  position: relative;
+  overflow: hidden;
+  border: 1px solid var(--ib-line) !important;
+  background: var(--ib-neutral) !important;
+  color: var(--ib-ink) !important;
+  border-radius: var(--ib-r-lg) !important;
+}
+.indbank-card-back .ant-card-head {
+  border-bottom-color: var(--ib-line) !important;
+  color: var(--ib-forest) !important;
+}
+
+/* ---------------- Wise 风格认证分屏页（深森林绿展示屏 + 纯白极简登录区） ---------------- */
 .indbank-auth {
   min-height: 100vh;
   display: grid;
-  grid-template-columns: minmax(0, 1.12fr) minmax(420px, .88fr);
-  background: var(--ib-paper);
+  grid-template-columns: minmax(0, 1.08fr) minmax(440px, .92fr);
+  background: #ffffff;
 }
 .indbank-auth-art {
   position: relative;
   overflow: hidden;
-  background: #eef1e8;
-  border-right: 1px solid var(--ib-line);
-  color: var(--ib-ink);
-  padding: 40px 48px 0;
+  background:
+    radial-gradient(circle at 12% 8%, rgba(159, 232, 112, 0.16), transparent 42%),
+    radial-gradient(rgba(255, 255, 255, 0.065) 1px, transparent 1px),
+    var(--ib-forest);
+  background-size: auto, 16px 16px, auto;
+  color: #ffffff;
+  padding: 44px 52px 0;
   display: flex;
   flex-direction: column;
   gap: 28px;
 }
 .indbank-admin-auth .indbank-auth-art {
-  background: #eff2ec;
+  background:
+    radial-gradient(circle at 86% 12%, rgba(160, 225, 225, 0.14), transparent 44%),
+    radial-gradient(rgba(255, 255, 255, 0.055) 1px, transparent 1px),
+    #0e1f08;
+  background-size: auto, 16px 16px, auto;
+}
+.indbank-auth-art .indbank-brand-title {
+  color: #ffffff;
+}
+.indbank-auth-art .indbank-brand-sub {
+  color: rgba(255, 255, 255, 0.68);
 }
 .indbank-auth-art h1 {
   margin: 0;
-  font-size: 36px;
-  line-height: 1.2;
-  font-weight: 600;
-  letter-spacing: -.025em;
+  font-family: var(--ib-font-display);
+  font-size: 40px;
+  line-height: 1.12;
+  font-weight: 800;
+  letter-spacing: -.035em;
   max-width: 520px;
-  color: var(--ib-forest);
-  animation: ibRiseIn var(--ib-dur-slow) var(--ib-ease-enter) both;
+  color: #ffffff;
+  animation: ibRiseIn var(--ib-dur-slow) var(--ib-ease) both;
 }
 .indbank-auth-art h1 .ib-muted-half {
   display: block;
-  margin-top: 6px;
-  font-size: 22px;
-  font-weight: 500;
-  color: var(--ib-ink-3);
-  letter-spacing: -.01em;
+  margin-top: 10px;
+  font-size: 20px;
+  font-weight: 600;
+  color: var(--ib-lime);
+  letter-spacing: -.015em;
+  line-height: 1.35;
+}
+.indbank-admin-auth .indbank-auth-art h1 .ib-muted-half {
+  color: var(--ib-bright-blue);
 }
 .indbank-auth-art p {
   margin: 0;
-  color: var(--ib-ink-2);
-  font-size: 14px;
+  color: rgba(255, 255, 255, 0.78);
+  font-size: 14.5px;
   max-width: 52ch;
   line-height: 1.65;
 }
 
-/* 登录页 1:1 真实产品 UI 预览窗（边缘利落裁切） */
+/* 登录页 Wise 真实产品 UI 预览窗（底部齐平裁切 + 24px 大圆角顶边） */
 .indbank-auth-preview {
   margin-top: auto;
-  background: var(--ib-surface);
-  border: 1px solid var(--ib-line);
+  background: #ffffff;
+  color: var(--ib-ink);
+  border: 1px solid rgba(255, 255, 255, 0.18);
   border-bottom: 0;
-  border-radius: 12px 12px 0 0;
+  border-radius: 24px 24px 0 0;
   overflow: hidden;
-  box-shadow: 0 -2px 24px -14px rgba(15, 42, 29, .12);
-  animation: ibRiseIn var(--ib-dur-slow) var(--ib-ease-enter) 70ms both;
+  box-shadow: 0 -10px 40px rgba(0, 0, 0, .24);
+  animation: ibRiseIn var(--ib-dur-slow) var(--ib-ease) 70ms both;
 }
 .indbank-auth-preview-bar {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 10px 16px;
-  border-bottom: 1px solid var(--ib-line);
-  background: #fafbf7;
+  padding: 13px 20px;
+  border-bottom: 1px solid var(--ib-line-soft);
+  background: var(--ib-neutral);
   font-size: 12px;
-  color: var(--ib-ink-3);
+  color: var(--ib-ink-2);
 }
 .indbank-auth-preview-body {
-  padding: 18px 20px 22px;
+  padding: 20px 22px 24px;
   display: grid;
-  gap: 14px;
+  gap: 12px;
 }
 .indbank-auth-preview-row {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 10px 12px;
-  border: 1px solid #ebeee4;
-  border-radius: var(--ib-r-md);
+  gap: 12px;
+  padding: 11px 14px;
+  border: 1px solid var(--ib-line-soft);
+  border-radius: var(--ib-r-sm);
   background: #ffffff;
   font-size: 13px;
 }
@@ -540,135 +810,141 @@ body {
   display: flex;
   align-items: center;
   justify-content: center;
-  padding: 36px;
-  background: var(--ib-paper);
+  padding: 40px 36px;
+  background: #ffffff;
 }
 .indbank-auth-card {
   width: 100%;
-  max-width: 432px;
+  max-width: 440px;
   border-radius: var(--ib-r-lg) !important;
   border-color: var(--ib-line) !important;
-  box-shadow: none;
-  animation: ibRiseIn var(--ib-dur-base) var(--ib-ease-enter) 40ms both;
+  box-shadow: var(--ib-elev-2);
+  animation: ibRiseIn var(--ib-dur-base) var(--ib-ease) 40ms both;
 }
 .indbank-alert-shake {
   animation: ibSoftShake 220ms var(--ib-ease);
 }
 
-/* ---------------- 隐私切换 / 多币种账户砖 / 外汇转换器 / 回单 / 3D 翻卡 ---------------- */
+/* ---------------- 隐私切换 ---------------- */
 .indbank-sensitive {
   display: inline-block;
   transition: filter 180ms var(--ib-ease), opacity 180ms var(--ib-ease);
 }
 .indbank-sensitive.is-masked {
   filter: blur(7px);
-  opacity: .52;
+  opacity: .5;
   user-select: none;
 }
 .indbank-eye-btn {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 30px;
-  height: 30px;
-  border-radius: var(--ib-r-sm);
-  border: 1px solid var(--ib-line);
-  background: var(--ib-surface);
-  color: var(--ib-ink-2);
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  border: 1px solid transparent;
+  background: var(--ib-neutral);
+  color: var(--ib-forest);
   cursor: pointer;
-  transition: background var(--ib-dur-in) var(--ib-ease), border-color var(--ib-dur-in) var(--ib-ease), color var(--ib-dur-in) var(--ib-ease), transform var(--ib-dur-press) var(--ib-ease);
+  transition: background var(--ib-dur-in) var(--ib-ease), color var(--ib-dur-in) var(--ib-ease), transform var(--ib-dur-press) var(--ib-ease);
 }
 .indbank-eye-btn:hover {
-  border-color: var(--ib-line-strong);
-  color: var(--ib-forest);
-  background: var(--ib-sunken);
+  background: var(--ib-lime-100);
+  color: var(--ib-forest-hover);
 }
 .indbank-eye-btn:active {
-  transform: scale(.96);
+  transform: scale(.94);
 }
 
-/* 多币种账户速览砖（仅此可点击卡片支持 2px 悬停抬升） */
-.indbank-wallet-strip {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(192px, 1fr));
-  gap: 12px;
-}
-.indbank-wallet-pod {
-  border-radius: var(--ib-r-lg);
-  padding: 14px 16px;
-  background: var(--ib-surface);
-  border: 1px solid var(--ib-line);
-  cursor: pointer;
-  transition: transform var(--ib-dur-in) var(--ib-ease), border-color var(--ib-dur-in) var(--ib-ease), box-shadow var(--ib-dur-in) var(--ib-ease);
-}
-@media (hover: hover) and (pointer: fine) {
-  .indbank-wallet-pod:hover {
-    transform: translateY(-2px);
-    border-color: var(--ib-line-strong);
-    box-shadow: 0 8px 20px -14px rgba(15, 42, 29, .18);
-  }
-}
-.indbank-wallet-pod:active {
-  transform: scale(.99);
-}
-
-/* Wise 风格外汇转换器（锐利金融比例 + 零过冲旋转） */
+/* ---------------- Wise 标志性外汇转换器（24px 浮层卡片 + 费率竖线连接器 + 圆形互换钮） ---------------- */
 .indbank-fx-converter {
-  background: var(--ib-surface);
+  background: #ffffff;
   border: 1px solid var(--ib-line);
   border-radius: var(--ib-r-lg);
-  padding: 20px;
+  padding: 24px;
+  box-shadow: var(--ib-elev-2);
 }
 .indbank-fx-pod {
-  background: var(--ib-paper);
-  border: 1px solid var(--ib-line);
+  background: #ffffff;
+  border: 1.5px solid var(--ib-line);
   border-radius: var(--ib-r-md);
   padding: 14px 16px;
-  transition: background var(--ib-dur-in) var(--ib-ease), border-color var(--ib-dur-in) var(--ib-ease), box-shadow var(--ib-dur-in) var(--ib-ease);
+  transition: border-color var(--ib-dur-in) var(--ib-ease), box-shadow var(--ib-dur-in) var(--ib-ease), background var(--ib-dur-in) var(--ib-ease);
+}
+.indbank-fx-pod:hover {
+  border-color: var(--ib-line-strong);
 }
 .indbank-fx-pod:focus-within {
-  background: #ffffff;
-  border-color: var(--ib-forest-700);
-  box-shadow: 0 0 0 3px rgba(27, 110, 63, .1);
+  border-color: var(--ib-forest);
+  box-shadow: inset 0 0 0 1px var(--ib-forest), 0 0 0 4px rgba(159, 232, 112, 0.35);
 }
-.indbank-fx-swap-row {
+
+/* Wise 经典费率连接线 + 中央圆形切换钮 */
+.indbank-fx-connector {
   position: relative;
-  height: 12px;
+  margin: 4px 0 4px 20px;
+  padding: 10px 0 10px 24px;
+  border-left: 2px solid var(--ib-line);
   display: flex;
-  justify-content: center;
+  flex-direction: column;
+  gap: 8px;
+}
+.indbank-fx-connector-row {
+  display: flex;
   align-items: center;
-  z-index: 2;
+  justify-content: space-between;
+  gap: 10px;
+  font-size: 13px;
+  color: var(--ib-ink-2);
+  position: relative;
+}
+.indbank-fx-connector-dot {
+  position: absolute;
+  left: -34px;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: var(--ib-neutral);
+  border: 1px solid var(--ib-line);
+  color: var(--ib-forest);
+  font-size: 12px;
+  font-weight: 800;
+  display: grid;
+  place-items: center;
+  line-height: 1;
 }
 .indbank-fx-swap-btn {
-  width: 36px;
-  height: 36px;
-  border-radius: var(--ib-r-md);
-  border: 1px solid var(--ib-line-strong);
-  background: #ffffff;
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  border: 1px solid var(--ib-line);
+  background: var(--ib-neutral);
   color: var(--ib-forest);
   display: grid;
   place-items: center;
   cursor: pointer;
-  transition: transform 240ms var(--ib-ease), background var(--ib-dur-in) var(--ib-ease), border-color var(--ib-dur-in) var(--ib-ease);
+  flex: none;
+  transition: transform 280ms var(--ib-ease), background var(--ib-dur-in) var(--ib-ease), border-color var(--ib-dur-in) var(--ib-ease);
 }
 @media (hover: hover) and (pointer: fine) {
   .indbank-fx-swap-btn:hover {
-    background: var(--ib-lime-100);
-    border-color: var(--ib-forest-700);
+    background: var(--ib-lime);
+    border-color: transparent;
   }
 }
 .indbank-fx-swap-btn:active {
-  transform: scale(.94);
+  transform: scale(.93);
 }
+
 .indbank-fx-pill {
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  padding: 6px 11px;
-  border-radius: var(--ib-r-md);
-  background: #ffffff;
-  border: 1px solid var(--ib-line);
-  font-weight: 600;
+  padding: 7px 14px;
+  border-radius: var(--ib-r-pill);
+  background: var(--ib-neutral);
+  border: 1px solid transparent;
+  font-weight: 700;
   color: var(--ib-forest);
 }
 .indbank-fx-quote-flash {
@@ -679,20 +955,20 @@ body {
   transition: background var(--ib-dur-out) var(--ib-ease);
 }
 .indbank-fx-rate-row.is-active > td {
-  background: var(--ib-lime-50) !important;
+  background: var(--ib-lime-100) !important;
+  font-weight: 600;
 }
 
 .indbank-countdown-pill {
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  padding: 2px 9px;
-  border-radius: var(--ib-r-sm);
+  padding: 3px 11px;
+  border-radius: var(--ib-r-pill);
   background: var(--ib-lime-100);
-  border: 1px solid #d0e5a9;
   color: var(--ib-forest);
   font-size: 12px;
-  font-weight: 600;
+  font-weight: 700;
 }
 .indbank-countdown-pill b {
   display: inline-block;
@@ -704,38 +980,34 @@ body {
 }
 .indbank-countdown-pill.is-urgent {
   background: #fdf0f0;
-  border-color: #f4cbcb;
-  color: #a82428;
+  color: #b80419;
 }
 .indbank-countdown-pill.is-expired {
-  background: var(--ib-sunken);
-  border-color: var(--ib-line);
+  background: var(--ib-neutral);
   color: var(--ib-ink-3);
 }
 
-/* 电子回单 SVG 勾线动画（克制实体白底 + 左侧状态色条） */
+/* ---------------- Wise 电子回单（清爽绿意反馈 + SVG 勾线动画） ---------------- */
 .indbank-receipt {
-  border-radius: var(--ib-r-lg) !important;
-  border: 1px solid #cbead6 !important;
-  border-left: 3px solid #169c51 !important;
-  background: #ffffff !important;
-  animation: ibFadeSwap var(--ib-dur-base) var(--ib-ease-enter) both;
+  border-radius: var(--ib-r-md) !important;
+  border: 1px solid rgba(0, 128, 38, .22) !important;
+  background: var(--ib-lime-50) !important;
+  animation: ibFadeSwap var(--ib-dur-base) var(--ib-ease) both;
 }
 .indbank-check-wrap {
-  width: 36px;
-  height: 36px;
-  border-radius: var(--ib-r-md);
-  background: var(--ib-lime-100);
-  border: 1px solid #cbe49f;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  background: var(--ib-lime);
   display: grid;
   place-items: center;
   flex: none;
 }
 .indbank-check-svg {
-  width: 20px;
-  height: 20px;
-  stroke: var(--ib-forest-700);
-  stroke-width: 2.6;
+  width: 22px;
+  height: 22px;
+  stroke: var(--ib-forest);
+  stroke-width: 2.8;
   stroke-linecap: round;
   stroke-linejoin: round;
   fill: none;
@@ -744,17 +1016,17 @@ body {
   --ib-path-len: 40;
   stroke-dasharray: 40;
   stroke-dashoffset: 40;
-  animation: ibDrawPath 360ms var(--ib-ease-enter) 90ms forwards;
+  animation: ibDrawPath 360ms var(--ib-ease) 90ms forwards;
 }
 
-/* 3D 翻卡与冰霜冻结遮罩（克制阻尼，无扫光） */
+/* ---------------- 3D 翻卡与冻结磨砂遮罩 ---------------- */
 .indbank-card-scene {
   perspective: 1200px;
 }
 .indbank-card-3d {
   position: relative;
   transform-style: preserve-3d;
-  transition: transform 480ms var(--ib-ease-enter);
+  transition: transform 480ms var(--ib-ease);
 }
 .indbank-card-3d.is-flipped {
   transform: rotateY(180deg);
@@ -776,7 +1048,7 @@ body {
 }
 .indbank-card-frozen {
   position: relative;
-  filter: grayscale(.82) saturate(.6);
+  filter: grayscale(.82) saturate(.55);
   transition: filter 240ms var(--ib-ease);
 }
 .indbank-freeze-veil {
@@ -786,7 +1058,7 @@ body {
   display: flex;
   align-items: center;
   justify-content: center;
-  background: rgba(245, 246, 240, .68);
+  background: rgba(236, 239, 235, .74);
   backdrop-filter: blur(4px);
   -webkit-backdrop-filter: blur(4px);
   pointer-events: none;
@@ -796,45 +1068,49 @@ body {
   display: inline-flex;
   align-items: center;
   gap: 8px;
-  padding: 5px 12px;
-  border-radius: var(--ib-r-sm);
+  padding: 6px 14px;
+  border-radius: var(--ib-r-pill);
   background: #ffffff;
   border: 1px solid var(--ib-line-strong);
   color: var(--ib-forest);
-  font-weight: 600;
+  font-weight: 700;
   font-size: 12.5px;
+  box-shadow: var(--ib-elev-1);
 }
 
 /* 额度进度条平滑展开 */
 .indbank-meter {
-  height: 6px;
-  border-radius: 3px;
-  background: #eaede4;
+  height: 7px;
+  border-radius: var(--ib-r-pill);
+  background: var(--ib-neutral);
   overflow: hidden;
 }
 .indbank-meter > span {
   display: block;
   height: 100%;
-  border-radius: 3px;
-  background: var(--ib-forest-700);
+  border-radius: var(--ib-r-pill);
+  background: var(--ib-forest);
   transform-origin: left center;
-  animation: ibGrowX var(--ib-dur-slow) var(--ib-ease-enter) both;
+  animation: ibGrowX var(--ib-dur-slow) var(--ib-ease) both;
 }
 
 /* 加密行情价格刷新微闪 */
 .indbank-price-up {
-  border-radius: 4px;
-  padding: 1px 4px;
+  border-radius: 6px;
+  padding: 2px 6px;
   animation: ibPriceUpFlash 760ms var(--ib-ease);
 }
 .indbank-price-down {
-  border-radius: 4px;
-  padding: 1px 4px;
+  border-radius: 6px;
+  padding: 2px 6px;
   animation: ibPriceDownFlash 760ms var(--ib-ease);
 }
 
+/* ---------------- 响应式断点（对齐 Wise 992px / 768px） ---------------- */
 @media (max-width: 992px) {
   .indbank-work-split { grid-template-columns: 1fr; }
+  .indbank-content { padding: 20px 20px 36px; }
+  .indbank-topbar { padding: 0 20px !important; }
 }
 @media (max-width: 960px) {
   .indbank-auth { grid-template-columns: 1fr; }

@@ -38,14 +38,14 @@ export default function AdminDashboardPage() {
     legend: { data: ['交易笔数', '交易金额'] },
     xAxis: { type: 'category' as const, data: data?.daily_trend.map((d) => d.date) ?? [] },
     yAxis: [
-      { type: 'value' as const, name: '笔数', splitLine: { lineStyle: { color: '#ebeee4', type: 'dashed' as const } } },
+      { type: 'value' as const, name: '笔数', splitLine: { lineStyle: { color: 'rgba(14, 15, 12, 0.08)', type: 'dashed' as const } } },
       { type: 'value' as const, name: '金额', splitLine: { show: false } },
     ],
     series: [
       {
         name: '交易笔数',
         type: 'bar' as const,
-        itemStyle: { color: '#2a9d8f', borderRadius: [4, 4, 0, 0] },
+        itemStyle: { color: '#2ead4b', borderRadius: [6, 6, 0, 0] },
         data: data?.daily_trend.map((d) => d.count) ?? [],
       },
       {
@@ -53,8 +53,8 @@ export default function AdminDashboardPage() {
         type: 'line' as const,
         yAxisIndex: 1,
         smooth: true,
-        lineStyle: { color: '#1b6e3f', width: 2.2 },
-        itemStyle: { color: '#b6f24a', borderColor: '#1b6e3f', borderWidth: 2 },
+        lineStyle: { color: '#163300', width: 2.4 },
+        itemStyle: { color: '#9fe870', borderColor: '#163300', borderWidth: 2 },
         data: data?.daily_trend.map((d) => Number(d.total)) ?? [],
       },
     ],
@@ -89,9 +89,11 @@ export default function AdminDashboardPage() {
                     title={c.title}
                     valueRender={() =>
                       c.isAmount ? (
-                        <AmountText value={String(c.value)} strong animate />
+                        <span style={{ fontSize: 22, fontWeight: 700 }}>
+                          <AmountText value={String(c.value)} strong animate />
+                        </span>
                       ) : (
-                        <Typography.Text strong style={{ fontSize: 20 }}>
+                        <Typography.Text strong style={{ fontSize: 22, fontFamily: 'var(--ib-font-num)' }}>
                           {c.value}
                         </Typography.Text>
                       )

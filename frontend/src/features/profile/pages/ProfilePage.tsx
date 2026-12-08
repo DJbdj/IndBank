@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
-import { App, Button, Card, Descriptions, Form, Input, Modal, Space, Tag, Typography } from 'antd';
+import { App, Button, Card, Descriptions, Form, Input, Modal, Space, Tag } from 'antd';
+import PageHeader from '@/components/PageHeader';
 import PageState from '@/components/PageState';
 import { profileApi } from '@/features/profile/api';
 import { BizError } from '@/services/http';
@@ -119,15 +120,11 @@ export default function ProfilePage() {
     : [];
 
   return (
-    <Space orientation="vertical" size={16} style={{ width: '100%' }}>
-      <div>
-        <Typography.Title level={4} style={{ margin: 0 }}>
-          个人资料
-        </Typography.Title>
-        <Typography.Paragraph type="secondary" style={{ margin: '4px 0 0' }}>
-          仅本人可见；敏感字段脱敏展示。姓名与身份证须走实名变更审核。
-        </Typography.Paragraph>
-      </div>
+    <Space orientation="vertical" size={20} style={{ width: '100%' }}>
+      <PageHeader
+        title="个人资料"
+        description="仅本人可见；敏感字段脱敏展示。姓名与身份证须走实名变更审核。"
+      />
       <PageState loading={loading} error={error} onRetry={() => void load()}>
         <Card
           size="small"

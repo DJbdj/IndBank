@@ -16,6 +16,8 @@ import {
 } from 'antd';
 import type { TableProps } from 'antd';
 import AmountText from '@/components/AmountText';
+import CurrencyBadge from '@/components/CurrencyBadge';
+import PageHeader from '@/components/PageHeader';
 import PageState from '@/components/PageState';
 import QueryTableShell from '@/components/QueryTableShell';
 import StatusTag from '@/components/StatusTag';
@@ -218,7 +220,12 @@ export default function CryptoPage() {
   };
 
   const priceColumns: TableProps<CryptoPriceItem>['columns'] = [
-    { title: '资产', dataIndex: 'asset_code', width: 80 },
+    {
+      title: '资产',
+      dataIndex: 'asset_code',
+      width: 112,
+      render: (v: string) => <CurrencyBadge code={v} size={20} />,
+    },
     { title: '名称', dataIndex: 'asset_name', width: 100 },
     {
       title: 'USD 价格',
@@ -356,17 +363,16 @@ export default function CryptoPage() {
   ];
 
   return (
-    <Space orientation="vertical" size={16} style={{ width: '100%' }}>
-      <div>
-        <Typography.Title level={4} style={{ margin: 0 }}>
-          加密货币（模拟）
-        </Typography.Title>
-        <Typography.Paragraph type="secondary" style={{ margin: '4px 0 0' }}>
-          <span className="indbank-live-dot" aria-hidden="true" />
-          真实行情、模拟交易、公开地址展示；CNY 参考价 = USD 价 × 中行折算价（可追溯）；
-          不涉及私钥与链上转账。行情来源：OKX / Binance 每小时采集（USDT≈USD 口径）/ 管理员发布；页面每 60 秒自动刷新。
-        </Typography.Paragraph>
-      </div>
+    <Space orientation="vertical" size={20} style={{ width: '100%' }}>
+      <PageHeader
+        title="加密货币（模拟）"
+        description={
+          <>
+            <span className="indbank-live-dot" aria-hidden="true" />
+            真实行情、模拟交易、公开地址展示；CNY 参考价 = USD 价 × 中行折算价（可追溯）；不涉及私钥与链上转账。行情来源：OKX / Binance 每小时采集（USDT≈USD 口径）/ 管理员发布；页面每 60 秒自动刷新。
+          </>
+        }
+      />
       <Tabs
         activeKey={tab}
         onChange={setTab}
@@ -376,15 +382,17 @@ export default function CryptoPage() {
             label: '行情与交易',
             children: (
               <PageState loading={loading} error={error} empty={prices.length === 0} onRetry={load}>
-                <Space orientation="vertical" size={12} style={{ width: '100%' }}>
-                  <Table<CryptoPriceItem>
-                    rowKey="asset_code"
-                    columns={priceColumns}
-                    dataSource={prices}
-                    pagination={false}
-                    size="medium"
-                    scroll={{ x: 'max-content' }}
-                  />
+                <Space orientation="vertical" size={16} style={{ width: '100%' }}>
+                  <div className="indbank-surface-panel-tight">
+                    <Table<CryptoPriceItem>
+                      rowKey="asset_code"
+                      columns={priceColumns}
+                      dataSource={prices}
+                      pagination={false}
+                      size="medium"
+                      scroll={{ x: 'max-content' }}
+                    />
+                  </div>
                   <KlinePanel assets={prices.map((p) => p.asset_code)} />
                 </Space>
               </PageState>

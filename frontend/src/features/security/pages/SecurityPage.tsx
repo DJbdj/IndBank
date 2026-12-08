@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Card, Space, Tabs, Tag, Typography } from 'antd';
+import PageHeader from '@/components/PageHeader';
 import PageState from '@/components/PageState';
 import ChangeLoginPasswordForm from '@/features/auth/components/ChangeLoginPasswordForm';
 import TradePasswordForm from '@/features/auth/components/TradePasswordForm';
@@ -40,15 +41,11 @@ export default function SecurityPage() {
   const sec = profile?.security;
 
   return (
-    <Space orientation="vertical" size={16} style={{ width: '100%' }}>
-      <div>
-        <Typography.Title level={4} style={{ margin: 0 }}>
-          安全中心
-        </Typography.Title>
-        <Typography.Paragraph type="secondary" style={{ margin: '4px 0 0' }}>
-          登录记录、活跃会话、密码状态与隐私授权集中管理。页面不展示任何密码值。
-        </Typography.Paragraph>
-      </div>
+    <Space orientation="vertical" size={20} style={{ width: '100%' }}>
+      <PageHeader
+        title="安全中心"
+        description="登录记录、活跃会话、密码状态与隐私授权集中管理。页面不展示任何密码值。"
+      />
       <Card size="small">
         <Tabs
           items={[

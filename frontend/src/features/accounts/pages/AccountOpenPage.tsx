@@ -77,13 +77,13 @@ export default function AccountOpenPage() {
               <div
                 key={c.value}
                 style={{
-                  padding: '8px 10px',
-                  border: '1px solid #ebeee4',
-                  borderRadius: 8,
-                  background: '#fafbf7',
+                  padding: '10px 12px',
+                  border: '1px solid var(--ib-line-soft)',
+                  borderRadius: 12,
+                  background: '#ffffff',
                 }}
               >
-                <CurrencyBadge code={c.value} showName size={18} />
+                <CurrencyBadge code={c.value} showName size={20} />
               </div>
             ))}
           </div>

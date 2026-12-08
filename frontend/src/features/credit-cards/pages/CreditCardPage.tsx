@@ -334,7 +334,7 @@ export default function CreditCardPage() {
                                       display: 'flex',
                                       justifyContent: 'space-between',
                                       fontSize: 12,
-                                      color: 'var(--ib-ink-2)',
+                                      color: 'rgba(255, 255, 255, 0.76)',
                                       marginBottom: 6,
                                     }}
                                   >
@@ -352,7 +352,7 @@ export default function CreditCardPage() {
                           <div className="indbank-card-face indbank-card-face-back">
                             <Card
                               size="small"
-                              className="indbank-credit-card"
+                              className="indbank-card-back"
                               style={{ height: '100%' }}
                               title="卡片背面信息 · IndBank Security"
                               extra={
@@ -368,11 +368,9 @@ export default function CreditCardPage() {
                             >
                               <div
                                 style={{
-                                  height: 28,
-                                  margin: '0 -12px 14px',
-                                  background: 'rgba(15, 42, 29, .08)',
-                                  borderTop: '1px solid rgba(15, 42, 29, .08)',
-                                  borderBottom: '1px solid rgba(15, 42, 29, .08)',
+                                  height: 30,
+                                  margin: '0 -16px 14px',
+                                  background: '#163300',
                                 }}
                               />
                               <Space orientation="vertical" size={8} style={{ width: '100%' }}>

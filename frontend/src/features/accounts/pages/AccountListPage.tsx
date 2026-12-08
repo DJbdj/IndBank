@@ -1,6 +1,13 @@
 import { useCallback, useState } from 'react';
 import { Button, Space, Tag, Tooltip, Typography } from 'antd';
-import { EyeInvisibleOutlined, EyeOutlined } from '@ant-design/icons';
+import {
+  EyeInvisibleOutlined,
+  EyeOutlined,
+  GlobalOutlined,
+  PlusOutlined,
+  RightOutlined,
+  SendOutlined,
+} from '@ant-design/icons';
 import { useNavigate } from 'react-router-dom';
 import type { TableProps } from 'antd';
 import AmountText from '@/components/AmountText';
@@ -13,7 +20,7 @@ import { formatDateTime } from '@/utils/format';
 import type { AccountItem } from '@/types/api';
 
 /**
- * 我的账户：活期多币种总览与明细表。
+ * 我的账户（对齐 Wise /home 余额瓷砖 + 胶囊快捷操作栏）：
  * 账号由后端序列化层脱敏；金额为十进制字符串，前端不做浮点运算；
  * 可用余额 = 余额 - 冻结，由后端 SQL DECIMAL 精确计算。
  */
@@ -39,7 +46,7 @@ export default function AccountListPage() {
       title: '币种',
       dataIndex: 'currency_code',
       width: 100,
-      render: (v: string) => <CurrencyBadge code={v} size={18} />,
+      render: (v: string) => <CurrencyBadge code={v} size={20} />,
     },
     {
       title: '余额',
@@ -72,7 +79,7 @@ export default function AccountListPage() {
       title: '默认',
       dataIndex: 'is_default',
       width: 76,
-      render: (v: boolean) => (v ? <Tag>默认</Tag> : '—'),
+      render: (v: boolean) => (v ? <Tag color="#e9f7e1" style={{ color: '#163300', fontWeight: 600 }}>默认</Tag> : '—'),
     },
     {
       title: '别名',
@@ -89,7 +96,7 @@ export default function AccountListPage() {
     {
       title: '操作',
       key: 'op',
-      width: 80,
+      width: 84,
       render: (_, r) => (
         <Button size="small" onClick={() => navigate(`/portal/accounts/${r.public_id}`)}>
           详情
@@ -99,7 +106,7 @@ export default function AccountListPage() {
   ];
 
   return (
-    <Space orientation="vertical" size={20} style={{ width: '100%' }}>
+    <Space orientation="vertical" size={24} style={{ width: '100%' }}>
       <PageHeader
         title="我的账户"
         titleExtra={
@@ -114,12 +121,20 @@ export default function AccountListPage() {
             </button>
           </Tooltip>
         }
-        description="本人名下多币种活期账户。金额由服务端精确计算展示；进入账户详情可设置默认账户或办理模拟入金。"
+        description="本人名下多币种活期账户。金额由服务端精确计算展示；点击任意币种余额卡可进入详情设置默认账户或办理模拟入金。"
         actions={
           <>
-            <Button onClick={() => navigate('/portal/forex')}>外汇兑换</Button>
-            <Button onClick={() => navigate('/portal/transfers')}>转账</Button>
-            <Button type="primary" onClick={() => navigate('/portal/account-open')}>
+            <Button type="primary" icon={<SendOutlined />} onClick={() => navigate('/portal/transfers')}>
+              转账
+            </Button>
+            <Button
+              className="indbank-wise-pill-soft"
+              icon={<GlobalOutlined />}
+              onClick={() => navigate('/portal/forex')}
+            >
+              外汇兑换
+            </Button>
+            <Button icon={<PlusOutlined />} onClick={() => navigate('/portal/account-open')}>
               开户申请
             </Button>
           </>
@@ -139,15 +154,21 @@ export default function AccountListPage() {
                 if (e.key === 'Enter' || e.key === ' ') navigate(`/portal/accounts/${a.public_id}`);
               }}
             >
-              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 10 }}>
-                <CurrencyBadge code={a.currency_code} size={20} />
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 18 }}>
+                <CurrencyBadge code={a.currency_code} showName size={34} />
                 <StatusTag status={a.status} />
               </div>
-              <div style={{ fontSize: 18 }}>
-                <AmountText value={a.available_amount} currency={a.currency_code} strong animate masked={masked} />
+              <div>
+                <div style={{ fontSize: 12, color: 'var(--ib-ink-3)', marginBottom: 3 }}>可用余额</div>
+                <div style={{ fontSize: 22, lineHeight: 1.2 }}>
+                  <AmountText value={a.available_amount} currency={a.currency_code} strong animate masked={masked} />
+                </div>
               </div>
-              <div style={{ fontSize: 12, color: 'var(--ib-ink-3)', marginTop: 4, fontFamily: 'var(--ib-font-mono)' }}>
-                {a.account_alias || a.account_no}
+              <div className="indbank-wallet-pod-foot">
+                <span style={{ fontFamily: 'var(--ib-font-mono)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                  {a.account_alias ? `${a.account_alias} · ` : ''}{a.account_no}
+                </span>
+                <RightOutlined style={{ fontSize: 11, flex: 'none', color: 'var(--ib-forest)' }} />
               </div>
             </div>
           ))}

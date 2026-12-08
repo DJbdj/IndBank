@@ -11,6 +11,7 @@ import {
   Typography,
 } from 'antd';
 import { CheckCircleOutlined, ReloadOutlined } from '@ant-design/icons';
+import PageHeader from '@/components/PageHeader';
 import { BizError } from '@/services/http';
 import { healthApi } from '@/features/health/api';
 import type { DbProbe } from '@/types/api';
@@ -73,15 +74,11 @@ export default function HealthPage() {
     : [];
 
   return (
-    <Space orientation="vertical" size={16} style={{ width: '100%' }}>
-      <div>
-        <Typography.Title level={4} style={{ margin: 0 }}>
-          环境自检
-        </Typography.Title>
-        <Typography.Paragraph type="secondary" style={{ margin: '4px 0 0' }}>
-          验证开发环境三段链路是否全部打通。本页不涉及任何业务数据。
-        </Typography.Paragraph>
-      </div>
+    <Space orientation="vertical" size={20} style={{ width: '100%' }}>
+      <PageHeader
+        title="环境自检"
+        description="验证开发环境三段链路是否全部打通。本页不涉及任何业务数据。"
+      />
 
       <Card size="small">
         <Steps

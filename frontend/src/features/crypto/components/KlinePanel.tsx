@@ -59,7 +59,12 @@ export default function KlinePanel({ assets }: { assets: string[] }) {
       data: list.map((k) => k.bucket_ts.slice(5, 16)),
       axisLabel: { fontSize: 10 },
     },
-    yAxis: { type: 'value', scale: true, axisLabel: { fontSize: 10 } },
+    yAxis: {
+      type: 'value',
+      scale: true,
+      axisLabel: { fontSize: 10 },
+      splitLine: { lineStyle: { color: 'rgba(14, 15, 12, 0.08)', type: 'dashed' } },
+    },
     dataZoom: [{ type: 'inside' }, { type: 'slider', height: 18, bottom: 10 }],
     series: [
       {
@@ -67,10 +72,10 @@ export default function KlinePanel({ assets }: { assets: string[] }) {
         name: `${asset}/${quote}`,
         data: list.map((k) => [Number(k.open), Number(k.close), Number(k.low), Number(k.high)]),
         itemStyle: {
-          color: '#e5484d',
-          color0: '#12924f',
-          borderColor: '#e5484d',
-          borderColor0: '#12924f',
+          color: '#d03238',
+          color0: '#008026',
+          borderColor: '#d03238',
+          borderColor0: '#008026',
         },
       },
     ],

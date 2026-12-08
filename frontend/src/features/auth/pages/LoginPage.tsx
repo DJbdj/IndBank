@@ -45,7 +45,11 @@ export default function LoginPage({ endpoint }: { endpoint: Endpoint }) {
       <div className={isAdmin ? 'indbank-auth indbank-admin-auth' : 'indbank-auth'}>
         <section className="indbank-auth-art" aria-label="IndBank 产品概览">
           <div className="indbank-brand" style={{ padding: 0, cursor: 'default' }}>
-            <span className="indbank-brand-mark">i</span>
+            <span className="indbank-brand-mark" aria-hidden="true">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none">
+                <path d="M5.5 19L10.4 5h5.1l-2.3 6.5h6.1l-1.3 3.7h-6.1L10.6 19H5.5Z" fill="currentColor" />
+              </svg>
+            </span>
             <div>
               <div className="indbank-brand-title">
                 {isAdmin ? 'IndBank Admin' : 'IndBank'}
@@ -110,13 +114,13 @@ export default function LoginPage({ endpoint }: { endpoint: Endpoint }) {
                       <div
                         key={ccy}
                         style={{
-                          padding: '8px 10px',
-                          border: '1px solid #ebeee4',
-                          borderRadius: 8,
-                          background: '#fafbf7',
+                          padding: '9px 12px',
+                          border: '1px solid transparent',
+                          borderRadius: 12,
+                          background: 'var(--ib-neutral)',
                         }}
                       >
-                        <CurrencyBadge code={ccy} showName size={18} />
+                        <CurrencyBadge code={ccy} showName size={20} />
                       </div>
                     ))}
                   </div>
@@ -143,12 +147,13 @@ export default function LoginPage({ endpoint }: { endpoint: Endpoint }) {
             <Space orientation="vertical" size={16} style={{ width: '100%' }}>
               <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
                 <Tag
-                  color={isAdmin ? '#ecfad2' : '#b6f24a'}
                   style={{
-                    color: '#0f2a1d',
-                    border: '1px solid #cde5a3',
-                    fontWeight: 600,
-                    paddingInline: 10,
+                    background: isAdmin ? '#163300' : '#9fe870',
+                    color: isAdmin ? '#9fe870' : '#163300',
+                    border: 0,
+                    fontWeight: 700,
+                    paddingInline: 12,
+                    paddingBlock: 2,
                     margin: 0,
                   }}
                 >
@@ -208,11 +213,10 @@ export default function LoginPage({ endpoint }: { endpoint: Endpoint }) {
 
               <div
                 style={{
-                  background: '#f8f9f5',
-                  border: '1px solid var(--ib-line)',
-                  borderRadius: 8,
-                  padding: '9px 12px',
-                  fontSize: 12,
+                  background: 'var(--ib-neutral)',
+                  borderRadius: 12,
+                  padding: '10px 14px',
+                  fontSize: 12.5,
                   color: 'var(--ib-ink-2)',
                 }}
               >

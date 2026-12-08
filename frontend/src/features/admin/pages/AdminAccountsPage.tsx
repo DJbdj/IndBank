@@ -1,7 +1,8 @@
 import { useCallback, useState } from 'react';
-import { App, Button, Input, Modal, Select, Space, Typography } from 'antd';
+import { App, Button, Input, Modal, Select, Space } from 'antd';
 import type { TableProps } from 'antd';
 import AmountText from '@/components/AmountText';
+import PageHeader from '@/components/PageHeader';
 import QueryTableShell from '@/components/QueryTableShell';
 import StatusTag from '@/components/StatusTag';
 import { adminAccountsApi } from '@/features/approvals/api';
@@ -94,16 +95,13 @@ export default function AdminAccountsPage() {
   ];
 
   return (
-    <Space orientation="vertical" size={16} style={{ width: '100%' }}>
-      <div>
-        <Typography.Title level={4} style={{ margin: 0 }}>
-          账户管理
-        </Typography.Title>
-        <Typography.Paragraph type="secondary" style={{ margin: '4px 0 0' }}>
-          冻结即时生效且原因必填；解冻须审核通过（BR-ACC-05）。冻结后禁止转出/消费/购买，允许转入/还款。
-        </Typography.Paragraph>
-      </div>
+    <Space orientation="vertical" size={20} style={{ width: '100%' }}>
+      <PageHeader
+        title="账户管理"
+        description="冻结即时生效且原因必填；解冻须审核通过（BR-ACC-05）。冻结后禁止转出/消费/购买，允许转入/还款。"
+      />
       <QueryTableShell<AdminAccountItem>
+        surface
         rowKey="public_id"
         columns={columns}
         query={query}

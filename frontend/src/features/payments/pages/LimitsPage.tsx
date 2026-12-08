@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useState } from 'react';
-import { App, Button, Form, Input, Modal, Space, Table, Typography } from 'antd';
+import { App, Button, Form, Input, Modal, Space, Table } from 'antd';
 import type { TableProps } from 'antd';
 import AmountText from '@/components/AmountText';
+import PageHeader from '@/components/PageHeader';
 import PageState from '@/components/PageState';
 import { paymentsApi } from '@/features/payments/api';
 import { BizError } from '@/services/http';
@@ -120,24 +121,22 @@ export default function LimitsPage() {
   ];
 
   return (
-    <Space orientation="vertical" size={16} style={{ width: '100%' }}>
-      <div>
-        <Typography.Title level={4} style={{ margin: 0 }}>
-          交易限额
-        </Typography.Title>
-        <Typography.Paragraph type="secondary" style={{ margin: '4px 0 0' }}>
-          四类限额查询与自助调整；不得超过系统上限；调整需交易密码并留痕。
-        </Typography.Paragraph>
-      </div>
+    <Space orientation="vertical" size={20} style={{ width: '100%' }}>
+      <PageHeader
+        title="交易限额"
+        description="四类限额查询与自助调整；不得超过系统上限；调整需交易密码并留痕。"
+      />
       <PageState loading={loading} error={error} empty={limits.length === 0} onRetry={load}>
-        <Table<LimitItem>
-          rowKey="txn_type"
-          columns={columns}
-          dataSource={limits}
-          pagination={false}
-          size="medium"
-          scroll={{ x: 'max-content' }}
-        />
+        <div className="indbank-surface-panel-tight">
+          <Table<LimitItem>
+            rowKey="txn_type"
+            columns={columns}
+            dataSource={limits}
+            pagination={false}
+            size="medium"
+            scroll={{ x: 'max-content' }}
+          />
+        </div>
       </PageState>
 
       <Modal

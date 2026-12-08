@@ -13,7 +13,8 @@ import { formatDateTime } from '@/utils/format';
 import type { CardItem } from '@/types/api';
 
 /**
- * 我的借记卡（FR-ACCT-06/07）：挂失即时生效（二次确认）；解挂走审核申请。
+ * 我的借记卡（FR-ACCT-06/07，对齐 Wise 标志性亮青柠 Eco 借记卡视觉）：
+ * 挂失即时生效（二次确认）；解挂走审核申请。
  * 挂失后禁止转出/消费/购买，允许转入/还款（BR-ACC-03）。
  */
 export default function CardsPage() {
@@ -79,17 +80,17 @@ export default function CardsPage() {
 
   const columns: TableProps<CardItem>['columns'] = [
     { title: '卡号（脱敏）', dataIndex: 'card_no', width: 240, render: (v: string) => <Typography.Text code>{v}</Typography.Text> },
-    { title: '状态', dataIndex: 'status', width: 90, render: (v: string) => <StatusTag status={v} /> },
+    { title: '状态', dataIndex: 'status', width: 96, render: (v: string) => <StatusTag status={v} /> },
     { title: '关联账户', dataIndex: 'account_no', width: 200 },
-    { title: '币种', dataIndex: 'currency_code', width: 96, render: (v: string) => <CurrencyBadge code={v} size={18} /> },
-    { title: '账户状态', dataIndex: 'account_status', width: 90, render: (v: string) => <StatusTag status={v} /> },
+    { title: '币种', dataIndex: 'currency_code', width: 100, render: (v: string) => <CurrencyBadge code={v} size={18} /> },
+    { title: '账户状态', dataIndex: 'account_status', width: 96, render: (v: string) => <StatusTag status={v} /> },
     { title: '发卡时间', dataIndex: 'issued_at', width: 170, render: (v: string) => formatDateTime(v) },
     {
       title: '操作',
       key: 'op',
       width: 140,
       render: (_, c) => (
-        <Space size={4}>
+        <Space size={6}>
           {c.status === 'ACTIVE' && (
             <Button size="small" danger onClick={() => doLoss(c)}>
               挂失
@@ -106,15 +107,15 @@ export default function CardsPage() {
   ];
 
   return (
-    <Space orientation="vertical" size={20} style={{ width: '100%' }}>
+    <Space orientation="vertical" size={22} style={{ width: '100%' }}>
       <PageHeader
         title="我的借记卡"
         description="卡号默认脱敏展示，查看完整卡号需验证交易密码；挂失即时生效并冻结转出，解挂由后台审核恢复。"
       />
       <PageState loading={loading} error={error} empty={list !== null && list.length === 0} emptyText="暂无借记卡（开户审核通过后自动发卡）" onRetry={() => void load()}>
-        <Space orientation="vertical" size={18} style={{ width: '100%' }}>
+        <Space orientation="vertical" size={22} style={{ width: '100%' }}>
           {list && list.length > 0 && (
-            <Row gutter={[14, 14]}>
+            <Row gutter={[18, 18]}>
               {list.map((c) => {
                 const isFlipped = Boolean(flipped[c.public_id]);
                 const isFrozen = c.status === 'LOST' || c.status === 'FROZEN' || c.status === 'DISABLED';
@@ -127,11 +128,11 @@ export default function CardsPage() {
                         <div className={`indbank-card-face indbank-card-face-front${isFlipped ? ' is-under' : ''}`}>
                           <Card
                             size="small"
-                            className={`indbank-credit-card${isFrozen ? ' indbank-card-frozen' : ''}`}
+                            className={`indbank-debit-card${isFrozen ? ' indbank-card-frozen' : ''}`}
                             title={
                               <Space size={8}>
-                                <span style={{ fontWeight: 600 }}>IndBank Debit</span>
-                                <CurrencyBadge code={c.currency_code} size={18} />
+                                <span style={{ fontWeight: 800, letterSpacing: '-.02em' }}>IndBank Debit</span>
+                                <CurrencyBadge code={c.currency_code} size={20} />
                               </Space>
                             }
                             extra={
@@ -154,28 +155,33 @@ export default function CardsPage() {
                                 </span>
                               </div>
                             )}
-                            <Space orientation="vertical" size={10} style={{ width: '100%' }}>
-                              <div
-                                style={{
-                                  width: 34,
-                                  height: 22,
-                                  borderRadius: 4,
-                                  background: '#eff4e3',
-                                  border: '1px solid #c5d1b4',
-                                }}
-                              />
+                            <Space orientation="vertical" size={14} style={{ width: '100%' }}>
+                              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+                                <div
+                                  style={{
+                                    width: 38,
+                                    height: 26,
+                                    borderRadius: 6,
+                                    background: 'linear-gradient(135deg, #f3f7e8 0%, #d4e3be 100%)',
+                                    border: '1px solid rgba(22, 51, 0, .24)',
+                                  }}
+                                />
+                                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" aria-hidden="true" style={{ opacity: 0.65 }}>
+                                  <path d="M7.5 9.2a4.2 4.2 0 0 1 0 5.6M10.8 6.8a7.8 7.8 0 0 1 0 10.4M14.2 4.5a11.4 11.4 0 0 1 0 15" stroke="#163300" strokeWidth="1.9" strokeLinecap="round" />
+                                </svg>
+                              </div>
                               <div
                                 style={{
                                   fontFamily: 'var(--ib-font-mono)',
-                                  fontSize: 15,
-                                  fontWeight: 600,
-                                  letterSpacing: '0.05em',
+                                  fontSize: 16,
+                                  fontWeight: 700,
+                                  letterSpacing: '0.06em',
                                   color: 'var(--ib-forest)',
                                 }}
                               >
                                 {c.card_no}
                               </div>
-                              <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 12, color: 'var(--ib-ink-3)' }}>
+                              <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 12, color: 'rgba(22, 51, 0, 0.72)', fontWeight: 500 }}>
                                 <span>关联账户：{c.account_no}</span>
                                 <span>{formatDateTime(c.issued_at).slice(0, 10)}</span>
                               </div>
@@ -186,7 +192,7 @@ export default function CardsPage() {
                         <div className="indbank-card-face indbank-card-face-back">
                           <Card
                             size="small"
-                            className="indbank-credit-card"
+                            className="indbank-card-back"
                             style={{ height: '100%' }}
                             title="卡片背面 · 安全规则"
                             extra={
@@ -200,8 +206,8 @@ export default function CardsPage() {
                               </Button>
                             }
                           >
-                            <Space orientation="vertical" size={8} style={{ width: '100%' }}>
-                              <Typography.Text style={{ color: 'var(--ib-ink)', fontSize: 12, fontWeight: 600 }}>
+                            <Space orientation="vertical" size={10} style={{ width: '100%' }}>
+                              <Typography.Text style={{ color: 'var(--ib-ink)', fontSize: 12.5, fontWeight: 700 }}>
                                 关联活期账户：{c.account_no}（{c.currency_code}）
                               </Typography.Text>
                               <Typography.Text style={{ color: 'var(--ib-ink-2)', fontSize: 12 }}>

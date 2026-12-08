@@ -132,6 +132,7 @@ export default function PaymentPage() {
                     { value: 'CREDIT', label: '信用卡' },
                   ]}
                   optionType="button"
+                  buttonStyle="solid"
                 />
               </Form.Item>
               <Form.Item label={channel === 'DEBIT' ? '扣款账户（CNY）' : '选择信用卡'} required>

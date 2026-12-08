@@ -3,9 +3,8 @@ import * as echarts from 'echarts';
 import type { EChartsOption } from 'echarts';
 
 /**
- * echarts 原生封装（CP5/B8a）。
- * AGENTS §11：echarts-for-react@3.0.6 对 echarts@6.1.0 适配未验证——
- * 实测决策：不引适配层，直接用 echarts 6 原生 API（init/setOption/resize/dispose），
+ * echarts 原生封装（CP5/B8a），色板对齐 Wise 最新设计系统 Token。
+ * AGENTS §11：直接用 echarts 6 原生 API（init/setOption/resize/dispose），
  * 不新增依赖、不降级 echarts。
  * 数值轴仅用于可视化；成交金额一律后端 Decimal 字符串（AGENTS §4）。
  */
@@ -40,9 +39,13 @@ export default function MiniChart({
       window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     chartRef.current.setOption(
       {
-        color: ['#1b6e3f', '#2a9d8f', '#d98b00', '#5c6b61', '#95d426', '#4a7c9b'],
+        color: ['#163300', '#2ead4b', '#0b4c72', '#df8700', '#0e4242', '#5d7079'],
+        textStyle: {
+          fontFamily: '"Inter", "HarmonyOS Sans SC", "PingFang SC", "Noto Sans SC", system-ui, sans-serif',
+          color: '#454745',
+        },
         animation: !reduced,
-        animationDuration: reduced ? 0 : 480,
+        animationDuration: reduced ? 0 : 420,
         animationEasing: 'cubicOut',
         ...option,
       },

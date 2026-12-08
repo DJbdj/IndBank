@@ -14,6 +14,7 @@ import {
   LineChartOutlined,
   LogoutOutlined,
   SafetyOutlined,
+  SendOutlined,
   ShopOutlined,
   SwapOutlined,
   WalletOutlined,
@@ -24,7 +25,7 @@ import { useAuthStore } from '@/features/auth/store';
 const { Header, Sider, Content, Footer } = Layout;
 
 /**
- * 用户端分组导航（A4 决策落地正式前端）：
+ * 用户端分组导航（对齐 Wise Web App 极简纯白侧栏 + 胶囊导航项）：
  * 6 组可折叠（总览 / 转账与支付 / 账户与卡 / 投资 / 外汇与加密 / 安全与设置），
  * 覆盖全部 16 个已实现用户端入口，当前菜单高亮 + 顶栏面包屑实时联动。
  */
@@ -110,6 +111,7 @@ export default function UserLayout() {
   const user = useAuthStore((s) => s.user);
   const logout = useAuthStore((s) => s.logout);
   const [openKeys, setOpenKeys] = useState<string[]>(DEFAULT_OPEN_KEYS);
+  const [collapsed, setCollapsed] = useState(false);
 
   const onLogout = async () => {
     await logout();
@@ -122,22 +124,49 @@ export default function UserLayout() {
 
   return (
     <Layout className="indbank-shell indbank-user">
-      <Sider className="indbank-sider" width={248} theme="light" breakpoint="lg" collapsedWidth={68}>
+      <Sider
+        className="indbank-sider"
+        width={256}
+        theme="light"
+        breakpoint="lg"
+        collapsedWidth={68}
+        onCollapse={setCollapsed}
+      >
         <div className="indbank-brand" onClick={() => navigate('/portal/accounts')}>
-          <span className="indbank-brand-mark">i</span>
-          <div>
-            <div className="indbank-brand-title">IndBank</div>
-            <span className="indbank-brand-sub">个人网上银行</span>
-          </div>
+          <span className="indbank-brand-mark" aria-hidden="true">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none">
+              <path d="M5.5 19L10.4 5h5.1l-2.3 6.5h6.1l-1.3 3.7h-6.1L10.6 19H5.5Z" fill="currentColor" />
+            </svg>
+          </span>
+          {!collapsed && (
+            <div>
+              <div className="indbank-brand-title">IndBank</div>
+              <span className="indbank-brand-sub">个人网上银行</span>
+            </div>
+          )}
         </div>
+
+        <div className="indbank-sider-cta">
+          <Button
+            type="primary"
+            block={!collapsed}
+            shape={collapsed ? 'circle' : 'round'}
+            icon={<SendOutlined />}
+            aria-label="发起转账"
+            onClick={() => navigate('/portal/transfers')}
+          >
+            {collapsed ? null : '发起转账'}
+          </Button>
+        </div>
+
         <Menu
           mode="inline"
           selectedKeys={[selectedKey]}
-          openKeys={openKeys}
+          openKeys={collapsed ? [] : openKeys}
           onOpenChange={setOpenKeys}
           items={MENU}
           onClick={({ key }) => navigate(key)}
-          style={{ borderRight: 0, paddingInline: 8, background: 'transparent' }}
+          style={{ borderRight: 0, paddingInline: 10, background: 'transparent' }}
         />
       </Sider>
 
@@ -145,7 +174,7 @@ export default function UserLayout() {
         <Header className="indbank-topbar">
           <div className="indbank-crumb">
             <span>{groupTitle}</span>
-            <span>/</span>
+            <span style={{ opacity: 0.45 }}>/</span>
             <b>{pageTitle}</b>
           </div>
           <Space size={12} style={{ marginLeft: 'auto' }}>

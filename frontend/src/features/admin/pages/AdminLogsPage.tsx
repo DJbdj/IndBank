@@ -1,6 +1,7 @@
 import { useCallback, useState } from 'react';
-import { Card, Input, Select, Space, Tabs, Tag, Typography } from 'antd';
+import { Card, Input, Select, Space, Tabs, Tag } from 'antd';
 import type { TableProps } from 'antd';
+import PageHeader from '@/components/PageHeader';
 import QueryTableShell from '@/components/QueryTableShell';
 import StatusTag from '@/components/StatusTag';
 import { adminApi } from '@/features/admin/api';
@@ -65,15 +66,11 @@ export default function AdminLogsPage() {
   ];
 
   return (
-    <Space orientation="vertical" size={16} style={{ width: '100%' }}>
-      <div>
-        <Typography.Title level={4} style={{ margin: 0 }}>
-          日志与审计
-        </Typography.Title>
-        <Typography.Paragraph type="secondary" style={{ margin: '4px 0 0' }}>
-          全行登录日志与关键操作审计（只写不改）；不含密码/令牌/完整敏感值。
-        </Typography.Paragraph>
-      </div>
+    <Space orientation="vertical" size={20} style={{ width: '100%' }}>
+      <PageHeader
+        title="日志与审计"
+        description="全行登录日志与关键操作审计（只写不改）；不含密码/令牌/完整敏感值。"
+      />
       <Card size="small">
         <Tabs
           items={[

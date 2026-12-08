@@ -1,6 +1,7 @@
 import { useCallback, useState } from 'react';
-import { App, Button, Descriptions, Input, Modal, Select, Space, Tag, Typography } from 'antd';
+import { App, Button, Descriptions, Input, Modal, Select, Space, Tag } from 'antd';
 import type { TableProps } from 'antd';
+import PageHeader from '@/components/PageHeader';
 import QueryTableShell from '@/components/QueryTableShell';
 import StatusTag from '@/components/StatusTag';
 import { approvalsApi } from '@/features/approvals/api';
@@ -131,16 +132,13 @@ export default function ReviewWorkbenchPage() {
   }
 
   return (
-    <Space orientation="vertical" size={16} style={{ width: '100%' }}>
-      <div>
-        <Typography.Title level={4} style={{ margin: 0 }}>
-          审核工作台
-        </Typography.Title>
-        <Typography.Paragraph type="secondary" style={{ margin: '4px 0 0' }}>
-          开户/解挂/解冻/销户/实名变更统一审核；驳回必填理由；重复审核被拒绝。
-        </Typography.Paragraph>
-      </div>
+    <Space orientation="vertical" size={20} style={{ width: '100%' }}>
+      <PageHeader
+        title="审核工作台"
+        description="开户/解挂/解冻/销户/实名变更统一审核；驳回必填理由；重复审核被拒绝。"
+      />
       <QueryTableShell<ApprovalItem>
+        surface
         rowKey="public_id"
         columns={columns}
         query={query}

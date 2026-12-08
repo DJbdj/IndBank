@@ -1,7 +1,8 @@
 import { useCallback, useState } from 'react';
-import { App, Button, DatePicker, Form, Modal, Select, Space, Tag, Typography } from 'antd';
+import { App, Button, DatePicker, Form, Modal, Select, Space, Tag } from 'antd';
 import type { Dayjs } from 'dayjs';
 import type { TableProps } from 'antd';
+import PageHeader from '@/components/PageHeader';
 import QueryTableShell from '@/components/QueryTableShell';
 import StatusTag from '@/components/StatusTag';
 import { batchApi, JOB_TYPE_LABEL } from '@/features/admin/batchApi';
@@ -104,16 +105,13 @@ export default function AdminBatchPage() {
   ];
 
   return (
-    <Space orientation="vertical" size={16} style={{ width: '100%' }}>
-      <div>
-        <Typography.Title level={4} style={{ margin: 0 }}>
-          批量任务
-        </Typography.Title>
-        <Typography.Paragraph type="secondary" style={{ margin: '4px 0 0' }}>
-          管理员指定业务日期触发到期结息/季度结息/理财兑付/信用卡出账/幂等清理；防重复执行 + 对象级幂等。
-        </Typography.Paragraph>
-      </div>
+    <Space orientation="vertical" size={20} style={{ width: '100%' }}>
+      <PageHeader
+        title="批量任务"
+        description="管理员指定业务日期触发到期结息/季度结息/理财兑付/信用卡出账/幂等清理；防重复执行 + 对象级幂等。"
+      />
       <QueryTableShell<BatchJobItem>
+        surface
         rowKey="public_id"
         columns={columns}
         query={query}

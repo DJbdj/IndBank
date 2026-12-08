@@ -11,9 +11,9 @@ import {
   Table,
   Tabs,
   Tag,
-  Typography,
 } from 'antd';
 import type { TableProps } from 'antd';
+import PageHeader from '@/components/PageHeader';
 import PageState from '@/components/PageState';
 import QueryTableShell from '@/components/QueryTableShell';
 import { adminMarketApi } from '@/features/admin/marketApi';
@@ -305,15 +305,11 @@ export default function AdminMarketPage() {
   ];
 
   return (
-    <Space orientation="vertical" size={16} style={{ width: '100%' }}>
-      <div>
-        <Typography.Title level={4} style={{ margin: 0 }}>
-          行情与系统管理
-        </Typography.Title>
-        <Typography.Paragraph type="secondary" style={{ margin: '4px 0 0' }}>
-          外汇牌价（自动采集+手动兜底+波动确认）/ 加密资产与手动价 / 演示钱包 / 数据源 / 系统参数。
-        </Typography.Paragraph>
-      </div>
+    <Space orientation="vertical" size={20} style={{ width: '100%' }}>
+      <PageHeader
+        title="行情与系统管理"
+        description="外汇牌价（自动采集+手动兜底+波动确认）/ 加密资产与手动价 / 演示钱包 / 数据源 / 系统参数。"
+      />
       <Tabs
         activeKey={tab}
         onChange={onTabChange}

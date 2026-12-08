@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Button, ConfigProvider, Layout, Menu, Space, Tag } from 'antd';
+import { Button, ConfigProvider, Layout, Menu, Space } from 'antd';
 import type { MenuProps } from 'antd';
 import {
   AuditOutlined,
@@ -21,7 +21,7 @@ import { adminTheme } from '@/styles/antdTheme';
 const { Header, Sider, Content, Footer } = Layout;
 
 /**
- * 管理端导航（B3 沉稳浅色变体）：浅灰绿侧栏 + 高信息密度分组 + 克制动效。
+ * 管理端导航（Wise Business 运营高密度变体）：深森林锚点 + 柔和石灰画布 + 紧凑分组导航。
  */
 const MENU: MenuProps['items'] = [
   {
@@ -81,6 +81,7 @@ export default function AdminLayout() {
   const user = useAuthStore((s) => s.user);
   const logout = useAuthStore((s) => s.logout);
   const [openKeys, setOpenKeys] = useState<string[]>(DEFAULT_OPEN_KEYS);
+  const [collapsed, setCollapsed] = useState(false);
 
   const onLogout = async () => {
     await logout();
@@ -92,23 +93,36 @@ export default function AdminLayout() {
   return (
     <ConfigProvider theme={adminTheme}>
       <Layout className="indbank-shell indbank-admin">
-        <Sider className="indbank-sider" width={244} theme="light" breakpoint="lg" collapsedWidth={68}>
+        <Sider
+          className="indbank-sider"
+          width={248}
+          theme="light"
+          breakpoint="lg"
+          collapsedWidth={68}
+          onCollapse={setCollapsed}
+        >
           <div className="indbank-brand" onClick={() => navigate('/admin/dashboard')}>
-            <span className="indbank-brand-mark">i</span>
-            <div>
-              <div className="indbank-brand-title">IndBank Admin</div>
-              <span className="indbank-brand-sub">银行工作人员后台</span>
-            </div>
+            <span className="indbank-brand-mark" aria-hidden="true">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none">
+                <path d="M5.5 19L10.4 5h5.1l-2.3 6.5h6.1l-1.3 3.7h-6.1L10.6 19H5.5Z" fill="currentColor" />
+              </svg>
+            </span>
+            {!collapsed && (
+              <div>
+                <div className="indbank-brand-title">IndBank Admin</div>
+                <span className="indbank-brand-sub">银行工作人员后台</span>
+              </div>
+            )}
           </div>
           <Menu
             mode="inline"
             theme="light"
             selectedKeys={[pathname]}
-            openKeys={openKeys}
+            openKeys={collapsed ? [] : openKeys}
             onOpenChange={setOpenKeys}
             items={MENU}
             onClick={({ key }) => navigate(key)}
-            style={{ borderRight: 0, paddingInline: 8, background: 'transparent' }}
+            style={{ borderRight: 0, paddingInline: 10, background: 'transparent' }}
           />
         </Sider>
 
@@ -116,12 +130,10 @@ export default function AdminLayout() {
           <Header className="indbank-topbar">
             <div className="indbank-crumb">
               <span>{groupTitle}</span>
-              <span>/</span>
+              <span style={{ opacity: 0.45 }}>/</span>
               <b>{pageTitle}</b>
             </div>
-            <Tag color="#ecfad2" style={{ color: '#0f2a1d', fontWeight: 600, border: '1px solid #cde5a3', margin: 0 }}>
-              银行工作人员
-            </Tag>
+            <span className="indbank-admin-badge">银行工作人员</span>
             <Space size={12} style={{ marginLeft: 'auto' }}>
               <div className="indbank-user-chip">
                 <span className="indbank-avatar">管</span>
