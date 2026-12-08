@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Card, Col, Row, Space, Statistic, Table, Typography } from 'antd';
 import AmountText from '@/components/AmountText';
+import PageHeader from '@/components/PageHeader';
 import PageState from '@/components/PageState';
 import MiniChart from '@/features/statistics/components/MiniChart';
 import { statsApi } from '@/features/statistics/api';
@@ -37,16 +38,23 @@ export default function AdminDashboardPage() {
     legend: { data: ['交易笔数', '交易金额'] },
     xAxis: { type: 'category' as const, data: data?.daily_trend.map((d) => d.date) ?? [] },
     yAxis: [
-      { type: 'value' as const, name: '笔数' },
-      { type: 'value' as const, name: '金额' },
+      { type: 'value' as const, name: '笔数', splitLine: { lineStyle: { color: '#ebeee4', type: 'dashed' as const } } },
+      { type: 'value' as const, name: '金额', splitLine: { show: false } },
     ],
     series: [
-      { name: '交易笔数', type: 'bar' as const, data: data?.daily_trend.map((d) => d.count) ?? [] },
+      {
+        name: '交易笔数',
+        type: 'bar' as const,
+        itemStyle: { color: '#2a9d8f', borderRadius: [4, 4, 0, 0] },
+        data: data?.daily_trend.map((d) => d.count) ?? [],
+      },
       {
         name: '交易金额',
         type: 'line' as const,
         yAxisIndex: 1,
         smooth: true,
+        lineStyle: { color: '#1b6e3f', width: 2.2 },
+        itemStyle: { color: '#b6f24a', borderColor: '#1b6e3f', borderWidth: 2 },
         data: data?.daily_trend.map((d) => Number(d.total)) ?? [],
       },
     ],
@@ -69,18 +77,11 @@ export default function AdminDashboardPage() {
     : [];
 
   return (
-    <Space orientation="vertical" size={16} style={{ width: '100%' }}>
-      <div>
-        <Typography.Title level={4} style={{ margin: 0 }}>
-          概览
-        </Typography.Title>
-        <Typography.Paragraph type="secondary" style={{ margin: '4px 0 0' }}>
-          全行业务聚合统计（不含敏感明细）。
-        </Typography.Paragraph>
-      </div>
+    <Space orientation="vertical" size={20} style={{ width: '100%' }}>
+      <PageHeader title="概览" description="全行业务聚合统计（不含客户敏感明细）。" />
       <PageState loading={loading} error={error} onRetry={load}>
         <Space orientation="vertical" size={12} style={{ width: '100%' }}>
-          <Row gutter={[12, 12]}>
+          <Row gutter={[12, 12]} className="indbank-kpi-grid">
             {cards.map((c) => (
               <Col xs={12} md={8} lg={6} key={c.title}>
                 <Card size="small">
@@ -88,7 +89,7 @@ export default function AdminDashboardPage() {
                     title={c.title}
                     valueRender={() =>
                       c.isAmount ? (
-                        <AmountText value={String(c.value)} strong />
+                        <AmountText value={String(c.value)} strong animate />
                       ) : (
                         <Typography.Text strong style={{ fontSize: 20 }}>
                           {c.value}

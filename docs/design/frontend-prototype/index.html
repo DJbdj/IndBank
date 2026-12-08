@@ -1,0 +1,166 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>IndBank 前端设计模型 · 原型目录</title>
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<div class="content" style="max-width:1240px;margin:0 auto;padding:40px 40px 64px">
+  <!-- ============ 顶栏品牌与概览 ============ -->
+  <header class="card card-dark anim-rise" style="padding:36px 40px;margin-bottom:28px;position:relative;overflow:hidden">
+    <div class="auth-blob" style="width:360px;height:360px;right:-90px;top:-110px;background:rgba(182,242,74,.14)"></div>
+    <div class="auth-blob" style="width:240px;height:240px;left:-70px;bottom:-100px;background:rgba(46,211,183,.10)"></div>
+    <div style="position:relative;z-index:1">
+      <div class="row-between wrap" style="margin-bottom:20px">
+        <div class="row">
+          <span class="brand-mark">i</span>
+          <div>
+            <div class="brand-name" style="color:#fff">IndBank 前端设计模型</div>
+            <div class="brand-sub" style="color:#a9c2b2">纯静态 HTML / CSS 原型 · 离线 file:// 直接打开 · 零外链零依赖</div>
+          </div>
+        </div>
+        <div class="row">
+          <span class="pill pill-lime no-dot">9 页设计模型</span>
+          <span class="pill pill-info no-dot">1280–1440 桌面端</span>
+          <button class="btn btn-soft btn-sm" type="button" data-replay style="background:rgba(255,255,255,.12);color:#fff">重播动效</button>
+          <a class="btn btn-primary btn-sm" href="user-overview.html">立即预览用户端 →</a>
+        </div>
+      </div>
+
+      <h1 style="font-size:38px;line-height:1.15;letter-spacing:-.025em;max-width:760px">
+        青柠绿 × 深森林墨：<span style="color:var(--lime)">灵动可信</span>的个人网银与沉稳高效的管理后台
+      </h1>
+      <p style="margin-top:12px;color:#a9c2b2;max-width:760px">
+        本原型用于 IndBank 网上银行的需求评审、设计定稿与课程报告展示，覆盖用户端 6 页与管理端 3 页。每页右上角内置「原型控制条」，支持一键切换查询四态（加载 / 成功 / 空 / 失败）、行情过期与资金操作二次确认演示。
+      </p>
+    </div>
+  </header>
+
+  <div class="stack">
+    <!-- ============ 用户端 6 页 ============ -->
+    <section aria-label="用户端原型页面">
+      <div class="row-between" style="margin-bottom:14px">
+        <div>
+          <h2 style="font-size:22px;font-weight:800">个人网上银行 · 用户端（6 页）</h2>
+          <p class="small muted">浅暖白纸底 + 亮青柠主操作 + 可折叠分组侧栏（未实现页面置灰标注）</p>
+        </div>
+        <span class="pill pill-ok">入口：user-login.html / user-overview.html</span>
+      </div>
+      <div class="grid-3">
+        <a class="card page-card" href="user-login.html">
+          <span class="tag">U-01 登录 · 含 U-02 入口</span>
+          <h3>用户端登录</h3>
+          <p class="small muted">左右分屏视觉、表单即时校验、连续失败锁定态、会话过期引导与双端入口切换。</p>
+          <div class="small mono muted" style="margin-top:auto">FR-AUTH-01/02/04/08</div>
+        </a>
+        <a class="card page-card" href="user-overview.html">
+          <span class="tag">U-03 资产总览 · U-07 账户列表</span>
+          <h3>账户总览</h3>
+          <p class="small muted">6 分块总资产堆叠条、金额隐藏切换、多币种账户表（含 JPY 0 位与挂失态）及外币折算口径。</p>
+          <div class="small mono muted" style="margin-top:auto">FR-STAT-05/09 · FR-ACCT-03/04/09/10</div>
+        </a>
+        <a class="card page-card" href="user-transfer.html">
+          <span class="tag">U-13 转账 · U-14 回单 · U-15/U-47</span>
+          <h3>行内转账</h3>
+          <p class="small muted">同币种账户单选、收款人脱敏校验、交易限额进度条、二次确认弹窗与电子回单快照。</p>
+          <div class="small mono muted" style="margin-top:auto">FR-TXN-01~03/08~10 · FR-LIM-01/02</div>
+        </a>
+        <a class="card page-card" href="user-forex.html">
+          <span class="tag">U-33 牌价 · U-34 兑换 · U-35 记录</span>
+          <h3>外汇兑换（全 P0）</h3>
+          <p class="small muted">中行当日有效牌价（CP10 口径）、购汇/结汇双价分离、60 秒报价倒计时、JPY 0 位精度与记录筛选。</p>
+          <div class="small mono muted" style="margin-top:auto">FR-FX-01~06/11/12</div>
+        </a>
+        <a class="card page-card" href="user-crypto.html">
+          <span class="tag">U-36~U-39 行情·交易·持仓·钱包</span>
+          <h3>加密行情与交易（P1）</h3>
+          <p class="small muted">OKX/Binance 源标识、60m TTL 降级、涨红跌绿 ▲▼ 与内联 SVG K 线、选链买卖、8 位持仓与演示钱包。</p>
+          <div class="small mono muted" style="margin-top:auto">FR-CR-01~06/09/10/11</div>
+        </a>
+        <a class="card page-card" href="user-cards.html">
+          <span class="tag">U-10/11 借记卡 · U-30~32/46 信用卡</span>
+          <h3>我的卡片</h3>
+          <p class="small muted">脱敏卡面、完整卡号验密查看、挂失即时生效与解挂审核、信用卡额度守恒、账单明细与还款。</p>
+          <div class="small mono muted" style="margin-top:auto">FR-ACCT-05/06/08/10 · FR-CARD-01~10</div>
+        </a>
+      </div>
+    </section>
+
+    <!-- ============ 管理端 3 页 ============ -->
+    <section aria-label="管理端原型页面">
+      <div class="row-between" style="margin-bottom:14px">
+        <div>
+          <h2 style="font-size:22px;font-weight:800">银行运营后台 · 管理端（3 页）</h2>
+          <p class="small muted">同一设计语言的「沉稳变体」：深森林墨侧栏 + 44px 高密度表格 + 鲜艳色仅用于状态与关键操作</p>
+        </div>
+        <span class="pill pill-dark no-dot">入口：admin-login.html / admin-dashboard.html</span>
+      </div>
+      <div class="grid-3">
+        <a class="card page-card" href="admin-login.html">
+          <span class="tag">A-01 管理员登录</span>
+          <h3>管理端登录</h3>
+          <p class="small muted">独立银行工作人员入口、双端 Cookie 隔离、普通用户越权 40301 拒绝态与首次登录改密说明。</p>
+          <div class="small mono muted" style="margin-top:auto">FR-AUTH-03 · FR-SYS-01</div>
+        </a>
+        <a class="card page-card" href="admin-dashboard.html">
+          <span class="tag">A-02 运营看板 · A-18/19/21</span>
+          <h3>运营看板</h3>
+          <p class="small muted">全行核心 KPI、健康/异常双态横幅、近 14 日双轴趋势图/表切换、交易分类汇总与只读审计动态。</p>
+          <div class="small mono muted" style="margin-top:auto">FR-ADM-09 · FR-STAT-07/08/09</div>
+        </a>
+        <a class="card page-card" href="admin-approvals.html">
+          <span class="tag">A-05 列表 · A-06 详情</span>
+          <h3>审批中心</h3>
+          <p class="small muted">7 类业务筛选、左列表右吸顶详情联动、信用卡 5000–50000 核额、驳回理由必填与重复审核 40901 防护。</p>
+          <div class="small mono muted" style="margin-top:auto">FR-ADM-02 · FR-ACCT-02/06/07/08 · FR-CARD-02</div>
+        </a>
+      </div>
+    </section>
+
+    <!-- ============ 视觉语言速览（色板 + 设计规范） ============ -->
+    <section class="card" aria-label="视觉语言速览">
+      <div class="card-head">
+        <div>
+          <h2>视觉语言与交互约定速览</h2>
+          <p class="small muted">共享样式单一事实源：<code>styles.css</code>（无外链字体，数字采用 Windows 自带 Bahnschrift / DIN 等宽）</p>
+        </div>
+        <span class="pill pill-lime no-dot">涨红跌绿 ▲▼ · 与品牌绿解耦</span>
+      </div>
+      <div class="grid-4" style="margin-bottom:16px">
+        <div><div class="swatch" style="background:var(--lime)"></div><div class="small" style="margin-top:6px"><b>青柠绿</b> <span class="mono muted">#B6F24A</span><div class="muted">主按钮 · 当前导航高亮</div></div></div>
+        <div><div class="swatch" style="background:var(--forest)"></div><div class="small" style="margin-top:6px"><b>深森林墨</b> <span class="mono muted">#0F2A1D</span><div class="muted">正文墨色 · 深色块 · 管理侧栏</div></div></div>
+        <div><div class="swatch" style="background:var(--mint)"></div><div class="small" style="margin-top:6px"><b>薄荷青 / 暖橙</b> <span class="mono muted">#2ED3B7</span><div class="muted">资产分块与图表辅色</div></div></div>
+        <div><div class="swatch" style="background:linear-gradient(90deg,var(--up) 50%,var(--down) 50%)"></div><div class="small" style="margin-top:6px"><b>涨红 / 跌绿</b> <span class="mono muted">#E5484D / #12924F</span><div class="muted">独立语义色 + ▲▼ 符号</div></div></div>
+      </div>
+      <div class="split-even small muted">
+        <div>
+          <b style="color:var(--ink)">业务语义落实</b>：所有金额采用十进制字符串千分位右对齐（JPY 0 位、其余 2 位、加密数量 8 位）；卡号/账号/手机号/姓名默认脱敏；转账/兑换/买卖/挂失/还款/审批均配备二次确认弹窗与提交防重状态。
+        </div>
+        <div>
+          <b style="color:var(--ink)">离线演示方式</b>：直接用 Chrome / Edge 打开本目录下的任意 <code>.html</code> 文件（<code>file://</code> 协议即可），通过右上角虚线框「原型控制条」切换加载/成功/空/失败及行情过期状态。详细文档见 <code>README.md</code>。
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <footer class="page-foot">
+    <span><b>项目</b> IndBank 个人网上银行（TASK-2 前端设计模型）</span>
+    <span><b>覆盖</b> 用户端 6 页 + 管理端 3 页 + 共享 <code>styles.css</code> + <code>README.md</code></span>
+    <span><b>约束</b> 离线 file:// 可开 · 无 CDN/npm 依赖 · 不进入生产构建</span>
+  </footer>
+</div>
+<script>
+(function () {
+  document.addEventListener('click', function (e) {
+    if (!e.target.closest('[data-replay]')) return;
+    var root = document.documentElement;
+    root.classList.add('anim-reset');
+    void root.offsetHeight;
+    root.classList.remove('anim-reset');
+  });
+})();
+</script>
+</body>
+</html>

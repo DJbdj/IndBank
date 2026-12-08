@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { Button, Card, Col, DatePicker, Row, Space, Statistic, Table, Tabs, Typography } from 'antd';
 import type { Dayjs } from 'dayjs';
 import AmountText from '@/components/AmountText';
+import PageHeader from '@/components/PageHeader';
 import PageState from '@/components/PageState';
 import MiniChart from '@/features/statistics/components/MiniChart';
 import { statsApi } from '@/features/statistics/api';
@@ -74,10 +75,24 @@ export default function StatisticsPage() {
     tooltip: { trigger: 'axis' as const },
     legend: { data: ['收入', '支出'] },
     xAxis: { type: 'category' as const, data: txn?.trend.map((p) => p.date) ?? [] },
-    yAxis: { type: 'value' as const },
+    yAxis: { type: 'value' as const, splitLine: { lineStyle: { color: '#ebeee4', type: 'dashed' as const } } },
     series: [
-      { name: '收入', type: 'line' as const, smooth: true, data: txn?.trend.map((p) => Number(p.income)) ?? [] },
-      { name: '支出', type: 'line' as const, smooth: true, data: txn?.trend.map((p) => Number(p.expense)) ?? [] },
+      {
+        name: '收入',
+        type: 'line' as const,
+        smooth: true,
+        lineStyle: { color: '#1b6e3f', width: 2.2 },
+        itemStyle: { color: '#1b6e3f' },
+        data: txn?.trend.map((p) => Number(p.income)) ?? [],
+      },
+      {
+        name: '支出',
+        type: 'line' as const,
+        smooth: true,
+        lineStyle: { color: '#d98b00', width: 2.2 },
+        itemStyle: { color: '#d98b00' },
+        data: txn?.trend.map((p) => Number(p.expense)) ?? [],
+      },
     ],
   };
 
@@ -88,13 +103,13 @@ export default function StatisticsPage() {
       data: txn?.by_type.map((t) => TXN_LABEL[t.txn_type] ?? t.txn_type) ?? [],
       axisLabel: { rotate: 30 },
     },
-    yAxis: { type: 'value' as const },
+    yAxis: { type: 'value' as const, splitLine: { lineStyle: { color: '#ebeee4', type: 'dashed' as const } } },
     series: [
       {
         name: '支出金额',
         type: 'bar' as const,
         data: txn?.by_type.map((t) => Number(t.total)) ?? [],
-        itemStyle: { color: '#1a4b8c' },
+        itemStyle: { color: '#1b6e3f', borderRadius: [4, 4, 0, 0] },
       },
     ],
   };
@@ -106,7 +121,8 @@ export default function StatisticsPage() {
       {
         name: '商户消费',
         type: 'pie' as const,
-        radius: ['35%', '65%'],
+        radius: ['42%', '68%'],
+        itemStyle: { borderRadius: 4, borderColor: '#ffffff', borderWidth: 2 },
         data:
           txn?.by_merchant.map((m) => ({ name: m.merchant_name, value: Number(m.total) })) ?? [],
       },
@@ -128,23 +144,19 @@ export default function StatisticsPage() {
     tooltip: { trigger: 'axis' as const },
     legend: { data: ['消费', '还款'] },
     xAxis: { type: 'category' as const, data: creditMonthly.months },
-    yAxis: { type: 'value' as const },
+    yAxis: { type: 'value' as const, splitLine: { lineStyle: { color: '#ebeee4', type: 'dashed' as const } } },
     series: [
-      { name: '消费', type: 'bar' as const, data: creditMonthly.pay },
-      { name: '还款', type: 'bar' as const, data: creditMonthly.repay },
+      { name: '消费', type: 'bar' as const, itemStyle: { color: '#d98b00', borderRadius: [4, 4, 0, 0] }, data: creditMonthly.pay },
+      { name: '还款', type: 'bar' as const, itemStyle: { color: '#1b6e3f', borderRadius: [4, 4, 0, 0] }, data: creditMonthly.repay },
     ],
   };
 
   return (
-    <Space orientation="vertical" size={16} style={{ width: '100%' }}>
-      <div>
-        <Typography.Title level={4} style={{ margin: 0 }}>
-          统计与查询
-        </Typography.Title>
-        <Typography.Paragraph type="secondary" style={{ margin: '4px 0 0' }}>
-          收支趋势 / 分类构成 / 商户分布 / 投资收益 / 信用卡账单统计（聚合口径，CNY）。
-        </Typography.Paragraph>
-      </div>
+    <Space orientation="vertical" size={20} style={{ width: '100%' }}>
+      <PageHeader
+        title="统计与查询"
+        description="收支趋势、支出分类构成、商户分布、投资收益与信用卡账单统计（CNY 聚合口径）。"
+      />
       <Tabs
         activeKey={tab}
         onChange={setTab}

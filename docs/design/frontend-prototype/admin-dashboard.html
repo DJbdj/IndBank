@@ -1,0 +1,353 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-state="ready" data-market="fresh">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>运营看板 · IndBank 管理后台设计模型</title>
+<link rel="stylesheet" href="styles.css">
+</head>
+<body class="admin">
+<div class="app">
+  <!-- ============ 管理端深色侧栏（B3 沉稳变体） ============ -->
+  <aside class="side" aria-label="管理后台导航">
+    <a class="brand" href="index.html"><span class="brand-mark">i</span><span><span class="brand-name">IndBank Admin</span><span class="brand-sub">银行工作人员后台</span></span></a>
+    <details class="nav-group" open>
+      <summary>运营监控</summary>
+      <a class="nav-item is-active" href="admin-dashboard.html" aria-current="page"><svg class="i" viewBox="0 0 24 24"><path d="M4 19V5M4 19h16M8 15l4-4 3 3 5-6"/></svg>运营看板</a>
+      <span class="nav-item is-off" aria-disabled="true" title="原型未实现"><svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 3v9l6 4"/></svg>业务统计<em>未实现</em></span>
+      <span class="nav-item is-off" aria-disabled="true" title="原型未实现"><svg class="i" viewBox="0 0 24 24"><path d="M22 12h-4l-3 9L9 3l-3 9H2"/></svg>环境自检<em>未实现</em></span>
+    </details>
+    <details class="nav-group" open>
+      <summary>审批与客群</summary>
+      <a class="nav-item" href="admin-approvals.html"><svg class="i" viewBox="0 0 24 24"><path d="M9 11l3 3L22 4M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>审批中心 <span class="pill pill-lime no-dot" style="margin-left:auto;height:18px;font-size:11px;padding:0 7px">5</span></a>
+      <span class="nav-item is-off" aria-disabled="true" title="原型未实现"><svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c1-4 4-6 8-6s7 2 8 6"/></svg>用户管理<em>未实现</em></span>
+      <span class="nav-item is-off" aria-disabled="true" title="原型未实现"><svg class="i" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 10h18"/></svg>账户管理<em>未实现</em></span>
+    </details>
+    <details class="nav-group">
+      <summary>交易与基础数据</summary>
+      <span class="nav-item is-off" aria-disabled="true" title="原型未实现"><svg class="i" viewBox="0 0 24 24"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/></svg>全行交易查询<em>未实现</em></span>
+      <span class="nav-item is-off" aria-disabled="true" title="原型未实现"><svg class="i" viewBox="0 0 24 24"><ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M3 5v14c0 1.7 4 3 9 3s9-1.3 9-3V5"/></svg>基础数据维护<em>未实现</em></span>
+      <span class="nav-item is-off" aria-disabled="true" title="原型未实现"><svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>限额配置<em>未实现</em></span>
+    </details>
+    <details class="nav-group">
+      <summary>行情、任务与审计</summary>
+      <span class="nav-item is-off" aria-disabled="true" title="原型未实现"><svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M3 12h18"/></svg>行情与系统<em>未实现</em></span>
+      <span class="nav-item is-off" aria-disabled="true" title="原型未实现"><svg class="i" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>批量任务<em>未实现</em></span>
+      <span class="nav-item is-off" aria-disabled="true" title="原型未实现"><svg class="i" viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/></svg>日志与审计<em>未实现</em></span>
+    </details>
+    <div class="side-foot">
+      <a class="nav-item" href="admin-login.html"><svg class="i" viewBox="0 0 24 24"><path d="M15 4h4v16h-4M10 8l-4 4 4 4M6 12h11"/></svg>退出管理后台</a>
+      <p>管理端沉稳变体 · 高信息密度<br>禁止直接改余额或删流水</p>
+    </div>
+  </aside>
+
+  <div class="main">
+    <header class="topbar">
+      <nav class="crumbs" aria-label="面包屑"><span>运营监控</span><span>/</span><b>运营看板</b></nav>
+      <div class="topbar-right">
+        <span class="pill pill-ok if-fresh">账务守恒 diff=0 · 行情正常</span>
+        <span class="pill pill-danger if-expired">异常告警 · 2 项待处置</span>
+        <div class="user-chip"><span class="avatar">管</span><span>admin<small>超级管理员</small></span></div>
+      </div>
+    </header>
+
+    <main class="content">
+      <div class="page-head">
+        <div>
+          <h1>全行运营看板</h1>
+          <p>业务日期 2026-12-07（Asia/Shanghai）· 全行用户、账户、交易、待审核与批处理聚合指标（不含敏感明文）。</p>
+        </div>
+        <div class="row">
+          <a class="btn btn-soft btn-sm" href="index.html">原型目录</a>
+          <a class="btn btn-primary btn-sm" href="admin-approvals.html">处理 5 笔待审核 →</a>
+        </div>
+      </div>
+
+      <div class="stack" data-show="ready">
+        <!-- 异常提示横幅（正常/异常可切换） -->
+        <div class="banner banner-ok if-fresh">
+          <svg class="i" viewBox="0 0 24 24"><path d="M5 12l5 5L20 7"/></svg>
+          <div>
+            <b>系统运行健康（无紧急异常）</b>
+            中行外汇当日牌价已发布（10:30:12）；加密价格 OKX 主源在线（20:00:08，TTL 60m 内）；近 7 日批量任务成功率 100%；余额核对视图 <code class="mono">v_account_balance_check</code> 差额恒为 0。
+          </div>
+        </div>
+        <div class="banner banner-danger if-expired">
+          <svg class="i" viewBox="0 0 24 24"><path d="M12 3l10 18H2zM12 10v5M12 18h.01"/></svg>
+          <div>
+            <b>运营异常告警（2 项）：外汇批次波动 & 加密采集延迟</b>
+            ① 外汇采集检测到 JPY 波动 5.4%（超过 5% 阈值），已挂起等待管理员确认发布（BR-FX-07）；② 加密 OKX 主源超时重试 3 次，已自动降级至 Binance 备源。
+          </div>
+        </div>
+
+        <!-- 8 项核心 KPI 网格（高密度） -->
+        <section class="grid-4" aria-label="全行核心 KPI">
+          <article class="card kpi">
+            <div class="kpi-label"><span>待审核申请</span><span class="pill pill-warn no-dot">需处理</span></div>
+            <div class="kpi-value" style="color:var(--warn)" data-count="5">5</div>
+            <div class="kpi-foot"><a class="link" href="admin-approvals.html">解挂 1 · 信用卡 1 · 开户 1 · 钱包 1 · 销户 1 →</a></div>
+          </article>
+          <article class="card kpi">
+            <div class="kpi-label"><span>今日交易额 / 笔数</span><span class="pill pill-ok no-dot">实时</span></div>
+            <div class="kpi-value" data-count="¥1,482,650.00">¥1,482,650.00</div>
+            <div class="kpi-foot">今日成功 <b>148</b> 笔 · 累计 12,486 笔</div>
+          </article>
+          <article class="card kpi">
+            <div class="kpi-label"><span>用户 / 账户规模</span><span class="tag">活跃率 94.2%</span></div>
+            <div class="kpi-value"><span data-count="1,042">1,042</span> <span class="small muted">/ 2,186</span></div>
+            <div class="kpi-foot">活跃用户 982 · 正常账户 2,140 · 挂失/冻结 46</div>
+          </article>
+          <article class="card kpi">
+            <div class="kpi-label"><span>定期存续本金 / 信用卡</span><span class="tag">CNY</span></div>
+            <div class="kpi-value" data-count="¥18,640,000.00">¥18,640,000.00</div>
+            <div class="kpi-foot">存续定期 312 笔 · 正常信用卡 428 / 440 张</div>
+          </article>
+        </section>
+
+        <!-- 近 14 日交易趋势图（柱+线双轴）+ 右侧运营状态与快捷入口 -->
+        <section class="split">
+          <article class="card" aria-label="近 14 日交易趋势">
+            <div class="card-head">
+              <div>
+                <h2>近 14 日交易笔数与金额趋势</h2>
+                <p class="small muted" style="margin-top:2px">统计范围：全行状态为 SUCCESS 的交易 · 单位：柱状=笔数，折线=万元（CNY 等值）</p>
+              </div>
+              <div class="seg" role="group" aria-label="展现切换">
+                <button type="button" aria-selected="true" data-view-switch="chart">图表</button>
+                <button type="button" aria-selected="false" data-view-switch="table">表格</button>
+              </div>
+            </div>
+
+            <!-- 图表视图 -->
+            <div id="trendChartView">
+              <svg class="chart" id="trendSvg" viewBox="0 0 740 250" role="img" aria-label="近 14 日交易笔数柱状图与交易金额折线图">
+                <line class="grid" x1="52" y1="24" x2="690" y2="24"/><text x="44" y="28" text-anchor="end">200</text><text x="698" y="28">200万</text>
+                <line class="grid" x1="52" y1="72" x2="690" y2="72"/><text x="44" y="76" text-anchor="end">150</text><text x="698" y="76">150万</text>
+                <line class="grid" x1="52" y1="120" x2="690" y2="120"/><text x="44" y="124" text-anchor="end">100</text><text x="698" y="124">100万</text>
+                <line class="grid" x1="52" y1="168" x2="690" y2="168"/><text x="44" y="172" text-anchor="end">50</text><text x="698" y="172">50万</text>
+                <line class="grid" x1="52" y1="216" x2="690" y2="216"/><text x="44" y="220" text-anchor="end">0</text><text x="698" y="220">0</text>
+                <!-- 14 根柱状（交易笔数，自底精准生长） -->
+                <g fill="#d6f6ef" stroke="#2ed3b7" stroke-width="1">
+                  <rect class="chart-bar" style="--i:0" x="64" y="124" width="24" height="92" rx="4"/>
+                  <rect class="chart-bar" style="--i:1" x="110" y="110" width="24" height="106" rx="4"/>
+                  <rect class="chart-bar" style="--i:2" x="156" y="132" width="24" height="84" rx="4"/>
+                  <rect class="chart-bar" style="--i:3" x="202" y="102" width="24" height="114" rx="4"/>
+                  <rect class="chart-bar" style="--i:4" x="248" y="96" width="24" height="120" rx="4"/>
+                  <rect class="chart-bar" style="--i:5" x="294" y="116" width="24" height="100" rx="4"/>
+                  <rect class="chart-bar" style="--i:6" x="340" y="108" width="24" height="108" rx="4"/>
+                  <rect class="chart-bar" style="--i:7" x="386" y="88" width="24" height="128" rx="4"/>
+                  <rect class="chart-bar" style="--i:8" x="432" y="98" width="24" height="118" rx="4"/>
+                  <rect class="chart-bar" style="--i:9" x="478" y="82" width="24" height="134" rx="4"/>
+                  <rect class="chart-bar" style="--i:10" x="524" y="92" width="24" height="124" rx="4"/>
+                  <rect class="chart-bar" style="--i:11" x="570" y="76" width="24" height="140" rx="4"/>
+                  <rect class="chart-bar" style="--i:12" x="616" y="84" width="24" height="132" rx="4"/>
+                  <rect class="chart-bar" style="--i:13" x="662" y="74" width="24" height="142" rx="4" fill="#b6f24a" stroke="#0f2a1d"/>
+                </g>
+                <!-- 交易金额折线（精准路径描边） -->
+                <polyline class="chart-line" style="--path-len:780" fill="none" stroke="#0f2a1d" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round"
+                  points="76,136 122,120 168,144 214,108 260,104 306,126 352,114 398,92 444,106 490,86 536,96 582,80 628,88 674,74"/>
+                <g fill="#b6f24a" stroke="#0f2a1d" stroke-width="2">
+                  <circle class="chart-dot" style="--i:0" cx="76" cy="136" r="4"/>
+                  <circle class="chart-dot" style="--i:1" cx="214" cy="108" r="4"/>
+                  <circle class="chart-dot" style="--i:2" cx="398" cy="92" r="4"/>
+                  <circle class="chart-dot" style="--i:3" cx="582" cy="80" r="4"/>
+                  <circle class="chart-dot" style="--i:4" cx="674" cy="74" r="5"/>
+                </g>
+                <text x="76" y="238" text-anchor="middle">11-24</text>
+                <text x="214" y="238" text-anchor="middle">11-27</text>
+                <text x="352" y="238" text-anchor="middle">11-30</text>
+                <text x="490" y="238" text-anchor="middle">12-03</text>
+                <text x="674" y="238" text-anchor="middle">12-07</text>
+              </svg>
+              <div class="row-between small muted" style="margin-top:8px">
+                <span class="row"><i style="width:10px;height:10px;border-radius:2px;background:#2ed3b7;display:inline-block"></i> 交易笔数（左轴）&emsp;<i style="width:14px;height:3px;background:#0f2a1d;display:inline-block"></i> 交易金额（右轴）</span>
+                <span>坐标轴起点为 0（不截断误导 BR-STAT-05）· 数据来源 <code>GET /admin/stats</code></span>
+              </div>
+            </div>
+
+            <!-- 表格切换视图（BR-STAT-05：图表可切换表格） -->
+            <div id="trendTableView" hidden>
+              <div class="table-wrap">
+                <table class="table">
+                  <thead><tr><th>业务日期</th><th class="num">成功交易笔数</th><th class="num">交易金额（CNY 等值）</th></tr></thead>
+                  <tbody>
+                    <tr><td class="mono">2026-12-07</td><td class="num">148</td><td class="num"><b>1,482,650.00</b></td></tr>
+                    <tr><td class="mono">2026-12-06</td><td class="num">136</td><td class="num">1,340,120.50</td></tr>
+                    <tr><td class="mono">2026-12-05</td><td class="num">144</td><td class="num">1,412,880.00</td></tr>
+                    <tr><td class="mono">2026-12-04</td><td class="num">128</td><td class="num">1,225,400.00</td></tr>
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          </article>
+
+          <!-- 右：批处理任务与行情状态 + 快捷入口 -->
+          <div class="stack">
+            <article class="card">
+              <div class="card-head"><h3>批量任务与行情健康</h3><span class="pill pill-ok">100%</span></div>
+              <ul class="feed">
+                <li><time>10:32</time><div><b>外汇自动采集</b><div class="small muted">中国银行 · FXB20261207-02</div></div><span class="pill pill-ok">SUCCESS</span></li>
+                <li><time>20:00</time><div><b>加密行情采集</b><div class="small muted">OKX 主源 · BTC / ETH</div></div><span class="pill pill-ok">SUCCESS</span></li>
+                <li><time>00:15</time><div><b>定期到期结息</b><div class="small muted">JOB20261207DEP0001 · 12 笔</div></div><span class="pill pill-ok">SUCCESS</span></li>
+                <li><time>12-05</time><div><b>信用卡月度出账</b><div class="small muted">JOB20261205BILL0001 · 428 张</div></div><span class="pill pill-ok">SUCCESS</span></li>
+              </ul>
+            </article>
+
+            <article class="card">
+              <div class="card-head"><h3>管理端快捷入口</h3></div>
+              <div class="stack-sm">
+                <a class="btn btn-dark btn-block" href="admin-approvals.html">进入审批中心（5 笔待处理）</a>
+                <div class="grid-3" style="grid-template-columns:repeat(2,minmax(0,1fr));gap:8px">
+                  <span class="btn btn-soft btn-sm" aria-disabled="true" title="原型未实现">批量任务（未实现）</span>
+                  <span class="btn btn-soft btn-sm" aria-disabled="true" title="原型未实现">行情发布（未实现）</span>
+                  <span class="btn btn-soft btn-sm" aria-disabled="true" title="原型未实现">审计日志（未实现）</span>
+                  <span class="btn btn-soft btn-sm" aria-disabled="true" title="原型未实现">系统参数（未实现）</span>
+                </div>
+              </div>
+            </article>
+          </div>
+        </section>
+
+        <!-- 按交易类型汇总表（对齐 AdminDashboardPage + FR-STAT-08 多形式展现） -->
+        <section class="split-even">
+          <article class="card card-flush" aria-label="按交易类型汇总">
+            <div class="card-head"><h2>按交易类型汇总（成功交易）</h2><span class="small muted">近 30 天聚合</span></div>
+            <div class="table-wrap">
+              <table class="table">
+                <thead><tr><th>交易类型</th><th class="num">成功笔数</th><th class="num">金额合计（CNY 等值）</th><th class="num">占比</th></tr></thead>
+                <tbody>
+                  <tr><td>行内转账</td><td class="num">1,842</td><td class="num"><b>14,620,400.00</b></td><td class="num">51.4%</td></tr>
+                  <tr><td>定期存款 / 理财 / 基金</td><td class="num">624</td><td class="num"><b>8,150,000.00</b></td><td class="num">28.7%</td></tr>
+                  <tr><td>外汇兑换（购汇/结汇）</td><td class="num">412</td><td class="num"><b>3,418,220.00</b></td><td class="num">12.0%</td></tr>
+                  <tr><td>商户消费与信用卡还款</td><td class="num">965</td><td class="num"><b>1,685,430.00</b></td><td class="num">5.9%</td></tr>
+                  <tr><td>加密模拟买卖（P1）</td><td class="num">184</td><td class="num"><b>562,100.00</b></td><td class="num">2.0%</td></tr>
+                </tbody>
+              </table>
+              <div class="table-foot"><span>统计口径：仅统计 SUCCESS 交易，外币按当日中行现汇卖出价折算 CNY（BR-GEN-13）</span><span>合计 4,027 笔</span></div>
+            </div>
+          </article>
+
+          <article class="card" aria-label="最近管理操作日志">
+            <div class="card-head"><h2>最近管理审计记录</h2><span class="tag">只读不可删除</span></div>
+            <ul class="feed">
+              <li><time>20:14</time><div><b>admin</b> 通过开户审核 <span class="mono small">APV2026120700000018</span></div><span class="pill pill-ok">APPROVED</span></li>
+              <li><time>19:40</time><div><b>admin</b> 驳回实名变更 <span class="mono small">APV2026120700000017</span>（理由：证件影像模糊）</div><span class="pill pill-danger">REJECTED</span></li>
+              <li><time>16:05</time><div><b>admin</b> 校验批量任务 <span class="mono small">JOB20261207FX0002</span></div><span class="pill pill-info">AUDIT</span></li>
+              <li><time>10:32</time><div><b>system</b> 自动采集中国银行外汇牌价批次 02</div><span class="pill pill-ok">SUCCESS</span></li>
+            </ul>
+            <p class="small muted" style="margin-top:14px">安全红线（BR-GEN-05 / 组件验收项 9）：管理员禁止直接修改账户余额、交易金额或删除历史流水；账务纠偏须走冲正流程（P2）并完整留痕。</p>
+          </article>
+        </section>
+      </div>
+
+      <!-- 加载/空/失败态 -->
+      <div class="stack" data-show="loading" aria-busy="true">
+        <div class="grid-4"><div class="card"><span class="skel skel-num"></span></div><div class="card"><span class="skel skel-num"></span></div><div class="card"><span class="skel skel-num"></span></div><div class="card"><span class="skel skel-num"></span></div></div>
+        <div class="card"><span class="skel" style="height:240px;border-radius:14px"></span></div>
+      </div>
+      <section class="card state-block" data-show="empty">
+        <div class="state-icon empty"><svg class="i" viewBox="0 0 24 24"><path d="M4 19V5M4 19h16"/></svg></div>
+        <h3>暂无统计数据</h3>
+        <p>选定统计区间内尚无已完成的交易或审核记录。</p>
+      </section>
+      <section class="card state-block" data-show="error">
+        <div class="state-icon error"><svg class="i" viewBox="0 0 24 24"><path d="M12 3l10 18H2zM12 10v5M12 18h.01"/></svg></div>
+        <h3>全行运营统计加载失败</h3>
+        <p>聚合查询超时或服务暂时不可用，请重试。不展示数据库 SQL 或内部堆栈。</p>
+        <div class="row"><button class="btn btn-dark" type="button" data-set="state" data-val="ready">重新加载</button></div>
+        <span class="err-code">请求号 req-20261207-000720 · 错误码 50000</span>
+      </section>
+
+      <footer class="page-foot">
+        <span><b>页面</b> A-02 运营看板 · 关联 A-21 业务统计 / A-18 批量任务 / A-19 操作日志 / A-15 行情监控</span>
+        <span><b>FR</b> <code>FR-ADM-09</code> <code>FR-STAT-07</code> <code>FR-STAT-08</code> <code>FR-STAT-09</code> <code>FR-ADM-06</code> <code>FR-ADM-07</code></span>
+        <span><b>接口</b> <code>GET /admin/stats</code> <code>GET /admin/approvals</code> <code>GET /admin/batch-jobs</code> <code>GET /admin/audit-logs</code></span>
+      </footer>
+    </main>
+  </div>
+</div>
+
+<!-- ============ 原型控制条（非产品界面） ============ -->
+<aside class="proto" aria-label="原型控制条（非产品界面）">
+  <div class="proto-title"><span>PROTOTYPE · 原型控制</span><span class="row"><button type="button" data-replay>重播动效</button><a href="index.html">目录</a><button type="button" data-proto-fold>收起</button></span></div>
+  <div class="proto-row"><span>查询态</span><button type="button" data-set="state" data-val="ready">成功</button><button type="button" data-set="state" data-val="loading">加载</button><button type="button" data-set="state" data-val="empty">空</button><button type="button" data-set="state" data-val="error">失败</button></div>
+  <div class="proto-row"><span>告警态</span><button type="button" data-set="market" data-val="fresh">健康</button><button type="button" data-set="market" data-val="expired">异常告警</button></div>
+</aside>
+
+<script>
+(function () {
+  var root = document.documentElement;
+  function sync(name) {
+    var v = root.getAttribute('data-' + name);
+    document.querySelectorAll('[data-set="' + name + '"]').forEach(function (b) {
+      b.setAttribute('aria-pressed', String(b.getAttribute('data-val') === v));
+    });
+  }
+  ['state', 'market'].forEach(sync);
+
+  var reduceMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  function runCounters() {
+    document.querySelectorAll('[data-count]').forEach(function (el) {
+      var orig = el.getAttribute('data-count');
+      if (reduceMotion) { el.textContent = orig; return; }
+      var m = orig.match(/^([^0-9]*)([0-9,]+)(\.[0-9]+)?(.*)$/);
+      if (!m) return;
+      var prefix = m[1], targetInt = parseInt(m[2].replace(/,/g, ''), 10), frac = m[3] || '', suffix = m[4] || '';
+      var hasComma = m[2].indexOf(',') !== -1;
+      var start = performance.now(), dur = 400;
+      function step(now) {
+        var t = Math.min(1, (now - start) / dur);
+        if (t >= 1) { el.textContent = orig; return; }
+        var cur = Math.round(targetInt * (1 - Math.pow(1 - t, 3)));
+        var s = hasComma ? cur.toLocaleString('en-US') : String(cur);
+        el.textContent = prefix + s + frac + suffix;
+        requestAnimationFrame(step);
+      }
+      requestAnimationFrame(step);
+    });
+  }
+  runCounters();
+
+  function replayTrend() {
+    var svg = document.getElementById('trendSvg');
+    if (!svg) return;
+    svg.querySelectorAll('.chart-bar, .chart-line, .chart-dot').forEach(function (n) {
+      n.style.animation = 'none';
+      void n.getBoundingClientRect();
+      n.style.animation = '';
+    });
+  }
+
+  document.addEventListener('click', function (e) {
+    var el = e.target.closest('[data-set]');
+    if (el) {
+      root.setAttribute('data-' + el.getAttribute('data-set'), el.getAttribute('data-val'));
+      sync(el.getAttribute('data-set'));
+      if (el.getAttribute('data-set') === 'state' && el.getAttribute('data-val') === 'ready') { runCounters(); replayTrend(); }
+      return;
+    }
+    if ((el = e.target.closest('[data-replay]'))) {
+      root.classList.add('anim-reset'); void root.offsetHeight; root.classList.remove('anim-reset');
+      runCounters(); return;
+    }
+    if ((el = e.target.closest('[data-proto-fold]'))) {
+      var p = el.closest('.proto'); p.classList.toggle('is-collapsed');
+      el.textContent = p.classList.contains('is-collapsed') ? '展开' : '收起'; return;
+    }
+    if ((el = e.target.closest('[data-view-switch]'))) {
+      var mode = el.getAttribute('data-view-switch');
+      el.parentElement.querySelectorAll('[data-view-switch]').forEach(function (b) { b.setAttribute('aria-selected', String(b === el)); });
+      var c = document.getElementById('trendChartView');
+      var t = document.getElementById('trendTableView');
+      if (c && t) {
+        c.hidden = mode !== 'chart';
+        t.hidden = mode !== 'table';
+        if (mode === 'chart') replayTrend();
+        else { t.classList.remove('panel-swap'); void t.offsetWidth; t.classList.add('panel-swap'); }
+      }
+    }
+  });
+})();
+</script>
+</body>
+</html>

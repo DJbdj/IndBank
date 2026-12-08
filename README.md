@@ -41,7 +41,8 @@ sudo systemctl start mariadb
 ```
 
 ```bash
-# ② WSL Kali —— 启动后端（只运行预编译产物，自动 sha256 校验）
+# ② WSL Kali —— 启动后端（只运行预编译产物，自动 sha256 校验，
+#                 并随启加密货币报价采集：启动采集一次，在线期间每小时刷新一次）
 cd /mnt/e/Coode_learning/DBwork/IndBank
 bash scripts/wsl/run-backend.sh
 # → http://127.0.0.1:8080（mirrored 下 Windows 亦可访问 localhost:8080）

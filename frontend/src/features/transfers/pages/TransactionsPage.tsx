@@ -1,7 +1,8 @@
 import { useCallback, useState } from 'react';
-import { App, Button, Descriptions, Input, Modal, Select, Space, Spin, Table, Typography } from 'antd';
+import { App, Button, Descriptions, Input, Modal, Select, Space, Spin, Table } from 'antd';
 import type { TableProps } from 'antd';
 import AmountText from '@/components/AmountText';
+import PageHeader from '@/components/PageHeader';
 import QueryTableShell from '@/components/QueryTableShell';
 import StatusTag from '@/components/StatusTag';
 import { transfersApi } from '@/features/transfers/api';
@@ -64,7 +65,8 @@ export default function TransactionsPage() {
       title: '金额',
       dataIndex: 'amount',
       width: 140,
-      render: (v: string, r) => <AmountText value={v} currency={r.currency_code} />,
+      align: 'right',
+      render: (v: string, r) => <AmountText value={v} currency={r.currency_code} strong />,
     },
     { title: '状态', dataIndex: 'status', width: 90, render: (v: string) => <StatusTag status={v} /> },
     { title: '对手方（脱敏）', dataIndex: 'counterparty_snapshot', width: 180 },
@@ -81,16 +83,13 @@ export default function TransactionsPage() {
   ];
 
   return (
-    <Space orientation="vertical" size={16} style={{ width: '100%' }}>
-      <div>
-        <Typography.Title level={4} style={{ margin: 0 }}>
-          交易记录
-        </Typography.Title>
-        <Typography.Paragraph type="secondary" style={{ margin: '4px 0 0' }}>
-          本人全部资金交易；流水只追加不改不删；成功交易仅可冲正。
-        </Typography.Paragraph>
-      </div>
+    <Space orientation="vertical" size={20} style={{ width: '100%' }}>
+      <PageHeader
+        title="交易记录"
+        description="本人全部资金交易流水；流水只追加不修改不删除，已成功交易仅支持冲正处理。"
+      />
       <QueryTableShell<TransactionItem>
+        surface
         rowKey="public_id"
         columns={columns}
         query={query}

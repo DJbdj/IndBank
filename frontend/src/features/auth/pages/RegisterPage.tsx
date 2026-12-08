@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Alert, App, Button, Card, Checkbox, Form, Input, Space, Typography } from 'antd';
+import { Alert, App, Button, Card, Checkbox, Form, Input, Space, Tag, Typography } from 'antd';
 import { useNavigate } from 'react-router-dom';
 import { authApi } from '@/features/auth/api';
 import { BizError } from '@/services/http';
@@ -55,127 +55,169 @@ export default function RegisterPage() {
   };
 
   return (
-    <div
-      style={{
-        minHeight: '100vh',
-        display: 'flex',
-        alignItems: 'center',
-        justifyContent: 'center',
-        background: '#1a4b8c',
-        padding: 24,
-      }}
-    >
-      <Card style={{ width: 480, maxWidth: '100%' }}>
-        <Space orientation="vertical" size={16} style={{ width: '100%' }}>
-          <div style={{ textAlign: 'center' }}>
-            <Typography.Title level={3} style={{ margin: 0 }}>
-              注册 IndBank 账号
-            </Typography.Title>
-            <Typography.Text type="secondary">演示系统 · 请使用虚构身份信息</Typography.Text>
+    <div className="indbank-auth">
+      <section className="indbank-auth-art" aria-label="注册流程说明">
+        <div className="indbank-brand" style={{ padding: 0, cursor: 'default' }}>
+          <span className="indbank-brand-mark">i</span>
+          <div>
+            <div className="indbank-brand-title">IndBank</div>
+            <span className="indbank-brand-sub">个人网上银行 · 新用户注册</span>
           </div>
+        </div>
+        <div>
+          <h1>
+            开立数字银行通行证
+            <span className="ib-muted-half">注册完成后按需选择币种提交开户申请。</span>
+          </h1>
+          <p style={{ marginTop: 14 }}>
+            注册仅创建个人网银登录身份，不会自动开立资金账户。登录后可在「开户申请」选择所需币种并提交审核，通过后自动生成唯一账号与关联借记卡。
+          </p>
+        </div>
+        <div className="indbank-auth-preview" aria-hidden="true">
+          <div className="indbank-auth-preview-bar">
+            <span style={{ fontWeight: 600, color: 'var(--ib-ink)' }}>开户办理路径</span>
+            <span>证件信息 AES-GCM 密文存储</span>
+          </div>
+          <div className="indbank-auth-preview-body">
+            <div className="indbank-auth-preview-row">
+              <span style={{ fontWeight: 600 }}>1. 实名通行证注册</span>
+              <span style={{ fontSize: 12, color: 'var(--ib-ink-3)' }}>密码 Argon2id 哈希存储</span>
+            </div>
+            <div className="indbank-auth-preview-row">
+              <span style={{ fontWeight: 600 }}>2. 提交币种开户申请</span>
+              <span style={{ fontSize: 12, color: 'var(--ib-ink-3)' }}>支持 CNY / USD / EUR / JPY / GBP / HKD</span>
+            </div>
+            <div className="indbank-auth-preview-row">
+              <span style={{ fontWeight: 600 }}>3. 审核通过自动发卡</span>
+              <span style={{ fontSize: 12, color: 'var(--ib-ink-3)' }}>配发 16 位账号与 19 位借记卡</span>
+            </div>
+          </div>
+        </div>
+      </section>
 
-          {error && <Alert type="error" showIcon title="注册失败" description={error} />}
+      <main className="indbank-auth-panel">
+        <Card className="indbank-auth-card" style={{ maxWidth: 468 }}>
+          <Space orientation="vertical" size={14} style={{ width: '100%' }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+              <Tag color="#b6f24a" style={{ color: '#0f2a1d', border: '1px solid #cde5a3', fontWeight: 600, paddingInline: 10, margin: 0 }}>
+                新用户注册
+              </Tag>
+              <Typography.Link style={{ fontSize: 12, fontWeight: 500 }} onClick={() => navigate('/login')}>
+                已有账号？前往登录
+              </Typography.Link>
+            </div>
 
-          <Form layout="vertical" onFinish={onFinish} disabled={submitting}>
-            <Form.Item
-              name="username"
-              label="用户名"
-              rules={[
-                { required: true, message: '请输入用户名' },
-                { pattern: /^[A-Za-z0-9_]{4,20}$/, message: '4-20 位字母、数字或下划线' },
-              ]}
-            >
-              <Input placeholder="4-20 位字母、数字或下划线" autoComplete="username" />
-            </Form.Item>
-            <Form.Item
-              name="password"
-              label="登录密码"
-              rules={[
-                { required: true, message: '请输入登录密码' },
-                {
-                  validator: (_, v: string) =>
-                    !v || (v.length >= 8 && v.length <= 20 && /[A-Za-z]/.test(v) && /\d/.test(v))
-                      ? Promise.resolve()
-                      : Promise.reject(new Error('须为 8-20 位且同时包含字母与数字')),
-                },
-              ]}
-            >
-              <Input.Password autoComplete="new-password" />
-            </Form.Item>
-            <Form.Item
-              name="confirm"
-              label="确认密码"
-              dependencies={['password']}
-              rules={[
-                { required: true, message: '请再次输入密码' },
-                ({ getFieldValue }) => ({
-                  validator: (_, v) =>
-                    !v || v === getFieldValue('password')
-                      ? Promise.resolve()
-                      : Promise.reject(new Error('两次输入的密码不一致')),
-                }),
-              ]}
-            >
-              <Input.Password autoComplete="new-password" />
-            </Form.Item>
-            <Form.Item name="real_name" label="姓名" rules={[{ required: true, message: '请输入姓名' }]}>
-              <Input placeholder="虚构姓名" />
-            </Form.Item>
-            <Form.Item
-              name="id_card"
-              label="身份证号"
-              rules={[
-                { required: true, message: '请输入身份证号' },
-                { pattern: /^\d{17}[\dXx]$/, message: '18 位身份证号（末位可为 X）' },
-              ]}
-            >
-              <Input placeholder="虚构证件号，后端校验 GB11643 校验位" maxLength={18} />
-            </Form.Item>
-            <Form.Item
-              name="phone"
-              label="手机号"
-              rules={[
-                { required: true, message: '请输入手机号' },
-                { pattern: /^1[3-9]\d{9}$/, message: '11 位手机号，1[3-9] 开头' },
-              ]}
-            >
-              <Input placeholder="虚构手机号" maxLength={11} />
-            </Form.Item>
-            <Form.Item
-              name="consent"
-              valuePropName="checked"
-              rules={[
-                {
-                  validator: (_, v) =>
-                    v ? Promise.resolve() : Promise.reject(new Error('须阅读并同意隐私条款')),
-                },
-              ]}
-            >
-              <Checkbox>
-                我已阅读并同意{' '}
-                <Typography.Link
-                  onClick={(e) => {
-                    e.preventDefault();
-                    modal.info({
-                      title: `隐私与授权说明（${POLICY_VERSION}）`,
-                      content: <Typography.Paragraph style={{ whiteSpace: 'pre-line' }}>{POLICY_TEXT}</Typography.Paragraph>,
-                      width: 560,
-                    });
-                  }}
-                >
-                  《隐私与授权说明》
-                </Typography.Link>
-              </Checkbox>
-            </Form.Item>
-            <Button type="primary" htmlType="submit" block loading={submitting}>
-              注 册
-            </Button>
-          </Form>
-          <Typography.Link style={{ fontSize: 12 }} onClick={() => navigate('/login')}>
-            已有账号？前往登录
-          </Typography.Link>
-        </Space>
-      </Card>
+            <div>
+              <Typography.Title level={3} style={{ margin: 0 }}>
+                注册 IndBank 账号
+              </Typography.Title>
+              <Typography.Text type="secondary">演示系统 · 请使用虚构身份信息</Typography.Text>
+            </div>
+
+            {error && (
+              <div className="indbank-alert-shake">
+                <Alert type="error" showIcon title="注册失败" description={error} />
+              </div>
+            )}
+
+            <Form layout="vertical" onFinish={onFinish} disabled={submitting}>
+              <Form.Item
+                name="username"
+                label="用户名"
+                rules={[
+                  { required: true, message: '请输入用户名' },
+                  { pattern: /^[A-Za-z0-9_]{4,20}$/, message: '4-20 位字母、数字或下划线' },
+                ]}
+              >
+                <Input placeholder="4-20 位字母、数字或下划线" autoComplete="username" />
+              </Form.Item>
+              <Form.Item
+                name="password"
+                label="登录密码"
+                rules={[
+                  { required: true, message: '请输入登录密码' },
+                  {
+                    validator: (_, v: string) =>
+                      !v || (v.length >= 8 && v.length <= 20 && /[A-Za-z]/.test(v) && /\d/.test(v))
+                        ? Promise.resolve()
+                        : Promise.reject(new Error('须为 8-20 位且同时包含字母与数字')),
+                  },
+                ]}
+              >
+                <Input.Password autoComplete="new-password" />
+              </Form.Item>
+              <Form.Item
+                name="confirm"
+                label="确认密码"
+                dependencies={['password']}
+                rules={[
+                  { required: true, message: '请再次输入密码' },
+                  ({ getFieldValue }) => ({
+                    validator: (_, v) =>
+                      !v || v === getFieldValue('password')
+                        ? Promise.resolve()
+                        : Promise.reject(new Error('两次输入的密码不一致')),
+                  }),
+                ]}
+              >
+                <Input.Password autoComplete="new-password" />
+              </Form.Item>
+              <Form.Item name="real_name" label="姓名" rules={[{ required: true, message: '请输入姓名' }]}>
+                <Input placeholder="虚构姓名" />
+              </Form.Item>
+              <Form.Item
+                name="id_card"
+                label="身份证号"
+                rules={[
+                  { required: true, message: '请输入身份证号' },
+                  { pattern: /^\d{17}[\dXx]$/, message: '18 位身份证号（末位可为 X）' },
+                ]}
+              >
+                <Input placeholder="虚构证件号，后端校验 GB11643 校验位" maxLength={18} />
+              </Form.Item>
+              <Form.Item
+                name="phone"
+                label="手机号"
+                rules={[
+                  { required: true, message: '请输入手机号' },
+                  { pattern: /^1[3-9]\d{9}$/, message: '11 位手机号，1[3-9] 开头' },
+                ]}
+              >
+                <Input placeholder="虚构手机号" maxLength={11} />
+              </Form.Item>
+              <Form.Item
+                name="consent"
+                valuePropName="checked"
+                rules={[
+                  {
+                    validator: (_, v) =>
+                      v ? Promise.resolve() : Promise.reject(new Error('须阅读并同意隐私条款')),
+                  },
+                ]}
+              >
+                <Checkbox>
+                  我已阅读并同意{' '}
+                  <Typography.Link
+                    onClick={(e) => {
+                      e.preventDefault();
+                      modal.info({
+                        title: `隐私与授权说明（${POLICY_VERSION}）`,
+                        content: <Typography.Paragraph style={{ whiteSpace: 'pre-line' }}>{POLICY_TEXT}</Typography.Paragraph>,
+                        width: 560,
+                      });
+                    }}
+                  >
+                    《隐私与授权说明》
+                  </Typography.Link>
+                </Checkbox>
+              </Form.Item>
+              <Button type="primary" htmlType="submit" block size="large" loading={submitting}>
+                注 册
+              </Button>
+            </Form>
+          </Space>
+        </Card>
+      </main>
     </div>
   );
 }

@@ -1,0 +1,851 @@
+/* =====================================================================
+   IndBank 正式前端设计系统（去 AI 模板化 · 浅色金融建筑感）
+   - 中性暖白纸底 (#f5f6f0) + 纯白容器 (#ffffff) + 1px 墨绿灰细线
+   - 单一锐利圆角标尺（12px 容器 / 8px 面板与按钮 / 6px 小控件）
+   - 精密零过冲动效（150ms in / 120ms out / 90ms press），全量遵守 reduced-motion
+   ===================================================================== */
+
+:root {
+  --ib-lime: #b6f24a;
+  --ib-lime-600: #95d426;
+  --ib-lime-100: #ecfad2;
+  --ib-lime-50: #f7fde9;
+  --ib-forest: #0f2a1d;
+  --ib-forest-700: #1b6e3f;
+  --ib-forest-600: #2e5e44;
+  --ib-mint: #2a9d8f;
+  --ib-paper: #f5f6f0;
+  --ib-surface: #ffffff;
+  --ib-sunken: #eff1ea;
+  --ib-line: #dde1d6;
+  --ib-line-strong: #c4cab9;
+  --ib-ink: #0f2a1d;
+  --ib-ink-2: #425449;
+  --ib-ink-3: #66756b;
+  --ib-up: #d63b40;
+  --ib-down: #128547;
+  --ib-font-num: "Bahnschrift", "DIN Alternate", "SF Pro Display", "Segoe UI", "Microsoft YaHei UI", sans-serif;
+  --ib-font-mono: "Cascadia Mono", "Consolas", "SF Mono", monospace;
+
+  /* 圆角统一标尺 */
+  --ib-r-lg: 12px;
+  --ib-r-md: 8px;
+  --ib-r-sm: 6px;
+
+  /* 精密克制动效 Token（零回弹、零过冲） */
+  --ib-ease: cubic-bezier(.2, .8, .2, 1);
+  --ib-ease-enter: cubic-bezier(.22, 1, .36, 1);
+  --ib-dur-in: 150ms;
+  --ib-dur-out: 120ms;
+  --ib-dur-press: 90ms;
+  --ib-dur-base: 260ms;
+  --ib-dur-slow: 460ms;
+  --ib-rise-y: 8px;
+}
+
+.indbank-admin,
+.indbank-admin-auth {
+  --ib-paper: #f2f4ef;
+  --ib-dur-base: 200ms;
+  --ib-rise-y: 5px;
+}
+
+body {
+  background: var(--ib-paper);
+  color: var(--ib-ink);
+  -webkit-font-smoothing: antialiased;
+}
+
+/* ---------------- 关键帧（克制、语义驱动） ---------------- */
+@keyframes ibRiseIn {
+  from { opacity: 0; transform: translateY(var(--ib-rise-y)); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes ibFadeSwap {
+  from { opacity: 0; transform: translateY(4px); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes ibPulseDot {
+  0% { box-shadow: 0 0 0 0 rgba(18, 133, 71, .4); }
+  70% { box-shadow: 0 0 0 6px rgba(18, 133, 71, 0); }
+  100% { box-shadow: 0 0 0 0 rgba(18, 133, 71, 0); }
+}
+@keyframes ibSoftShake {
+  0%, 100% { transform: translateX(0); }
+  25% { transform: translateX(-4px); }
+  55% { transform: translateX(4px); }
+  80% { transform: translateX(-2px); }
+}
+@keyframes ibDrawPath {
+  from { stroke-dashoffset: var(--ib-path-len, 44); }
+  to { stroke-dashoffset: 0; }
+}
+@keyframes ibFlashRing {
+  0% { box-shadow: 0 0 0 0 rgba(149, 212, 38, .48); }
+  100% { box-shadow: 0 0 0 6px rgba(149, 212, 38, 0); }
+}
+@keyframes ibTickStep {
+  from { opacity: .45; transform: translateY(-2px); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes ibGrowX {
+  from { transform: scaleX(0); }
+  to { transform: scaleX(1); }
+}
+@keyframes ibPriceUpFlash {
+  0% { background: rgba(214, 59, 64, .18); }
+  100% { background: transparent; }
+}
+@keyframes ibPriceDownFlash {
+  0% { background: rgba(18, 133, 71, .18); }
+  100% { background: transparent; }
+}
+
+/* ---------------- 应用壳层（用户端 / 管理端，纯实底细线架构） ---------------- */
+.indbank-shell {
+  min-height: 100vh;
+  background: var(--ib-paper) !important;
+}
+
+.indbank-sider {
+  position: sticky !important;
+  top: 0;
+  height: 100vh;
+  overflow-y: auto;
+  border-right: 1px solid var(--ib-line);
+  background: var(--ib-surface) !important;
+}
+.indbank-admin .indbank-sider {
+  background: #fafbf8 !important;
+  border-right: 1px solid var(--ib-line);
+}
+
+.indbank-brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 18px 16px 14px;
+  cursor: pointer;
+  user-select: none;
+}
+.indbank-brand-mark {
+  width: 32px;
+  height: 32px;
+  flex: none;
+  border-radius: var(--ib-r-md);
+  display: grid;
+  place-items: center;
+  background: var(--ib-lime);
+  border: 1px solid rgba(15, 42, 29, .14);
+  color: var(--ib-forest);
+  font-family: var(--ib-font-num);
+  font-weight: 700;
+  font-size: 17px;
+  transition: background var(--ib-dur-in) var(--ib-ease);
+}
+.indbank-brand:hover .indbank-brand-mark {
+  background: #a6e538;
+}
+.indbank-brand-title {
+  font-weight: 700;
+  font-size: 16px;
+  letter-spacing: -.02em;
+  line-height: 1.2;
+  color: var(--ib-forest);
+}
+.indbank-brand-sub {
+  display: block;
+  font-size: 11px;
+  font-weight: 500;
+  color: var(--ib-ink-3);
+}
+
+.indbank-sider .ant-menu-item {
+  transition: background var(--ib-dur-in) var(--ib-ease), color var(--ib-dur-in) var(--ib-ease) !important;
+}
+.indbank-sider .ant-menu-item-selected {
+  font-weight: 600;
+  box-shadow: inset 2px 0 0 var(--ib-forest-700);
+}
+.indbank-sider .ant-menu-item-selected .anticon {
+  color: var(--ib-forest-700) !important;
+}
+.indbank-sider .ant-menu-submenu-title {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--ib-ink-3) !important;
+}
+
+.indbank-topbar {
+  position: sticky;
+  top: 0;
+  z-index: 20;
+  height: 58px !important;
+  line-height: normal !important;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 0 28px !important;
+  background: var(--ib-surface) !important;
+  border-bottom: 1px solid var(--ib-line);
+}
+.indbank-admin .indbank-topbar {
+  background: #fafbf8 !important;
+}
+
+.indbank-crumb {
+  font-size: 13px;
+  color: var(--ib-ink-3);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.indbank-crumb b {
+  color: var(--ib-ink);
+  font-weight: 600;
+}
+
+.indbank-user-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 3px 10px 3px 4px;
+  border-radius: var(--ib-r-md);
+  background: var(--ib-paper);
+  border: 1px solid var(--ib-line);
+}
+.indbank-avatar {
+  width: 26px;
+  height: 26px;
+  border-radius: var(--ib-r-sm);
+  display: grid;
+  place-items: center;
+  font-weight: 700;
+  font-size: 12px;
+  background: var(--ib-lime);
+  color: var(--ib-forest);
+}
+.indbank-admin .indbank-avatar {
+  background: var(--ib-lime-100);
+  color: var(--ib-forest);
+  border: 1px solid #cde5a3;
+}
+
+.indbank-content {
+  padding: 24px 28px 40px;
+  max-width: 1320px;
+  width: 100%;
+  margin: 0 auto;
+}
+
+.indbank-footer {
+  text-align: center;
+  background: transparent !important;
+  color: var(--ib-ink-3) !important;
+  font-size: 12px;
+  padding: 14px 24px 22px !important;
+  border-top: 1px solid var(--ib-line);
+}
+
+/* ---------------- 统一页面抬头 / 一级面板 / 双栏工作台 ---------------- */
+.indbank-page-head {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+  padding-bottom: 16px;
+  border-bottom: 1px solid var(--ib-line);
+}
+.indbank-page-head-title {
+  margin: 0 !important;
+  font-size: 22px !important;
+  line-height: 1.25 !important;
+  font-weight: 600 !important;
+  letter-spacing: -.02em;
+  color: var(--ib-forest) !important;
+}
+.indbank-page-head-desc {
+  margin: 6px 0 0 !important;
+  font-size: 13.5px;
+  line-height: 1.55;
+  color: var(--ib-ink-2);
+  max-width: 64ch;
+}
+
+.indbank-surface-panel {
+  background: var(--ib-surface);
+  border: 1px solid var(--ib-line);
+  border-radius: var(--ib-r-lg);
+  padding: 20px;
+}
+.indbank-surface-panel-tight {
+  background: var(--ib-surface);
+  border: 1px solid var(--ib-line);
+  border-radius: var(--ib-r-lg);
+  padding: 16px;
+}
+
+.indbank-work-split {
+  display: grid;
+  grid-template-columns: minmax(0, 7fr) minmax(300px, 5fr);
+  gap: 20px;
+  align-items: start;
+}
+.indbank-summary-rail {
+  background: var(--ib-surface);
+  border: 1px solid var(--ib-line);
+  border-radius: var(--ib-r-lg);
+  padding: 18px 20px;
+}
+.indbank-summary-rail-title {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--ib-ink-2);
+  margin: 0 0 12px;
+  padding-bottom: 10px;
+  border-bottom: 1px solid var(--ib-line);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.indbank-summary-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 12px;
+  padding: 8px 0;
+  border-bottom: 1px solid #eff1ea;
+  font-size: 13px;
+}
+.indbank-summary-row:last-child {
+  border-bottom: 0;
+}
+.indbank-summary-row > span:first-child {
+  color: var(--ib-ink-3);
+  flex: none;
+}
+.indbank-summary-row > span:last-child {
+  color: var(--ib-ink);
+  text-align: right;
+  font-weight: 500;
+}
+
+/* ---------------- 路由切页与四态入场动效 ---------------- */
+.indbank-page-enter {
+  animation: ibRiseIn var(--ib-dur-base) var(--ib-ease-enter) both;
+}
+.indbank-state-enter {
+  animation: ibFadeSwap var(--ib-dur-base) var(--ib-ease-enter) both;
+}
+
+/* ---------------- Ant Design 组件精细质感收敛 ---------------- */
+.indbank-shell .ant-card {
+  border-color: var(--ib-line);
+  box-shadow: none;
+}
+.indbank-shell .ant-btn {
+  transition: background var(--ib-dur-in) var(--ib-ease), border-color var(--ib-dur-in) var(--ib-ease), color var(--ib-dur-in) var(--ib-ease), transform var(--ib-dur-press) var(--ib-ease) !important;
+}
+.indbank-shell .ant-btn-primary:not(:disabled) {
+  border: 1px solid rgba(15, 42, 29, .16) !important;
+}
+.indbank-shell .ant-btn:not(:disabled):active {
+  transform: scale(.985);
+}
+
+.indbank-shell .ant-table-wrapper .ant-table {
+  border-radius: var(--ib-r-md);
+  overflow: hidden;
+}
+.indbank-shell .ant-table-thead > tr > th {
+  font-size: 12px;
+  font-weight: 600 !important;
+}
+.indbank-shell .ant-table-tbody > tr > td {
+  transition: background var(--ib-dur-out) var(--ib-ease) !important;
+}
+.indbank-shell .ant-statistic-content-value,
+.indbank-money {
+  font-family: var(--ib-font-num);
+  font-variant-numeric: tabular-nums;
+  font-feature-settings: "tnum";
+}
+
+/* 低饱和金融状态灯标签 */
+.indbank-status-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 2px 8px;
+  border-radius: var(--ib-r-sm);
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 1.5;
+  border: 1px solid transparent;
+  white-space: nowrap;
+}
+.indbank-status-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  flex: none;
+}
+.indbank-status-success { background: #eef9f2; border-color: #cbead6; color: #126b39; }
+.indbank-status-success .indbank-status-dot { background: #169c51; }
+.indbank-status-warning { background: #fef8eb; border-color: #f4dfae; color: #9a5d00; }
+.indbank-status-warning .indbank-status-dot { background: #d98b00; }
+.indbank-status-error { background: #fdf0f0; border-color: #f4cbcb; color: #a82428; }
+.indbank-status-error .indbank-status-dot { background: #d63b40; }
+.indbank-status-info { background: #eef7f6; border-color: #c5e5e1; color: #0b6e61; }
+.indbank-status-info .indbank-status-dot { background: #169a88; }
+.indbank-status-neutral { background: #f3f4ef; border-color: #dde1d6; color: #4e5e54; }
+.indbank-status-neutral .indbank-status-dot { background: #819086; }
+
+/* 矢量币种徽标 */
+.indbank-ccy-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  font-weight: 600;
+  color: var(--ib-ink);
+  line-height: 1;
+}
+.indbank-ccy-badge svg {
+  flex: none;
+  display: block;
+}
+
+.indbank-live-dot {
+  display: inline-block;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--ib-down);
+  margin-right: 7px;
+  vertical-align: middle;
+  animation: ibPulseDot 2.4s ease-out infinite;
+}
+
+/* ---------------- 信用卡与借记卡（建筑感纯浅面 + 1px 细框，去渐变去扫光） ---------------- */
+.indbank-credit-card {
+  position: relative;
+  overflow: hidden;
+  border: 1px solid var(--ib-line) !important;
+  border-top: 3px solid var(--ib-lime) !important;
+  background: var(--ib-surface) !important;
+  color: var(--ib-ink);
+  border-radius: var(--ib-r-lg) !important;
+}
+.indbank-credit-card .ant-card-head {
+  border-bottom-color: #ebeee4 !important;
+  color: var(--ib-forest) !important;
+  background: #fafbf7;
+}
+.indbank-credit-card .ant-statistic-title {
+  color: var(--ib-ink-3) !important;
+  font-size: 12px;
+}
+.indbank-credit-card .ant-statistic-content,
+.indbank-credit-card .ant-descriptions-item-label,
+.indbank-credit-card .ant-descriptions-item-content {
+  color: var(--ib-ink) !important;
+}
+
+/* ---------------- 认证分屏页（登录 / 注册，浅色建筑排版 + 真产品 UI 切片窗） ---------------- */
+.indbank-auth {
+  min-height: 100vh;
+  display: grid;
+  grid-template-columns: minmax(0, 1.12fr) minmax(420px, .88fr);
+  background: var(--ib-paper);
+}
+.indbank-auth-art {
+  position: relative;
+  overflow: hidden;
+  background: #eef1e8;
+  border-right: 1px solid var(--ib-line);
+  color: var(--ib-ink);
+  padding: 40px 48px 0;
+  display: flex;
+  flex-direction: column;
+  gap: 28px;
+}
+.indbank-admin-auth .indbank-auth-art {
+  background: #eff2ec;
+}
+.indbank-auth-art h1 {
+  margin: 0;
+  font-size: 36px;
+  line-height: 1.2;
+  font-weight: 600;
+  letter-spacing: -.025em;
+  max-width: 520px;
+  color: var(--ib-forest);
+  animation: ibRiseIn var(--ib-dur-slow) var(--ib-ease-enter) both;
+}
+.indbank-auth-art h1 .ib-muted-half {
+  display: block;
+  margin-top: 6px;
+  font-size: 22px;
+  font-weight: 500;
+  color: var(--ib-ink-3);
+  letter-spacing: -.01em;
+}
+.indbank-auth-art p {
+  margin: 0;
+  color: var(--ib-ink-2);
+  font-size: 14px;
+  max-width: 52ch;
+  line-height: 1.65;
+}
+
+/* 登录页 1:1 真实产品 UI 预览窗（边缘利落裁切） */
+.indbank-auth-preview {
+  margin-top: auto;
+  background: var(--ib-surface);
+  border: 1px solid var(--ib-line);
+  border-bottom: 0;
+  border-radius: 12px 12px 0 0;
+  overflow: hidden;
+  box-shadow: 0 -2px 24px -14px rgba(15, 42, 29, .12);
+  animation: ibRiseIn var(--ib-dur-slow) var(--ib-ease-enter) 70ms both;
+}
+.indbank-auth-preview-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 10px 16px;
+  border-bottom: 1px solid var(--ib-line);
+  background: #fafbf7;
+  font-size: 12px;
+  color: var(--ib-ink-3);
+}
+.indbank-auth-preview-body {
+  padding: 18px 20px 22px;
+  display: grid;
+  gap: 14px;
+}
+.indbank-auth-preview-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 10px 12px;
+  border: 1px solid #ebeee4;
+  border-radius: var(--ib-r-md);
+  background: #ffffff;
+  font-size: 13px;
+}
+
+.indbank-auth-panel {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 36px;
+  background: var(--ib-paper);
+}
+.indbank-auth-card {
+  width: 100%;
+  max-width: 432px;
+  border-radius: var(--ib-r-lg) !important;
+  border-color: var(--ib-line) !important;
+  box-shadow: none;
+  animation: ibRiseIn var(--ib-dur-base) var(--ib-ease-enter) 40ms both;
+}
+.indbank-alert-shake {
+  animation: ibSoftShake 220ms var(--ib-ease);
+}
+
+/* ---------------- 隐私切换 / 多币种账户砖 / 外汇转换器 / 回单 / 3D 翻卡 ---------------- */
+.indbank-sensitive {
+  display: inline-block;
+  transition: filter 180ms var(--ib-ease), opacity 180ms var(--ib-ease);
+}
+.indbank-sensitive.is-masked {
+  filter: blur(7px);
+  opacity: .52;
+  user-select: none;
+}
+.indbank-eye-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 30px;
+  height: 30px;
+  border-radius: var(--ib-r-sm);
+  border: 1px solid var(--ib-line);
+  background: var(--ib-surface);
+  color: var(--ib-ink-2);
+  cursor: pointer;
+  transition: background var(--ib-dur-in) var(--ib-ease), border-color var(--ib-dur-in) var(--ib-ease), color var(--ib-dur-in) var(--ib-ease), transform var(--ib-dur-press) var(--ib-ease);
+}
+.indbank-eye-btn:hover {
+  border-color: var(--ib-line-strong);
+  color: var(--ib-forest);
+  background: var(--ib-sunken);
+}
+.indbank-eye-btn:active {
+  transform: scale(.96);
+}
+
+/* 多币种账户速览砖（仅此可点击卡片支持 2px 悬停抬升） */
+.indbank-wallet-strip {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(192px, 1fr));
+  gap: 12px;
+}
+.indbank-wallet-pod {
+  border-radius: var(--ib-r-lg);
+  padding: 14px 16px;
+  background: var(--ib-surface);
+  border: 1px solid var(--ib-line);
+  cursor: pointer;
+  transition: transform var(--ib-dur-in) var(--ib-ease), border-color var(--ib-dur-in) var(--ib-ease), box-shadow var(--ib-dur-in) var(--ib-ease);
+}
+@media (hover: hover) and (pointer: fine) {
+  .indbank-wallet-pod:hover {
+    transform: translateY(-2px);
+    border-color: var(--ib-line-strong);
+    box-shadow: 0 8px 20px -14px rgba(15, 42, 29, .18);
+  }
+}
+.indbank-wallet-pod:active {
+  transform: scale(.99);
+}
+
+/* Wise 风格外汇转换器（锐利金融比例 + 零过冲旋转） */
+.indbank-fx-converter {
+  background: var(--ib-surface);
+  border: 1px solid var(--ib-line);
+  border-radius: var(--ib-r-lg);
+  padding: 20px;
+}
+.indbank-fx-pod {
+  background: var(--ib-paper);
+  border: 1px solid var(--ib-line);
+  border-radius: var(--ib-r-md);
+  padding: 14px 16px;
+  transition: background var(--ib-dur-in) var(--ib-ease), border-color var(--ib-dur-in) var(--ib-ease), box-shadow var(--ib-dur-in) var(--ib-ease);
+}
+.indbank-fx-pod:focus-within {
+  background: #ffffff;
+  border-color: var(--ib-forest-700);
+  box-shadow: 0 0 0 3px rgba(27, 110, 63, .1);
+}
+.indbank-fx-swap-row {
+  position: relative;
+  height: 12px;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  z-index: 2;
+}
+.indbank-fx-swap-btn {
+  width: 36px;
+  height: 36px;
+  border-radius: var(--ib-r-md);
+  border: 1px solid var(--ib-line-strong);
+  background: #ffffff;
+  color: var(--ib-forest);
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+  transition: transform 240ms var(--ib-ease), background var(--ib-dur-in) var(--ib-ease), border-color var(--ib-dur-in) var(--ib-ease);
+}
+@media (hover: hover) and (pointer: fine) {
+  .indbank-fx-swap-btn:hover {
+    background: var(--ib-lime-100);
+    border-color: var(--ib-forest-700);
+  }
+}
+.indbank-fx-swap-btn:active {
+  transform: scale(.94);
+}
+.indbank-fx-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 11px;
+  border-radius: var(--ib-r-md);
+  background: #ffffff;
+  border: 1px solid var(--ib-line);
+  font-weight: 600;
+  color: var(--ib-forest);
+}
+.indbank-fx-quote-flash {
+  animation: ibFlashRing 560ms var(--ib-ease);
+}
+.indbank-fx-rate-row {
+  cursor: pointer;
+  transition: background var(--ib-dur-out) var(--ib-ease);
+}
+.indbank-fx-rate-row.is-active > td {
+  background: var(--ib-lime-50) !important;
+}
+
+.indbank-countdown-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 2px 9px;
+  border-radius: var(--ib-r-sm);
+  background: var(--ib-lime-100);
+  border: 1px solid #d0e5a9;
+  color: var(--ib-forest);
+  font-size: 12px;
+  font-weight: 600;
+}
+.indbank-countdown-pill b {
+  display: inline-block;
+  font-family: var(--ib-font-num);
+  font-variant-numeric: tabular-nums;
+}
+.indbank-countdown-pill b.is-tick {
+  animation: ibTickStep 180ms var(--ib-ease);
+}
+.indbank-countdown-pill.is-urgent {
+  background: #fdf0f0;
+  border-color: #f4cbcb;
+  color: #a82428;
+}
+.indbank-countdown-pill.is-expired {
+  background: var(--ib-sunken);
+  border-color: var(--ib-line);
+  color: var(--ib-ink-3);
+}
+
+/* 电子回单 SVG 勾线动画（克制实体白底 + 左侧状态色条） */
+.indbank-receipt {
+  border-radius: var(--ib-r-lg) !important;
+  border: 1px solid #cbead6 !important;
+  border-left: 3px solid #169c51 !important;
+  background: #ffffff !important;
+  animation: ibFadeSwap var(--ib-dur-base) var(--ib-ease-enter) both;
+}
+.indbank-check-wrap {
+  width: 36px;
+  height: 36px;
+  border-radius: var(--ib-r-md);
+  background: var(--ib-lime-100);
+  border: 1px solid #cbe49f;
+  display: grid;
+  place-items: center;
+  flex: none;
+}
+.indbank-check-svg {
+  width: 20px;
+  height: 20px;
+  stroke: var(--ib-forest-700);
+  stroke-width: 2.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  fill: none;
+}
+.indbank-check-svg path {
+  --ib-path-len: 40;
+  stroke-dasharray: 40;
+  stroke-dashoffset: 40;
+  animation: ibDrawPath 360ms var(--ib-ease-enter) 90ms forwards;
+}
+
+/* 3D 翻卡与冰霜冻结遮罩（克制阻尼，无扫光） */
+.indbank-card-scene {
+  perspective: 1200px;
+}
+.indbank-card-3d {
+  position: relative;
+  transform-style: preserve-3d;
+  transition: transform 480ms var(--ib-ease-enter);
+}
+.indbank-card-3d.is-flipped {
+  transform: rotateY(180deg);
+}
+.indbank-card-face {
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+}
+.indbank-card-face-back {
+  position: absolute;
+  inset: 0;
+  transform: rotateY(180deg);
+}
+.indbank-card-face-front.is-under {
+  pointer-events: none;
+}
+.indbank-card-3d:not(.is-flipped) .indbank-card-face-back {
+  pointer-events: none;
+}
+.indbank-card-frozen {
+  position: relative;
+  filter: grayscale(.82) saturate(.6);
+  transition: filter 240ms var(--ib-ease);
+}
+.indbank-freeze-veil {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(245, 246, 240, .68);
+  backdrop-filter: blur(4px);
+  -webkit-backdrop-filter: blur(4px);
+  pointer-events: none;
+  animation: ibFadeSwap 220ms var(--ib-ease) both;
+}
+.indbank-freeze-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 5px 12px;
+  border-radius: var(--ib-r-sm);
+  background: #ffffff;
+  border: 1px solid var(--ib-line-strong);
+  color: var(--ib-forest);
+  font-weight: 600;
+  font-size: 12.5px;
+}
+
+/* 额度进度条平滑展开 */
+.indbank-meter {
+  height: 6px;
+  border-radius: 3px;
+  background: #eaede4;
+  overflow: hidden;
+}
+.indbank-meter > span {
+  display: block;
+  height: 100%;
+  border-radius: 3px;
+  background: var(--ib-forest-700);
+  transform-origin: left center;
+  animation: ibGrowX var(--ib-dur-slow) var(--ib-ease-enter) both;
+}
+
+/* 加密行情价格刷新微闪 */
+.indbank-price-up {
+  border-radius: 4px;
+  padding: 1px 4px;
+  animation: ibPriceUpFlash 760ms var(--ib-ease);
+}
+.indbank-price-down {
+  border-radius: 4px;
+  padding: 1px 4px;
+  animation: ibPriceDownFlash 760ms var(--ib-ease);
+}
+
+@media (max-width: 992px) {
+  .indbank-work-split { grid-template-columns: 1fr; }
+}
+@media (max-width: 960px) {
+  .indbank-auth { grid-template-columns: 1fr; }
+  .indbank-auth-art { display: none; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: .01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: .01ms !important;
+  }
+  .indbank-check-svg path { stroke-dashoffset: 0 !important; }
+}

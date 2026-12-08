@@ -1,0 +1,470 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-state="ready" data-submit="ok">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>审批中心 · IndBank 管理后台设计模型</title>
+<link rel="stylesheet" href="styles.css">
+</head>
+<body class="admin">
+<div class="app">
+  <!-- ============ 管理端深色侧栏（B3 沉稳变体） ============ -->
+  <aside class="side" aria-label="管理后台导航">
+    <a class="brand" href="index.html"><span class="brand-mark">i</span><span><span class="brand-name">IndBank Admin</span><span class="brand-sub">银行工作人员后台</span></span></a>
+    <details class="nav-group" open>
+      <summary>运营监控</summary>
+      <a class="nav-item" href="admin-dashboard.html"><svg class="i" viewBox="0 0 24 24"><path d="M4 19V5M4 19h16M8 15l4-4 3 3 5-6"/></svg>运营看板</a>
+      <span class="nav-item is-off" aria-disabled="true" title="原型未实现"><svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 3v9l6 4"/></svg>业务统计<em>未实现</em></span>
+      <span class="nav-item is-off" aria-disabled="true" title="原型未实现"><svg class="i" viewBox="0 0 24 24"><path d="M22 12h-4l-3 9L9 3l-3 9H2"/></svg>环境自检<em>未实现</em></span>
+    </details>
+    <details class="nav-group" open>
+      <summary>审批与客群</summary>
+      <a class="nav-item is-active" href="admin-approvals.html" aria-current="page"><svg class="i" viewBox="0 0 24 24"><path d="M9 11l3 3L22 4M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>审批中心 <span class="pill pill-lime no-dot" style="margin-left:auto;height:18px;font-size:11px;padding:0 7px">5</span></a>
+      <span class="nav-item is-off" aria-disabled="true" title="原型未实现"><svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c1-4 4-6 8-6s7 2 8 6"/></svg>用户管理<em>未实现</em></span>
+      <span class="nav-item is-off" aria-disabled="true" title="原型未实现"><svg class="i" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 10h18"/></svg>账户管理<em>未实现</em></span>
+    </details>
+    <details class="nav-group">
+      <summary>交易与基础数据</summary>
+      <span class="nav-item is-off" aria-disabled="true" title="原型未实现"><svg class="i" viewBox="0 0 24 24"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/></svg>全行交易查询<em>未实现</em></span>
+      <span class="nav-item is-off" aria-disabled="true" title="原型未实现"><svg class="i" viewBox="0 0 24 24"><ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M3 5v14c0 1.7 4 3 9 3s9-1.3 9-3V5"/></svg>基础数据维护<em>未实现</em></span>
+      <span class="nav-item is-off" aria-disabled="true" title="原型未实现"><svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>限额配置<em>未实现</em></span>
+    </details>
+    <details class="nav-group">
+      <summary>行情、任务与审计</summary>
+      <span class="nav-item is-off" aria-disabled="true" title="原型未实现"><svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M3 12h18"/></svg>行情与系统<em>未实现</em></span>
+      <span class="nav-item is-off" aria-disabled="true" title="原型未实现"><svg class="i" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>批量任务<em>未实现</em></span>
+      <span class="nav-item is-off" aria-disabled="true" title="原型未实现"><svg class="i" viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/></svg>日志与审计<em>未实现</em></span>
+    </details>
+    <div class="side-foot">
+      <a class="nav-item" href="admin-login.html"><svg class="i" viewBox="0 0 24 24"><path d="M15 4h4v16h-4M10 8l-4 4 4 4M6 12h11"/></svg>退出管理后台</a>
+      <p>管理端沉稳变体 · 高信息密度<br>审核记录 1:1 不可重复审批</p>
+    </div>
+  </aside>
+
+  <div class="main">
+    <header class="topbar">
+      <nav class="crumbs" aria-label="面包屑"><a href="admin-dashboard.html" class="link" style="font-weight:600;color:var(--ink-3)">运营监控</a><span>/</span><span>审批与客群</span><span>/</span><b>审批中心</b></nav>
+      <div class="topbar-right">
+        <span class="pill pill-warn">待审核 5 笔</span>
+        <div class="user-chip"><span class="avatar">管</span><span>admin<small>超级管理员</small></span></div>
+      </div>
+    </header>
+
+    <main class="content">
+      <div class="page-head">
+        <div>
+          <h1>通用审批中心（A-05 / A-06）</h1>
+          <p>统一受理开户、解挂、解冻、销户、信用卡、实名变更与钱包地址变更（7 类业务）；驳回必填理由，每笔申请仅产生一条最终审核记录（重复审核返回 40901）。</p>
+        </div>
+        <div class="row">
+          <span class="tag">点击左侧行切换右侧审核详情</span>
+        </div>
+      </div>
+
+      <!-- 筛选条（成功态展示） -->
+      <section class="card" style="padding:14px 18px;margin-bottom:20px" data-show="ready" aria-label="审核筛选">
+        <div class="row-between wrap">
+          <div class="filters">
+            <button class="chip" type="button" aria-pressed="true" data-status-filter="PENDING">待审核 <span class="n">5</span></button>
+            <button class="chip" type="button" aria-pressed="false" data-status-filter="APPROVED">已通过 <span class="n">1</span></button>
+            <button class="chip" type="button" aria-pressed="false" data-status-filter="REJECTED">已驳回 <span class="n">1</span></button>
+            <button class="chip" type="button" aria-pressed="false" data-status-filter="ALL">全部 <span class="n">7</span></button>
+          </div>
+          <div class="filters">
+            <select class="select" aria-label="按业务类型筛选" id="bizFilter">
+              <option value="ALL">全部 7 类业务</option>
+              <option value="ACCOUNT_OPEN">开户 ACCOUNT_OPEN</option>
+              <option value="UNLOSS">解挂 UNLOSS</option>
+              <option value="UNFREEZE">解冻 UNFREEZE</option>
+              <option value="CLOSE_ACCOUNT">销户 CLOSE_ACCOUNT</option>
+              <option value="CREDIT_CARD">信用卡 CREDIT_CARD</option>
+              <option value="REAL_NAME_CHANGE">实名变更 REAL_NAME_CHANGE</option>
+              <option value="WALLET_CHANGE">钱包地址 WALLET_CHANGE</option>
+            </select>
+            <input class="input" type="search" placeholder="搜索审核号 / 申请人" aria-label="搜索审核号或申请人">
+            <button class="btn btn-soft btn-sm" type="button" id="resetFilterBtn">重置</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- 主工作台：左列表 + 右吸顶审核详情面板 -->
+      <div class="split" data-show="ready">
+        <section class="card card-flush" aria-label="审核队列列表">
+          <div class="table-wrap">
+            <table class="table" id="approvalTable">
+              <thead>
+                <tr><th>审核号</th><th>业务类型</th><th>申请人</th><th>状态</th><th>申请时间</th><th class="right">操作</th></tr>
+              </thead>
+              <tbody>
+                <tr class="is-selected" data-apv="apv-unloss" data-status="PENDING" data-biz="UNLOSS">
+                  <td class="mono"><b>APV2026120700000019</b></td>
+                  <td><span class="tag">解挂</span></td>
+                  <td>test_u000001 <span class="small muted">李*凡</span></td>
+                  <td><span class="pill pill-warn">待审核</span></td>
+                  <td class="muted">12-07 19:15</td>
+                  <td class="right"><button class="btn btn-primary btn-sm" type="button">审核</button></td>
+                </tr>
+                <tr data-apv="apv-credit" data-status="PENDING" data-biz="CREDIT_CARD">
+                  <td class="mono"><b>APV2026120700000021</b></td>
+                  <td><span class="tag">信用卡</span></td>
+                  <td>demo_b <span class="small muted">王*华</span></td>
+                  <td><span class="pill pill-warn">待审核</span></td>
+                  <td class="muted">12-07 18:40</td>
+                  <td class="right"><button class="btn btn-soft btn-sm" type="button">审核</button></td>
+                </tr>
+                <tr data-apv="apv-open" data-status="PENDING" data-biz="ACCOUNT_OPEN">
+                  <td class="mono"><b>APV2026120700000022</b></td>
+                  <td><span class="tag">开户</span></td>
+                  <td>reg_test01 <span class="small muted">周*</span></td>
+                  <td><span class="pill pill-warn">待审核</span></td>
+                  <td class="muted">12-07 17:52</td>
+                  <td class="right"><button class="btn btn-soft btn-sm" type="button">审核</button></td>
+                </tr>
+                <tr data-apv="apv-wallet" data-status="PENDING" data-biz="WALLET_CHANGE">
+                  <td class="mono"><b>APV2026120700000023</b></td>
+                  <td><span class="tag">钱包地址</span></td>
+                  <td>test_u000001 <span class="small muted">李*凡</span></td>
+                  <td><span class="pill pill-warn">待审核</span></td>
+                  <td class="muted">12-07 16:30</td>
+                  <td class="right"><button class="btn btn-soft btn-sm" type="button">审核</button></td>
+                </tr>
+                <tr data-apv="apv-close" data-status="PENDING" data-biz="CLOSE_ACCOUNT">
+                  <td class="mono"><b>APV2026120700000024</b></td>
+                  <td><span class="tag">销户</span></td>
+                  <td>demo_a <span class="small muted">张*明</span></td>
+                  <td><span class="pill pill-warn">待审核</span></td>
+                  <td class="muted">12-07 15:18</td>
+                  <td class="right"><button class="btn btn-soft btn-sm" type="button">审核</button></td>
+                </tr>
+                <tr data-apv="apv-done" data-status="APPROVED" data-biz="ACCOUNT_OPEN">
+                  <td class="mono">APV2026120700000018</td>
+                  <td><span class="tag">开户</span></td>
+                  <td>demo_a <span class="small muted">张*明</span></td>
+                  <td><span class="pill pill-ok">已通过</span></td>
+                  <td class="muted">12-07 14:02</td>
+                  <td class="right"><button class="btn btn-soft btn-sm" type="button">查看</button></td>
+                </tr>
+                <tr data-apv="apv-rej" data-status="REJECTED" data-biz="REAL_NAME_CHANGE">
+                  <td class="mono">APV2026120700000017</td>
+                  <td><span class="tag">实名变更</span></td>
+                  <td>reg_test02 <span class="small muted">赵*</span></td>
+                  <td><span class="pill pill-danger">已驳回</span></td>
+                  <td class="muted">12-07 11:25</td>
+                  <td class="right"><button class="btn btn-soft btn-sm" type="button">查看</button></td>
+                </tr>
+              </tbody>
+            </table>
+            <div class="table-foot">
+              <span>共 7 条审核记录 · 身份证号仅脱敏显示，管理端不提供完整身份证查看（D2）</span>
+              <div class="pager"><button type="button" disabled aria-label="上一页">‹</button><button type="button" aria-current="page">1</button><button type="button" disabled aria-label="下一页">›</button></div>
+            </div>
+          </div>
+        </section>
+
+        <!-- 右侧吸顶审核详情面板（A-06） -->
+        <aside class="card sticky" id="detailPanel" aria-label="审核详情面板">
+          <div class="card-head">
+            <div>
+              <h3 id="d-no" class="mono">APV2026120700000019</h3>
+              <span class="small muted" id="d-biz-label">解挂申请 · UNLOSS</span>
+            </div>
+            <span class="pill pill-warn" id="d-status">待审核</span>
+          </div>
+
+          <dl class="kv" style="margin-bottom:16px">
+            <dt>申请人</dt><dd id="d-applicant">test_u000001（李*凡 · 138****5678）</dd>
+            <dt>业务对象</dt><dd id="d-target" class="mono">6222 **** **** 1005（HKD / LOST）</dd>
+            <dt>申请时间</dt><dd id="d-time">2026-12-07 19:15:04</dd>
+            <dt>申请详情</dt><dd id="d-detail">卡片已找回，本人核验无异常，申请将 HKD 账户与借记卡由 LOST 恢复为 ACTIVE。</dd>
+            <dt>前置核查</dt><dd id="d-check"><span class="pill pill-ok">通过</span> 审核期间账户保持 LOST 原状态（BR-ACC-02）</dd>
+          </dl>
+
+          <!-- 信用卡专用审批额度输入（选中 CREDIT_CARD 时显示） -->
+          <div class="field" id="creditLimitBox" hidden style="margin-bottom:12px">
+            <label class="field-label" for="apv-limit">审批额度（元，5,000–50,000）<span class="req">*</span></label>
+            <input class="input" id="apv-limit" type="text" value="20000.00" placeholder="须在卡产品额度范围内">
+            <span class="help">通过后立即建卡，账单日每月 5 日、还款日每月 25 日（BR-CARD-01）</span>
+          </div>
+
+          <!-- 待审核操作区 -->
+          <div class="stack-sm" id="pendingActionBox">
+            <div class="field">
+              <label class="field-label" for="apv-reason">审核意见（通过可选 / 驳回必填）</label>
+              <textarea class="textarea" id="apv-reason" maxlength="255" placeholder="填写审核说明；驳回时必须填写明确理由…"></textarea>
+            </div>
+            <div class="row">
+              <button class="btn btn-danger-ghost grow" type="button" id="btnReject">驳回申请</button>
+              <button class="btn btn-primary grow" type="button" id="btnApprove">审核通过</button>
+            </div>
+            <p class="small muted">通过后业务动作同事务立即生效并写审计日志；重复审批后端返回 40901「已处理」。</p>
+          </div>
+
+          <!-- 已完结只读提示 -->
+          <div class="banner banner-info" id="doneReadonlyBox" hidden>
+            <svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 16v-4M12 8h.01"/></svg>
+            <div><b>该审核单已终结（只读）</b><span id="d-final-note">审核人 admin · 已于 2026-12-07 14:10 完成处理，不可重复审核（40901）。</span></div>
+          </div>
+        </aside>
+      </div>
+
+      <!-- 加载/空/失败态 -->
+      <div class="split" data-show="loading" aria-busy="true">
+        <div class="card stack-sm"><span class="skel skel-row"></span><span class="skel skel-row"></span><span class="skel skel-row"></span><span class="skel skel-row"></span></div>
+        <div class="card stack-sm"><span class="skel skel-title"></span><span class="skel skel-row"></span><span class="skel skel-row"></span></div>
+      </div>
+      <section class="card state-block" data-show="empty">
+        <div class="state-icon empty"><svg class="i" viewBox="0 0 24 24"><path d="M9 11l3 3L22 4"/></svg></div>
+        <h3>当前筛选条件下暂无审核记录</h3>
+        <p>所有待办申请已处理完毕，或尝试重置业务类型与状态筛选条件。</p>
+        <div class="row"><button class="btn btn-dark" type="button" data-set="state" data-val="ready">查看全部记录</button></div>
+      </section>
+      <section class="card state-block" data-show="error">
+        <div class="state-icon error"><svg class="i" viewBox="0 0 24 24"><path d="M12 3l10 18H2zM12 10v5M12 18h.01"/></svg></div>
+        <h3>审核队列加载失败</h3>
+        <p>未能获取审核列表，请重试。若权限不足将返回 40301。</p>
+        <div class="row"><button class="btn btn-dark" type="button" data-set="state" data-val="ready">重新加载</button></div>
+        <span class="err-code">请求号 req-20261207-000815 · 错误码 50000</span>
+      </section>
+
+      <footer class="page-foot">
+        <span><b>页面</b> A-05 审核列表 · A-06 审核详情（同屏合并）</span>
+        <span><b>FR</b> <code>FR-ADM-02</code> <code>FR-ACCT-02</code> <code>FR-ACCT-06</code> <code>FR-ACCT-07</code> <code>FR-ACCT-08</code> <code>FR-CARD-02</code></span>
+        <span><b>接口</b> <code>GET /admin/approvals</code> <code>GET /admin/approvals/{id}</code> <code>POST /admin/approvals/{id}/approve</code> <code>POST /admin/approvals/{id}/reject</code></span>
+      </footer>
+    </main>
+  </div>
+</div>
+
+<!-- ============ 审核通过二次确认弹窗 ============ -->
+<dialog class="dlg" id="dlg-approve" aria-labelledby="dlg-apv-ok-title">
+  <div class="dlg-body">
+    <div class="dlg-icon"><svg class="i" viewBox="0 0 24 24"><path d="M5 12l5 5L20 7"/></svg></div>
+    <h2 id="dlg-apv-ok-title">确认审核通过？</h2>
+    <p class="lead">通过后业务变更将立即同事务生效，且写入不可篡改审计日志。</p>
+    <dl class="kv">
+      <dt>审核编号</dt><dd class="mono" id="m-ok-no">APV2026120700000019</dd>
+      <dt>业务类型</dt><dd id="m-ok-biz">解挂申请 · UNLOSS</dd>
+      <dt>生效动作</dt><dd id="m-ok-effect">账户与借记卡恢复为 ACTIVE，并由 trg_account_status_log 自动留痕。</dd>
+    </dl>
+  </div>
+  <div class="dlg-foot">
+    <button class="btn btn-soft" type="button" data-close>取消</button>
+    <button class="btn btn-primary" type="button" data-confirm data-ok="审核已通过，业务状态同步生效并写入审计日志" data-fail="该申请已被处理，禁止重复审核（错误码 40901）">确认通过</button>
+  </div>
+</dialog>
+
+<!-- ============ 审核驳回二次确认弹窗 ============ -->
+<dialog class="dlg" id="dlg-reject" aria-labelledby="dlg-apv-rej-title">
+  <div class="dlg-body">
+    <div class="dlg-icon danger"><svg class="i" viewBox="0 0 24 24"><path d="M12 3l10 18H2zM12 10v5M12 18h.01"/></svg></div>
+    <h2 id="dlg-apv-rej-title">确认驳回该申请？</h2>
+    <p class="lead">驳回后理由将永久保留并反馈给申请人，业务对象维持原状态，用户可重新提交申请。</p>
+    <dl class="kv">
+      <dt>审核编号</dt><dd class="mono" id="m-rej-no">APV2026120700000019</dd>
+      <dt>驳回理由</dt><dd id="m-rej-reason">—</dd>
+    </dl>
+  </div>
+  <div class="dlg-foot">
+    <button class="btn btn-soft" type="button" data-close>取消</button>
+    <button class="btn btn-danger" type="button" data-confirm data-ok="已驳回申请，驳回理由已记录审计" data-fail="该申请已处理或状态冲突（错误码 40901）">确认驳回</button>
+  </div>
+</dialog>
+
+<!-- ============ 原型控制条（非产品界面） ============ -->
+<aside class="proto" aria-label="原型控制条（非产品界面）">
+  <div class="proto-title"><span>PROTOTYPE · 原型控制</span><span class="row"><button type="button" data-replay>重播动效</button><a href="index.html">目录</a><button type="button" data-proto-fold>收起</button></span></div>
+  <div class="proto-row"><span>查询态</span><button type="button" data-set="state" data-val="ready">成功</button><button type="button" data-set="state" data-val="loading">加载</button><button type="button" data-set="state" data-val="empty">空</button><button type="button" data-set="state" data-val="error">失败</button></div>
+  <div class="proto-row"><span>审批模拟</span><button type="button" data-set="submit" data-val="ok">正常生效</button><button type="button" data-set="submit" data-val="fail">重复40901</button></div>
+</aside>
+
+<script>
+(function () {
+  var root = document.documentElement;
+  function sync(name) {
+    var v = root.getAttribute('data-' + name);
+    document.querySelectorAll('[data-set="' + name + '"]').forEach(function (b) {
+      b.setAttribute('aria-pressed', String(b.getAttribute('data-val') === v));
+    });
+  }
+  ['state', 'submit'].forEach(sync);
+
+  var RECORDS = {
+    'apv-unloss': {
+      no: 'APV2026120700000019', biz: '解挂申请 · UNLOSS', status: 'PENDING', statusText: '待审核', pill: 'pill-warn',
+      applicant: 'test_u000001（李*凡 · 138****5678）', target: '6222 **** **** 1005（HKD / LOST）', time: '2026-12-07 19:15:04',
+      detail: '卡片已找回，本人核验无异常，申请将 HKD 账户与借记卡由 LOST 恢复为 ACTIVE。',
+      check: '审核期间账户保持 LOST 原状态（BR-ACC-02）', effect: '账户与借记卡恢复为 ACTIVE，并由 trg_account_status_log 自动留痕。'
+    },
+    'apv-credit': {
+      no: 'APV2026120700000021', biz: '信用卡申请 · CREDIT_CARD', status: 'PENDING', statusText: '待审核', pill: 'pill-warn',
+      applicant: 'demo_b（王*华 · 139****2045）', target: 'IndBank 金卡（额度范围 5,000–50,000）', time: '2026-12-07 18:40:12',
+      detail: '职业：软件工程师 · 年收入：280,000.00 CNY · 首次申请，无已持信用卡。',
+      check: '名下无正常或待审核信用卡（符合 BR-CARD-01）', effect: '按核定审批额度建卡，账单日每月 5 日、到期还款日每月 25 日。', isCredit: true
+    },
+    'apv-open': {
+      no: 'APV2026120700000022', biz: '开户申请 · ACCOUNT_OPEN', status: 'PENDING', statusText: '待审核', pill: 'pill-warn',
+      applicant: 'reg_test01（周* · 137****9910）', target: 'APP2026120700000041（EUR 欧元活期）', time: '2026-12-07 17:52:33',
+      detail: '申请开立欧元活期账户，同意《隐私与演示环境条款》。',
+      check: '同用户同币种唯一性校验通过（D1 active_marker）', effect: '自动生成 16 位账户号 + 19 位 Luhn 借记卡，初始余额 0.00 EUR。'
+    },
+    'apv-wallet': {
+      no: 'APV2026120700000023', biz: '钱包地址变更 · WALLET_CHANGE', status: 'PENDING', statusText: '待审核', pill: 'pill-warn',
+      applicant: 'test_u000001（李*凡 · 138****5678）', target: 'Ethereum · 0x71C7656EC7ab88b098defB751B7401B5f6d8976F', time: '2026-12-07 16:30:09',
+      detail: '绑定自有公开地址用于展示（CP11 变更历史独立行记录）。',
+      check: 'EIP-55 校验通过；仅公开地址，不存储私钥助记词（BR-CR-05）', effect: '更新 user_wallet_address 稳定行，仅作展示用途。'
+    },
+    'apv-close': {
+      no: 'APV2026120700000024', biz: '销户申请 · CLOSE_ACCOUNT', status: 'PENDING', statusText: '待审核', pill: 'pill-warn',
+      applicant: 'demo_a（张*明 · 136****4412）', target: '6222 **** **** 2019（GBP / ACTIVE）', time: '2026-12-07 15:18:45',
+      detail: '长期闲置外币户申请销户。',
+      check: '余额 0.00、无未结清产品、无在途交易、状态 ACTIVE（BR-ACC-04 全绿）', effect: '账户与借记卡同步置为终态 CLOSED，历史流水永久保留不删除。'
+    },
+    'apv-done': {
+      no: 'APV2026120700000018', biz: '开户申请 · ACCOUNT_OPEN', status: 'APPROVED', statusText: '已通过', pill: 'pill-ok',
+      applicant: 'demo_a（张*明 · 136****4412）', target: '6222 **** **** 2020（USD / ACTIVE）', time: '2026-12-07 14:02:11',
+      detail: '美元活期开户申请，已完成建户发卡。',
+      check: '已办结', finalNote: '审核人 admin 于 2026-12-07 14:10:05 通过；重复审批将返回 40901。'
+    },
+    'apv-rej': {
+      no: 'APV2026120700000017', biz: '实名变更 · REAL_NAME_CHANGE', status: 'REJECTED', statusText: '已驳回', pill: 'pill-danger',
+      applicant: 'reg_test02（赵* · 135****8821）', target: '身份证 110101********1234', time: '2026-12-07 11:25:00',
+      detail: '申请更正实名信息。',
+      check: '已驳回（不展示完整身份证号 D2）', finalNote: '审核人 admin 于 2026-12-07 11:40:12 驳回，理由：提交佐证信息不完整。'
+    }
+  };
+  var current = RECORDS['apv-unloss'];
+
+  function renderDetail(key) {
+    var r = RECORDS[key];
+    if (!r) return;
+    current = r;
+    document.getElementById('d-no').textContent = r.no;
+    document.getElementById('d-biz-label').textContent = r.biz;
+    var st = document.getElementById('d-status');
+    st.className = 'pill ' + r.pill;
+    st.textContent = r.statusText;
+    document.getElementById('d-applicant').textContent = r.applicant;
+    document.getElementById('d-target').textContent = r.target;
+    document.getElementById('d-time').textContent = r.time;
+    document.getElementById('d-detail').textContent = r.detail;
+    document.getElementById('d-check').innerHTML = '<span class="pill pill-ok">核验</span> ' + r.check;
+    document.getElementById('creditLimitBox').hidden = !r.isCredit;
+    var isPending = r.status === 'PENDING';
+    document.getElementById('pendingActionBox').hidden = !isPending;
+    document.getElementById('doneReadonlyBox').hidden = isPending;
+    if (r.finalNote) document.getElementById('d-final-note').textContent = r.finalNote;
+    document.getElementById('apv-reason').value = '';
+    var panel = document.getElementById('detailPanel');
+    if (panel) { panel.classList.remove('panel-swap'); void panel.offsetWidth; panel.classList.add('panel-swap'); }
+  }
+
+  function shake(el) {
+    el.classList.remove('is-shake'); void el.offsetWidth; el.classList.add('is-shake');
+  }
+
+  function toast(msg, isErr) {
+    var host = document.querySelector('.toast-host');
+    if (!host) { host = document.createElement('div'); host.className = 'toast-host'; host.setAttribute('role', 'status'); document.body.appendChild(host); }
+    var t = document.createElement('div');
+    t.className = 'toast' + (isErr ? ' is-error' : '');
+    t.innerHTML = '<svg class="i" viewBox="0 0 24 24"><path d="' + (isErr ? 'M12 3l10 18H2zM12 10v5M12 18h.01' : 'M5 12l5 5L20 7') + '"/></svg><span></span>';
+    t.lastChild.textContent = msg;
+    host.appendChild(t);
+    setTimeout(function () { t.remove(); }, 3400);
+  }
+
+  function applyFilters() {
+    var activeChip = document.querySelector('[data-status-filter][aria-pressed="true"]');
+    var st = activeChip ? activeChip.getAttribute('data-status-filter') : 'ALL';
+    var biz = document.getElementById('bizFilter').value;
+    document.querySelectorAll('#approvalTable tbody tr').forEach(function (tr) {
+      var okSt = st === 'ALL' || tr.getAttribute('data-status') === st;
+      var okBiz = biz === 'ALL' || tr.getAttribute('data-biz') === biz;
+      tr.hidden = !(okSt && okBiz);
+    });
+  }
+
+  document.getElementById('bizFilter').addEventListener('change', applyFilters);
+  document.getElementById('resetFilterBtn').addEventListener('click', function () {
+    document.getElementById('bizFilter').value = 'ALL';
+    document.querySelectorAll('[data-status-filter]').forEach(function (c) { c.setAttribute('aria-pressed', String(c.getAttribute('data-status-filter') === 'ALL')); });
+    applyFilters();
+  });
+
+  document.getElementById('btnApprove').addEventListener('click', function () {
+    if (current.isCredit) {
+      var limEl = document.getElementById('apv-limit');
+      var lim = limEl.value.trim();
+      var n = Number(lim);
+      if (!/^\d+(\.\d{1,2})?$/.test(lim) || n < 5000 || n > 50000) {
+        limEl.classList.add('is-error');
+        shake(limEl);
+        toast('信用卡通过须填写 5,000–50,000 元审批额度（最多 2 位小数）', true);
+        limEl.focus();
+        return;
+      }
+      limEl.classList.remove('is-error');
+    }
+    document.getElementById('m-ok-no').textContent = current.no;
+    document.getElementById('m-ok-biz').textContent = current.biz;
+    document.getElementById('m-ok-effect').textContent = current.effect || '通过后立即生效。';
+    document.getElementById('dlg-approve').showModal();
+  });
+
+  document.getElementById('btnReject').addEventListener('click', function () {
+    var reasonEl = document.getElementById('apv-reason');
+    var reason = reasonEl.value.trim();
+    if (!reason) {
+      reasonEl.classList.add('is-error');
+      shake(reasonEl);
+      reasonEl.focus();
+      toast('驳回必须填写理由（BR-ADM / FR-ADM-02）', true);
+      return;
+    }
+    reasonEl.classList.remove('is-error');
+    document.getElementById('m-rej-no').textContent = current.no;
+    document.getElementById('m-rej-reason').textContent = reason;
+    document.getElementById('dlg-reject').showModal();
+  });
+
+  document.addEventListener('click', function (e) {
+    var el = e.target.closest('[data-set]');
+    if (el) { root.setAttribute('data-' + el.getAttribute('data-set'), el.getAttribute('data-val')); sync(el.getAttribute('data-set')); return; }
+    if ((el = e.target.closest('[data-replay]'))) {
+      root.classList.add('anim-reset'); void root.offsetHeight; root.classList.remove('anim-reset'); return;
+    }
+    if ((el = e.target.closest('[data-proto-fold]'))) {
+      var p = el.closest('.proto'); p.classList.toggle('is-collapsed');
+      el.textContent = p.classList.contains('is-collapsed') ? '展开' : '收起'; return;
+    }
+    if ((el = e.target.closest('[data-status-filter]'))) {
+      el.parentElement.querySelectorAll('[data-status-filter]').forEach(function (c) { c.setAttribute('aria-pressed', String(c === el)); });
+      applyFilters(); return;
+    }
+    if ((el = e.target.closest('#approvalTable tbody tr'))) {
+      document.querySelectorAll('#approvalTable tbody tr').forEach(function (tr) { tr.classList.remove('is-selected'); });
+      el.classList.add('is-selected');
+      renderDetail(el.getAttribute('data-apv')); return;
+    }
+    if ((el = e.target.closest('[data-close]'))) { el.closest('dialog').close(); return; }
+    if ((el = e.target.closest('[data-confirm]'))) {
+      var btn = el, dlg = el.closest('dialog');
+      var lock = dlg ? dlg.querySelectorAll('[data-close]') : [];
+      var orig = btn.textContent;
+      btn.classList.add('is-busy'); btn.disabled = true; btn.textContent = '正在提交，请勿重复点击';
+      lock.forEach(function (b) { b.disabled = true; });
+      setTimeout(function () {
+        btn.classList.remove('is-busy'); btn.disabled = false; btn.textContent = orig;
+        lock.forEach(function (b) { b.disabled = false; });
+        if (dlg) dlg.close();
+        if (root.getAttribute('data-submit') === 'fail') { toast(btn.getAttribute('data-fail') || '操作失败', true); return; }
+        toast(btn.getAttribute('data-ok') || '操作成功');
+      }, 900);
+    }
+  });
+
+  applyFilters();
+})();
+</script>
+</body>
+</html>

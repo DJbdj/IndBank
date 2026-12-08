@@ -1,15 +1,17 @@
 import { useState } from 'react';
-import { Alert, App, Button, Card, Form, Input, Space, Typography } from 'antd';
+import { Alert, App, Button, Card, ConfigProvider, Form, Input, Space, Tag, Typography } from 'antd';
 import { LockOutlined, UserOutlined } from '@ant-design/icons';
 import { useNavigate } from 'react-router-dom';
+import CurrencyBadge from '@/components/CurrencyBadge';
 import { useAuthStore } from '@/features/auth/store';
 import { BizError } from '@/services/http';
+import { adminTheme, userTheme } from '@/styles/antdTheme';
 import type { Endpoint } from '@/types/api';
 
 /**
- * 登录页（B3 最小闭环入口，用户端 /login 与管理端 /admin/login 共用）。
+ * 登录页（用户端 /login 与管理端 /admin/login 共用，浅色建筑排版 + 真产品 UI 预览窗）。
  * 双端入口隔离（DF-27）：普通用户凭据不能登录管理端，后端校验。
- * 提交期间禁用按钮；失败给明确原因（组件验收表第 2、3 项）。
+ * 提交期间禁用按钮；失败给明确原因。
  */
 export default function LoginPage({ endpoint }: { endpoint: Endpoint }) {
   const navigate = useNavigate();
@@ -39,73 +41,198 @@ export default function LoginPage({ endpoint }: { endpoint: Endpoint }) {
   };
 
   return (
-    <div
-      style={{
-        minHeight: '100vh',
-        display: 'flex',
-        alignItems: 'center',
-        justifyContent: 'center',
-        background: isAdmin ? '#14213d' : '#1a4b8c',
-        padding: 24,
-      }}
-    >
-      <Card style={{ width: 400, maxWidth: '100%' }}>
-        <Space orientation="vertical" size={16} style={{ width: '100%' }}>
-          <div style={{ textAlign: 'center' }}>
-            <Typography.Title level={3} style={{ margin: 0 }}>
-              IndBank {isAdmin ? '管理后台' : '个人网上银行'}
-            </Typography.Title>
-            <Typography.Text type="secondary">
-              {isAdmin ? '银行工作人员入口' : '个人用户入口'} · 演示系统，不涉及真实资金
-            </Typography.Text>
+    <ConfigProvider theme={isAdmin ? adminTheme : userTheme}>
+      <div className={isAdmin ? 'indbank-auth indbank-admin-auth' : 'indbank-auth'}>
+        <section className="indbank-auth-art" aria-label="IndBank 产品概览">
+          <div className="indbank-brand" style={{ padding: 0, cursor: 'default' }}>
+            <span className="indbank-brand-mark">i</span>
+            <div>
+              <div className="indbank-brand-title">
+                {isAdmin ? 'IndBank Admin' : 'IndBank'}
+              </div>
+              <span className="indbank-brand-sub">
+                {isAdmin ? '银行工作人员运营后台' : '个人网上银行'}
+              </span>
+            </div>
           </div>
 
-          {error && <Alert type="error" showIcon title="登录失败" description={error} />}
-
-          <Form
-            layout="vertical"
-            onFinish={onFinish}
-            disabled={submitting}
-            initialValues={{ username: '', password: '' }}
-          >
-            <Form.Item
-              name="username"
-              label="用户名 / 手机号"
-              rules={[{ required: true, message: '请输入用户名或手机号' }]}
-            >
-              <Input prefix={<UserOutlined />} placeholder="用户名或手机号" autoComplete="username" />
-            </Form.Item>
-            <Form.Item
-              name="password"
-              label="登录密码"
-              rules={[{ required: true, message: '请输入登录密码' }]}
-            >
-              <Input.Password
-                prefix={<LockOutlined />}
-                placeholder="登录密码"
-                autoComplete="current-password"
-              />
-            </Form.Item>
-            <Button type="primary" htmlType="submit" block loading={submitting}>
-              登 录
-            </Button>
-          </Form>
-
-          <Typography.Text type="secondary" style={{ fontSize: 12 }}>
-            演示账号：{isAdmin ? 'admin / Admin@12345（首登须改密）' : 'demo_a 或 demo_b / Demo@12345'}
-          </Typography.Text>
-          {!isAdmin && (
-            <Space size={16}>
-              <Typography.Link style={{ fontSize: 12 }} onClick={() => navigate('/register')}>
-                没有账号？立即注册
-              </Typography.Link>
-              <Typography.Link style={{ fontSize: 12 }} onClick={() => navigate('/admin/login')}>
-                银行工作人员？前往管理端登录
-              </Typography.Link>
-            </Space>
+          {isAdmin ? (
+            <>
+              <div>
+                <h1>
+                  后台运营与风控审核
+                  <span className="ib-muted-half">双端会话隔离，全量审批与参数变更留痕。</span>
+                </h1>
+                <p style={{ marginTop: 14 }}>
+                  普通用户凭据禁止登录管理端。开户、解挂解冻、销户、信用卡授信、实名与钱包地址变更统一归口审核队列，账务流水保持只读不可篡改。
+                </p>
+              </div>
+              <div className="indbank-auth-preview">
+                <div className="indbank-auth-preview-bar">
+                  <span style={{ fontWeight: 600, color: 'var(--ib-ink)' }}>后台权限与合规边界</span>
+                  <span>仅限授权工作人员</span>
+                </div>
+                <div className="indbank-auth-preview-body">
+                  <div className="indbank-auth-preview-row">
+                    <span style={{ fontWeight: 600, color: 'var(--ib-ink)' }}>集中审批覆盖</span>
+                    <span style={{ fontSize: 12, color: 'var(--ib-ink-3)' }}>开户 · 解挂解冻 · 销户 · 信用卡 · 实名 · 钱包</span>
+                  </div>
+                  <div className="indbank-auth-preview-row">
+                    <span style={{ fontWeight: 600, color: 'var(--ib-ink)' }}>账务只读红线</span>
+                    <span style={{ fontSize: 12, color: 'var(--ib-ink-3)' }}>严禁直接改余额或物理删除流水</span>
+                  </div>
+                  <div className="indbank-auth-preview-row">
+                    <span style={{ fontWeight: 600, color: 'var(--ib-ink)' }}>会话与审计隔离</span>
+                    <span style={{ fontSize: 12, color: 'var(--ib-ink-3)' }}>独立管理端会话 · 全量操作留痕</span>
+                  </div>
+                </div>
+              </div>
+            </>
+          ) : (
+            <>
+              <div>
+                <h1>
+                  多币种活期与外汇管理
+                  <span className="ib-muted-half">账户余额、结购汇与账单还款在同一工作台完成。</span>
+                </h1>
+                <p style={{ marginTop: 14 }}>
+                  登录后可查看本人名下多币种活期账户、办理行内转账与结购汇，并管理借记卡与信用卡账单。未登录状态下不展示任何个人账务信息。
+                </p>
+              </div>
+              <div className="indbank-auth-preview">
+                <div className="indbank-auth-preview-bar">
+                  <span style={{ fontWeight: 600, color: 'var(--ib-ink)' }}>系统开放活期币种与服务规则</span>
+                  <span>公开业务说明</span>
+                </div>
+                <div className="indbank-auth-preview-body">
+                  <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', gap: 8 }}>
+                    {(['CNY', 'USD', 'EUR', 'JPY', 'GBP', 'HKD'] as const).map((ccy) => (
+                      <div
+                        key={ccy}
+                        style={{
+                          padding: '8px 10px',
+                          border: '1px solid #ebeee4',
+                          borderRadius: 8,
+                          background: '#fafbf7',
+                        }}
+                      >
+                        <CurrencyBadge code={ccy} showName size={18} />
+                      </div>
+                    ))}
+                  </div>
+                  <div className="indbank-auth-preview-row">
+                    <span style={{ fontWeight: 600, color: 'var(--ib-ink)' }}>费率与清算口径</span>
+                    <span style={{ fontSize: 12, color: 'var(--ib-ink-3)' }}>行内转账与结购汇 0 手续费 · 实时入账</span>
+                  </div>
+                  <div className="indbank-auth-preview-row">
+                    <span style={{ fontWeight: 600, color: 'var(--ib-ink)' }}>外汇牌价来源</span>
+                    <span style={{ fontSize: 12, color: 'var(--ib-ink-3)' }}>中国银行当日发布牌价 · 60 秒锁价校验</span>
+                  </div>
+                  <div className="indbank-auth-preview-row">
+                    <span style={{ fontWeight: 600, color: 'var(--ib-ink)' }}>资金安全核验</span>
+                    <span style={{ fontSize: 12, color: 'var(--ib-ink-3)' }}>动账须 6 位交易密码与二次确认</span>
+                  </div>
+                </div>
+              </div>
+            </>
           )}
-        </Space>
-      </Card>
-    </div>
+        </section>
+
+        <main className="indbank-auth-panel">
+          <Card className="indbank-auth-card">
+            <Space orientation="vertical" size={16} style={{ width: '100%' }}>
+              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+                <Tag
+                  color={isAdmin ? '#ecfad2' : '#b6f24a'}
+                  style={{
+                    color: '#0f2a1d',
+                    border: '1px solid #cde5a3',
+                    fontWeight: 600,
+                    paddingInline: 10,
+                    margin: 0,
+                  }}
+                >
+                  {isAdmin ? '银行工作人员入口' : '个人用户入口'}
+                </Tag>
+                <Typography.Link
+                  style={{ fontSize: 12, fontWeight: 500 }}
+                  onClick={() => navigate(isAdmin ? '/login' : '/admin/login')}
+                >
+                  {isAdmin ? '← 个人用户入口' : '前往管理端登录'}
+                </Typography.Link>
+              </div>
+
+              <div>
+                <Typography.Title level={3} style={{ margin: 0, fontWeight: 600, letterSpacing: '-.02em' }}>
+                  IndBank {isAdmin ? '管理后台' : '个人网上银行'}
+                </Typography.Title>
+                <Typography.Text type="secondary" style={{ fontSize: 13 }}>
+                  {isAdmin ? '银行工作人员入口' : '个人用户入口'} · 演示系统，不涉及真实资金
+                </Typography.Text>
+              </div>
+
+              {error && (
+                <div className="indbank-alert-shake">
+                  <Alert type="error" showIcon title="登录失败" description={error} />
+                </div>
+              )}
+
+              <Form
+                layout="vertical"
+                onFinish={onFinish}
+                disabled={submitting}
+                initialValues={{ username: '', password: '' }}
+              >
+                <Form.Item
+                  name="username"
+                  label="用户名 / 手机号"
+                  rules={[{ required: true, message: '请输入用户名或手机号' }]}
+                >
+                  <Input prefix={<UserOutlined />} placeholder="用户名或手机号" autoComplete="username" />
+                </Form.Item>
+                <Form.Item
+                  name="password"
+                  label="登录密码"
+                  rules={[{ required: true, message: '请输入登录密码' }]}
+                >
+                  <Input.Password
+                    prefix={<LockOutlined />}
+                    placeholder="登录密码"
+                    autoComplete="current-password"
+                  />
+                </Form.Item>
+                <Button type="primary" htmlType="submit" block size="large" loading={submitting}>
+                  登 录
+                </Button>
+              </Form>
+
+              <div
+                style={{
+                  background: '#f8f9f5',
+                  border: '1px solid var(--ib-line)',
+                  borderRadius: 8,
+                  padding: '9px 12px',
+                  fontSize: 12,
+                  color: 'var(--ib-ink-2)',
+                }}
+              >
+                演示账号：{isAdmin ? 'admin / Admin@12345（首登须改密）' : 'demo_a 或 demo_b / Demo@12345'}
+              </div>
+
+              {!isAdmin && (
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                  <Typography.Link style={{ fontSize: 12, fontWeight: 500 }} onClick={() => navigate('/register')}>
+                    没有账号？立即注册
+                  </Typography.Link>
+                  <Typography.Text type="secondary" style={{ fontSize: 12 }}>
+                    连续失败 5 次锁定 15 分钟
+                  </Typography.Text>
+                </div>
+              )}
+            </Space>
+          </Card>
+        </main>
+      </div>
+    </ConfigProvider>
   );
 }

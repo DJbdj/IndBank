@@ -33,7 +33,21 @@ export default function MiniChart({
   }, []);
 
   useEffect(() => {
-    chartRef.current?.setOption(option, true);
+    if (!chartRef.current) return;
+    const reduced =
+      typeof window !== 'undefined' &&
+      typeof window.matchMedia === 'function' &&
+      window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    chartRef.current.setOption(
+      {
+        color: ['#1b6e3f', '#2a9d8f', '#d98b00', '#5c6b61', '#95d426', '#4a7c9b'],
+        animation: !reduced,
+        animationDuration: reduced ? 0 : 480,
+        animationEasing: 'cubicOut',
+        ...option,
+      },
+      true,
+    );
   }, [option]);
 
   return <div ref={ref} style={{ width: '100%', height }} />;

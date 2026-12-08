@@ -75,6 +75,29 @@ if command -v systemctl >/dev/null 2>&1 && ! systemctl is-active --quiet mariadb
   echo "[WARN] MariaDB 未在运行，/api/health/db 将失败。启动: sudo systemctl start mariadb"
 fi
 
+# 5) 加密货币价格采集（随后端启动首采一次，在线期间每小时刷新一次；随后端退出自动终止）
+#    可用环境变量覆盖：
+#      INDBANK_CRYPTO_PRICE_COLLECTOR=0      关闭随启动采集
+#      INDBANK_CRYPTO_PRICE_INTERVAL=3600    刷新周期秒数（默认 3600 = 1 小时）
+#      INDBANK_CRYPTO_PRICE_LOG=<路径>       采集日志路径
+PRICE_COLLECTOR="$ROOT/scripts/win/crypto-price-collector.py"
+PRICE_ENABLED="${INDBANK_CRYPTO_PRICE_COLLECTOR:-1}"
+PRICE_INTERVAL="${INDBANK_CRYPTO_PRICE_INTERVAL:-3600}"
+PRICE_LOG="${INDBANK_CRYPTO_PRICE_LOG:-$ROOT/scripts/win/logs/price.log}"
+if [ "$PRICE_ENABLED" != "0" ]; then
+  if [ -f "$PRICE_COLLECTOR" ] && command -v python3 >/dev/null 2>&1; then
+    python3 "$PRICE_COLLECTOR" \
+      --loop "$PRICE_INTERVAL" \
+      --config "$CFG" \
+      --watch-pid "$$" \
+      --initial-delay 2 \
+      --log-file "$PRICE_LOG" &
+    echo "→ 加密行情 : 启动首采 + 每 ${PRICE_INTERVAL}s 刷新（PID=$!，随后端退出自动停止）"
+  else
+    echo "[WARN] 跳过加密价格采集（缺少 python3 或 $PRICE_COLLECTOR）"
+  fi
+fi
+
 echo ""
 echo "→ 启动 API: http://127.0.0.1:8080"
 echo "  (mirrored 模式下 Windows 亦可直接访问 localhost:8080)"

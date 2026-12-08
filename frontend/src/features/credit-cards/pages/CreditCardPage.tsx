@@ -14,8 +14,10 @@ import {
   Tabs,
   Typography,
 } from 'antd';
+import { LockOutlined, RetweetOutlined } from '@ant-design/icons';
 import type { TableProps } from 'antd';
 import AmountText from '@/components/AmountText';
+import PageHeader from '@/components/PageHeader';
 import PageState from '@/components/PageState';
 import QueryTableShell from '@/components/QueryTableShell';
 import StatusTag from '@/components/StatusTag';
@@ -67,6 +69,7 @@ export default function CreditCardPage() {
   const [accountId, setAccountId] = useState<string>();
   const [amount, setAmount] = useState('');
   const [tradePwd, setTradePwd] = useState('');
+  const [flipped, setFlipped] = useState<Record<string, boolean>>({});
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -227,15 +230,11 @@ export default function CreditCardPage() {
   const hasPending = applications.some((a) => a.status === 'PENDING');
 
   return (
-    <Space orientation="vertical" size={16} style={{ width: '100%' }}>
-      <div>
-        <Typography.Title level={4} style={{ margin: 0 }}>
-          信用卡
-        </Typography.Title>
-        <Typography.Paragraph type="secondary" style={{ margin: '4px 0 0' }}>
-          每人限一张正常卡；账单日每月 5 日、还款日 25 日；消费占用额度，还款恢复额度。
-        </Typography.Paragraph>
-      </div>
+    <Space orientation="vertical" size={20} style={{ width: '100%' }}>
+      <PageHeader
+        title="信用卡"
+        description="每人限持一张正常信用卡；账单日为每月 5 日、到期还款日为每月 25 日；消费实时占用额度，还款即刻恢复。"
+      />
       <Tabs
         activeKey={tab}
         onChange={setTab}
@@ -263,33 +262,135 @@ export default function CreditCardPage() {
                   {cards.length === 0 && applications.length === 0 && (
                     <Typography.Text type="secondary">尚未持有信用卡，点击上方按钮申请。</Typography.Text>
                   )}
-                  {cards.map((c) => (
-                    <Card key={c.public_id} size="small" title={`${c.product_name}（${c.card_no}）`} extra={<StatusTag status={c.status} />}>
-                      <Space size={32} wrap>
-                        <Statistic
-                          title="总额度"
-                          valueRender={() => <AmountText value={c.total_limit} strong />}
-                        />
-                        <Statistic
-                          title="已用额度"
-                          valueRender={() => <AmountText value={c.used_limit} />}
-                        />
-                        <Statistic
-                          title="可用额度"
-                          valueRender={() => <AmountText value={c.available_limit} strong />}
-                        />
-                        <Descriptions
-                          size="small"
-                          column={1}
-                          items={[
-                            { key: 'bill', label: '账单日', children: `每月 ${c.bill_day} 日` },
-                            { key: 'due', label: '还款日', children: `每月 ${c.due_day} 日` },
-                            { key: 'issued', label: '发卡时间', children: formatDateTime(c.issued_at) },
-                          ]}
-                        />
-                      </Space>
-                    </Card>
-                  ))}
+                  {cards.map((c) => {
+                    const isFlipped = Boolean(flipped[c.public_id]);
+                    const isFrozen = c.status === 'LOST' || c.status === 'FROZEN';
+                    // 仅用于额度进度条可视化宽度（0~100），业务额度数值仍由后端 Decimal 字符串直出
+                    const totalNum = Number(c.total_limit);
+                    const usedNum = Number(c.used_limit);
+                    const usedPct =
+                      totalNum > 0 && Number.isFinite(usedNum)
+                        ? Math.min(100, Math.max(0, Math.round((usedNum / totalNum) * 100)))
+                        : 0;
+                    const toggleFlip = () =>
+                      setFlipped((prev) => ({ ...prev, [c.public_id]: !prev[c.public_id] }));
+
+                    return (
+                      <div key={c.public_id} className="indbank-card-scene">
+                        <div className={`indbank-card-3d${isFlipped ? ' is-flipped' : ''}`}>
+                          <div className={`indbank-card-face indbank-card-face-front${isFlipped ? ' is-under' : ''}`}>
+                            <Card
+                              size="small"
+                              className={`${c.status === 'ACTIVE' ? 'indbank-credit-card' : 'indbank-credit-card indbank-card-frozen'}`}
+                              title={`${c.product_name}（${c.card_no}）`}
+                              extra={
+                                <Space size={8}>
+                                  <StatusTag status={c.status} />
+                                  <Button
+                                    size="small"
+                                    icon={<RetweetOutlined />}
+                                    onClick={toggleFlip}
+                                  >
+                                    翻转卡背
+                                  </Button>
+                                </Space>
+                              }
+                            >
+                              {isFrozen && (
+                                <div className="indbank-freeze-veil">
+                                  <span className="indbank-freeze-badge">
+                                    <LockOutlined />
+                                    {c.status === 'LOST' ? '已挂失 · 交易锁定' : '已冻结 · 暂停消费'}
+                                  </span>
+                                </div>
+                              )}
+                              <Space orientation="vertical" size={14} style={{ width: '100%' }}>
+                                <Space size={32} wrap>
+                                  <Statistic
+                                    title="总额度"
+                                    valueRender={() => <AmountText value={c.total_limit} strong animate />}
+                                  />
+                                  <Statistic
+                                    title="已用额度"
+                                    valueRender={() => <AmountText value={c.used_limit} animate />}
+                                  />
+                                  <Statistic
+                                    title="可用额度"
+                                    valueRender={() => <AmountText value={c.available_limit} strong animate />}
+                                  />
+                                  <Descriptions
+                                    size="small"
+                                    column={1}
+                                    items={[
+                                      { key: 'bill', label: '账单日', children: `每月 ${c.bill_day} 日` },
+                                      { key: 'due', label: '还款日', children: `每月 ${c.due_day} 日` },
+                                      { key: 'issued', label: '发卡时间', children: formatDateTime(c.issued_at) },
+                                    ]}
+                                  />
+                                </Space>
+                                <div>
+                                  <div
+                                    style={{
+                                      display: 'flex',
+                                      justifyContent: 'space-between',
+                                      fontSize: 12,
+                                      color: 'var(--ib-ink-2)',
+                                      marginBottom: 6,
+                                    }}
+                                  >
+                                    <span>额度已使用 {usedPct}%</span>
+                                    <span>账单日每月 {c.bill_day} 日 · 还款日 {c.due_day} 日</span>
+                                  </div>
+                                  <div className="indbank-meter">
+                                    <span style={{ width: `${usedPct}%` }} />
+                                  </div>
+                                </div>
+                              </Space>
+                            </Card>
+                          </div>
+
+                          <div className="indbank-card-face indbank-card-face-back">
+                            <Card
+                              size="small"
+                              className="indbank-credit-card"
+                              style={{ height: '100%' }}
+                              title="卡片背面信息 · IndBank Security"
+                              extra={
+                                <Button
+                                  size="small"
+                                  type="primary"
+                                  icon={<RetweetOutlined />}
+                                  onClick={toggleFlip}
+                                >
+                                  返回正面
+                                </Button>
+                              }
+                            >
+                              <div
+                                style={{
+                                  height: 28,
+                                  margin: '0 -12px 14px',
+                                  background: 'rgba(15, 42, 29, .08)',
+                                  borderTop: '1px solid rgba(15, 42, 29, .08)',
+                                  borderBottom: '1px solid rgba(15, 42, 29, .08)',
+                                }}
+                              />
+                              <Space orientation="vertical" size={8} style={{ width: '100%' }}>
+                                <div style={{ display: 'flex', justifyContent: 'space-between', flexWrap: 'wrap', gap: 12 }}>
+                                  <span>卡片等级：{c.card_level}</span>
+                                  <span>安全提示：本演示卡不包含真实 CVV 与线下刷卡功能</span>
+                                </div>
+                                <Typography.Text style={{ color: 'var(--ib-ink-2)', fontSize: 12 }}>
+                                  消费交易即时扣减可用额度并记录账单明细；每月 {c.bill_day} 日批处理出账，
+                                  {c.due_day} 日为到期还款日，还款成功即刻恢复可用额度。
+                                </Typography.Text>
+                              </Space>
+                            </Card>
+                          </div>
+                        </div>
+                      </div>
+                    );
+                  })}
                   {applications.length > 0 && (
                     <Table<CreditCardApplicationItem>
                       rowKey="public_id"

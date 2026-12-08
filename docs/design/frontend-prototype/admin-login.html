@@ -1,0 +1,184 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-state="ready" data-submit="ok">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>管理后台登录 · IndBank 设计模型</title>
+<link rel="stylesheet" href="styles.css">
+</head>
+<body class="admin-auth">
+<div class="auth">
+  <!-- ============ 左侧沉稳深色品牌区 ============ -->
+  <section class="auth-art" aria-label="IndBank 管理后台">
+    <div class="auth-blob" style="width:400px;height:400px;right:-140px;bottom:-120px;background:rgba(182,242,74,.10)"></div>
+
+    <a class="brand" href="index.html" style="position:relative;z-index:1;padding:0">
+      <span class="brand-mark">i</span>
+      <span><span class="brand-name">IndBank Admin</span><span class="brand-sub">银行工作人员运营与审核后台</span></span>
+    </a>
+
+    <div style="position:relative;z-index:1;margin-top:auto">
+      <h1>严谨审慎，<br><em>全程留痕</em>的后台治理。</h1>
+      <p>独立管理端鉴权入口与双端会话隔离（Cookie <code class="mono" style="color:var(--lime)">indbank_admin_sid</code>）。普通用户凭据禁止登录管理端，任何越权访问统一返回 40301 并写入审计日志。</p>
+      <div class="auth-facts">
+        <div><b>7 类审批</b><span>开户·解挂·解冻·销户·信用卡·实名·钱包</span></div>
+        <div><b>只读账务</b><span>严禁直接修改余额或删除流水</span></div>
+        <div><b>100% 审计</b><span>登录·审核·批处理·参数变更不可篡改</span></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ 右侧管理端登录表单 ============ -->
+  <main class="auth-panel">
+    <div class="auth-card">
+      <div class="row-between" style="margin-bottom:18px">
+        <span class="pill pill-dark no-dot">银行工作人员入口</span>
+        <a class="link small" href="user-login.html">← 个人用户入口</a>
+      </div>
+
+      <h2>登录管理后台</h2>
+      <p class="sub">仅限授权管理员角色登录；首次登录须完成强制改密。</p>
+
+      <!-- 正常表单态 -->
+      <div class="stack-sm" data-show="ready">
+        <form class="stack-sm" id="adminLoginForm" novalidate>
+          <div class="field">
+            <label class="field-label" for="a-name">管理员账号 <span class="req">*</span></label>
+            <input class="input" id="a-name" type="text" value="admin" placeholder="管理员用户名" autocomplete="username" required>
+          </div>
+
+          <div class="field">
+            <label class="field-label" for="a-pwd">登录密码 <span class="req">*</span></label>
+            <input class="input" id="a-pwd" type="password" value="Admin@CP12345" placeholder="管理员登录密码" autocomplete="current-password" required>
+            <span class="help">Argon2id 哈希校验 · 连续失败 5 次锁定 15 分钟</span>
+          </div>
+
+          <button class="btn btn-dark btn-lg btn-block" type="submit" id="adminLoginBtn" style="margin-top:6px">
+            进入运营管理后台
+          </button>
+        </form>
+
+        <div class="banner banner-info" style="margin-top:8px">
+          <svg class="i" viewBox="0 0 24 24"><path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/></svg>
+          <div>
+            <b>双端隔离与演示账号</b>
+            测试账号：<span class="mono">admin</span> / <span class="mono">Admin@CP12345</span>（初始化首登触发 <span class="mono">must_change_password=true</span> 强制改密）。若使用普通用户账号登录，后端返回 <b>40301「该账号无管理端登录权限」</b>。
+          </div>
+        </div>
+
+        <div class="auth-links">
+          <a class="link" href="index.html">← 返回原型目录</a>
+          <a class="link" href="admin-dashboard.html">跳过登录预览看板 →</a>
+        </div>
+      </div>
+
+      <!-- 加载态 -->
+      <div class="stack-sm" data-show="loading" aria-busy="true" style="padding:12px 0">
+        <span class="skel skel-line" style="width:120px"></span>
+        <span class="skel skel-row" style="height:52px"></span>
+        <span class="skel skel-line" style="width:100px"></span>
+        <span class="skel skel-row" style="height:52px"></span>
+        <span class="skel skel-row" style="height:56px;border-radius:999px;margin-top:8px"></span>
+      </div>
+
+      <!-- 空/未授权会话态 -->
+      <div class="state-block" data-show="empty" style="padding:28px 16px">
+        <div class="state-icon empty"><svg class="i" viewBox="0 0 24 24"><path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/></svg></div>
+        <h3>管理会话已过期</h3>
+        <p>为保障运营数据安全，管理后台空闲 30 分钟后自动退出，请重新认证。</p>
+        <div class="row"><button class="btn btn-dark" type="button" data-set="state" data-val="ready">重新登录</button></div>
+      </div>
+
+      <!-- 失败态：普通用户越权 40301 -->
+      <div class="stack-sm" data-show="error">
+        <div class="banner banner-danger">
+          <svg class="i" viewBox="0 0 24 24"><path d="M12 3l10 18H2zM12 10v5M12 18h.01"/></svg>
+          <div>
+            <b>无权访问（错误码 40301）</b>
+            该账号无管理端登录权限。普通个人用户请前往「个人用户入口」登录，本次越权尝试已写入审计日志。
+          </div>
+        </div>
+        <div class="field">
+          <label class="field-label" for="a-name-err">管理员账号 <span class="req">*</span></label>
+          <input class="input is-error" id="a-name-err" type="text" value="test_u000001" aria-invalid="true">
+          <span class="help-error">角色校验失败：role=USER 不允许访问管理端（FR-AUTH-03）</span>
+        </div>
+        <div class="row" style="margin-top:6px">
+          <button class="btn btn-dark grow" type="button" data-set="state" data-val="ready">切换管理员账号</button>
+          <a class="btn btn-ghost" href="user-login.html">去用户端登录</a>
+        </div>
+        <span class="err-code">请求号 req-20261207-000604 · 错误码 40301</span>
+      </div>
+
+      <footer class="page-foot" style="margin-top:32px;padding-bottom:16px">
+        <span><b>页面</b> A-01 管理员登录</span>
+        <span><b>FR</b> <code>FR-AUTH-03</code> <code>FR-AUTH-08</code> <code>FR-SYS-01</code></span>
+        <span><b>接口</b> <code>POST /admin/auth/login</code></span>
+        <span><b>会话</b> HttpOnly Cookie <code>indbank_admin_sid</code> · Origin 校验</span>
+      </footer>
+    </div>
+  </main>
+</div>
+
+<!-- ============ 原型控制条（非产品界面） ============ -->
+<aside class="proto" aria-label="原型控制条（非产品界面）">
+  <div class="proto-title"><span>PROTOTYPE · 原型控制</span><span class="row"><button type="button" data-replay>重播动效</button><a href="index.html">目录</a><button type="button" data-proto-fold>收起</button></span></div>
+  <div class="proto-row"><span>页面态</span><button type="button" data-set="state" data-val="ready">正常</button><button type="button" data-set="state" data-val="loading">加载</button><button type="button" data-set="state" data-val="empty">会话过期</button><button type="button" data-set="state" data-val="error">越权40301</button></div>
+  <div class="proto-row"><span>提交模拟</span><button type="button" data-set="submit" data-val="ok">登录成功</button><button type="button" data-set="submit" data-val="fail">无权40301</button></div>
+</aside>
+
+<script>
+(function () {
+  var root = document.documentElement;
+  function sync(name) {
+    var v = root.getAttribute('data-' + name);
+    document.querySelectorAll('[data-set="' + name + '"]').forEach(function (b) {
+      b.setAttribute('aria-pressed', String(b.getAttribute('data-val') === v));
+    });
+  }
+  ['state', 'submit'].forEach(sync);
+
+  function toast(msg, isErr) {
+    var host = document.querySelector('.toast-host');
+    if (!host) { host = document.createElement('div'); host.className = 'toast-host'; host.setAttribute('role', 'status'); document.body.appendChild(host); }
+    var t = document.createElement('div');
+    t.className = 'toast' + (isErr ? ' is-error' : '');
+    t.innerHTML = '<svg class="i" viewBox="0 0 24 24"><path d="' + (isErr ? 'M12 3l10 18H2zM12 10v5M12 18h.01' : 'M5 12l5 5L20 7') + '"/></svg><span></span>';
+    t.lastChild.textContent = msg;
+    host.appendChild(t);
+    setTimeout(function () { t.remove(); }, 3200);
+  }
+
+  document.addEventListener('click', function (e) {
+    var el = e.target.closest('[data-set]');
+    if (el) { root.setAttribute('data-' + el.getAttribute('data-set'), el.getAttribute('data-val')); sync(el.getAttribute('data-set')); return; }
+    if ((el = e.target.closest('[data-replay]'))) {
+      root.classList.add('anim-reset'); void root.offsetHeight; root.classList.remove('anim-reset'); return;
+    }
+    if ((el = e.target.closest('[data-proto-fold]'))) {
+      var p = el.closest('.proto'); p.classList.toggle('is-collapsed');
+      el.textContent = p.classList.contains('is-collapsed') ? '展开' : '收起';
+    }
+  });
+
+  var form = document.getElementById('adminLoginForm');
+  if (form) {
+    form.addEventListener('submit', function (e) {
+      e.preventDefault();
+      var btn = document.getElementById('adminLoginBtn');
+      btn.classList.add('is-busy'); btn.disabled = true; btn.textContent = '正在校验管理员权限…';
+      setTimeout(function () {
+        btn.classList.remove('is-busy'); btn.disabled = false; btn.textContent = '进入运营管理后台';
+        if (root.getAttribute('data-submit') === 'fail') {
+          toast('该账号无管理端登录权限（错误码 40301）', true);
+          return;
+        }
+        toast('欢迎，admin（超级管理员）· 正在进入运营看板');
+        setTimeout(function () { location.href = 'admin-dashboard.html'; }, 700);
+      }, 800);
+    });
+  }
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,388 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-state="ready" data-submit="ok" data-mask="off">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>账户总览 · IndBank 设计模型</title>
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<div class="app">
+  <!-- ============ 用户端侧栏（A4：分组可折叠，未实现页面置灰） ============ -->
+  <aside class="side" aria-label="主导航">
+    <a class="brand" href="index.html"><span class="brand-mark">i</span><span><span class="brand-name">IndBank</span><span class="brand-sub">个人网上银行</span></span></a>
+    <details class="nav-group" open>
+      <summary>总览</summary>
+      <a class="nav-item is-active" href="user-overview.html" aria-current="page"><svg class="i" viewBox="0 0 24 24"><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg>账户总览</a>
+      <span class="nav-item is-off" aria-disabled="true" title="原型未实现"><svg class="i" viewBox="0 0 24 24"><path d="M4 19V5M4 19h16M8 15l4-4 3 3 5-6"/></svg>统计报表<em>未实现</em></span>
+    </details>
+    <details class="nav-group" open>
+      <summary>转账与支付</summary>
+      <a class="nav-item" href="user-transfer.html"><svg class="i" viewBox="0 0 24 24"><path d="M7 7h13l-4-4M17 17H4l4 4"/></svg>转账</a>
+      <span class="nav-item is-off" aria-disabled="true" title="原型未实现"><svg class="i" viewBox="0 0 24 24"><path d="M4 9l1-5h14l1 5M4 9v11h16V9M4 9h16M9 20v-6h6v6"/></svg>商户消费<em>未实现</em></span>
+      <span class="nav-item is-off" aria-disabled="true" title="原型未实现"><svg class="i" viewBox="0 0 24 24"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/></svg>交易记录<em>未实现</em></span>
+      <span class="nav-item is-off" aria-disabled="true" title="原型未实现"><svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c1-4 4-6 8-6s7 2 8 6"/></svg>常用收款人<em>未实现</em></span>
+    </details>
+    <details class="nav-group" open>
+      <summary>账户与卡</summary>
+      <a class="nav-item" href="user-cards.html"><svg class="i" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 10h18"/></svg>我的卡片</a>
+      <span class="nav-item is-off" aria-disabled="true" title="原型未实现"><svg class="i" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>开户申请<em>未实现</em></span>
+      <span class="nav-item is-off" aria-disabled="true" title="原型未实现"><svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>交易限额<em>未实现</em></span>
+    </details>
+    <details class="nav-group">
+      <summary>投资（存款·理财·基金）</summary>
+      <span class="nav-item is-off" aria-disabled="true" title="原型未实现"><svg class="i" viewBox="0 0 24 24"><path d="M12 3l9 5-9 5-9-5zM3 13l9 5 9-5"/></svg>定期存款<em>未实现</em></span>
+      <span class="nav-item is-off" aria-disabled="true" title="原型未实现"><svg class="i" viewBox="0 0 24 24"><path d="M4 19V5M4 19h16M8 15l4-4 3 3 5-6"/></svg>理财产品<em>未实现</em></span>
+      <span class="nav-item is-off" aria-disabled="true" title="原型未实现"><svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 3v9l6 4"/></svg>基金<em>未实现</em></span>
+    </details>
+    <details class="nav-group" open>
+      <summary>外汇与加密</summary>
+      <a class="nav-item" href="user-forex.html"><svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18"/></svg>外汇兑换</a>
+      <a class="nav-item" href="user-crypto.html"><svg class="i" viewBox="0 0 24 24"><path d="M9 6h5a3 3 0 0 1 0 6H9zm0 6h6a3 3 0 0 1 0 6H9zM9 4v16M12 4v2M12 18v2"/></svg>加密行情与交易</a>
+    </details>
+    <details class="nav-group">
+      <summary>安全与设置</summary>
+      <span class="nav-item is-off" aria-disabled="true" title="原型未实现"><svg class="i" viewBox="0 0 24 24"><path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/></svg>安全中心<em>未实现</em></span>
+      <span class="nav-item is-off" aria-disabled="true" title="原型未实现"><svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c1-4 4-6 8-6s7 2 8 6"/></svg>个人资料<em>未实现</em></span>
+    </details>
+    <div class="side-foot">
+      <a class="nav-item" href="user-login.html"><svg class="i" viewBox="0 0 24 24"><path d="M15 4h4v16h-4M10 8l-4 4 4 4M6 12h11"/></svg>退出登录</a>
+      <p>IndBank 设计模型 · 静态原型<br>灰色项为原型未实现页面</p>
+    </div>
+  </aside>
+
+  <div class="main">
+    <header class="topbar">
+      <nav class="crumbs" aria-label="面包屑"><span>总览</span><span>/</span><b>账户总览</b></nav>
+      <div class="topbar-right">
+        <span class="small muted">上次登录 2026-12-07 08:12 · 192.168.*.*</span>
+        <button class="icon-btn" type="button" aria-label="消息通知"><svg class="i" viewBox="0 0 24 24"><path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4zM10 21h4"/></svg><span class="dot"></span></button>
+        <div class="user-chip"><span class="avatar">李</span><span>李*凡<small>test_u000001</small></span></div>
+      </div>
+    </header>
+
+    <main class="content">
+      <div class="page-head">
+        <div>
+          <h1>晚上好，李*凡</h1>
+          <p>估值时间 2026-12-07 20:30 · 外币按中国银行现汇卖出价折算为人民币（当日批次 10:30 发布）</p>
+        </div>
+        <div class="row">
+          <a class="btn btn-ghost" href="user-forex.html">外汇兑换</a>
+          <a class="btn btn-primary" href="user-transfer.html"><svg class="i" viewBox="0 0 24 24"><path d="M7 7h13l-4-4M17 17H4l4 4"/></svg>转账</a>
+        </div>
+      </div>
+
+      <div class="stack">
+        <!-- ============ 总资产 + 快捷操作 ============ -->
+        <section class="split">
+          <article class="card card-dark" aria-label="总资产">
+            <!-- 成功 -->
+            <div class="stack-sm" data-show="ready">
+              <div class="row-between">
+                <span class="muted">总资产（折合人民币）</span>
+                <button class="icon-btn" type="button" data-toggle="mask" aria-label="隐藏/显示金额"><svg class="i" viewBox="0 0 24 24"><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg></button>
+              </div>
+              <div class="money money-xl sensitive"><span data-count="1,286,470.22">1,286,470.22</span><span class="cur">CNY</span></div>
+              <p class="small muted">总额 = 下列 6 个分块之和，不重复计入；加密货币为模拟资产，单独标识</p>
+              <div class="stackbar" style="margin-top:14px" role="img" aria-label="资产构成：人民币活期 78.5%，外币折合 5.3%，定期 7.8%，理财 3.9%，基金 2.5%，加密 2.1%">
+                <span style="flex:78.5;background:var(--lime)"></span>
+                <span style="flex:5.3;background:var(--mint)"></span>
+                <span style="flex:7.8;background:var(--sky)"></span>
+                <span style="flex:3.9;background:var(--sand)"></span>
+                <span style="flex:2.5;background:#ffffff"></span>
+                <span style="flex:2.1;background:var(--orange)"></span>
+              </div>
+              <div class="legend" style="margin-top:10px">
+                <div class="legend-item"><i style="background:var(--lime)"></i><div><span class="money sensitive">1,009,885.00</span><small>人民币活期</small></div></div>
+                <div class="legend-item"><i style="background:var(--mint)"></i><div><span class="money sensitive">67,712.27</span><small>外币折合（USD/JPY/HKD）</small></div></div>
+                <div class="legend-item"><i style="background:var(--sky)"></i><div><span class="money sensitive">100,000.00</span><small>定期存款本金</small></div></div>
+                <div class="legend-item"><i style="background:var(--sand)"></i><div><span class="money sensitive">50,000.00</span><small>理财持有本金</small></div></div>
+                <div class="legend-item"><i style="background:#ffffff"></i><div><span class="money sensitive">32,418.66</span><small>基金市值</small></div></div>
+                <div class="legend-item"><i style="background:var(--orange)"></i><div><span class="money sensitive">26,454.29</span><small>加密市值 <span class="pill pill-warn no-dot" style="height:18px;font-size:10px">模拟</span></small></div></div>
+              </div>
+            </div>
+            <!-- 加载 -->
+            <div class="stack-sm" data-show="loading" aria-busy="true">
+              <span class="skel skel-line" style="width:160px"></span>
+              <span class="skel skel-num"></span>
+              <span class="skel skel-line" style="width:70%"></span>
+              <span class="skel" style="height:14px;border-radius:999px;margin-top:14px"></span>
+              <div class="legend" style="margin-top:10px">
+                <span class="skel skel-line"></span><span class="skel skel-line"></span><span class="skel skel-line"></span>
+                <span class="skel skel-line"></span><span class="skel skel-line"></span><span class="skel skel-line"></span>
+              </div>
+            </div>
+            <!-- 空 -->
+            <div class="state-block" data-show="empty">
+              <div class="state-icon empty"><svg class="i" viewBox="0 0 24 24"><path d="M3 13l3-8h12l3 8v6H3zM3 13h5l1 3h6l1-3h5"/></svg></div>
+              <h3>还没有任何账户</h3>
+              <p class="muted">注册不会自动开户。提交开户申请并经管理员审核通过后，资产会在这里汇总展示。</p>
+              <div class="row"><span class="btn btn-primary" aria-disabled="true" title="开户申请页原型未实现">去开户申请</span></div>
+            </div>
+            <!-- 失败 -->
+            <div class="state-block" data-show="error">
+              <div class="state-icon error"><svg class="i" viewBox="0 0 24 24"><path d="M12 3l10 18H2zM12 10v5M12 18h.01"/></svg></div>
+              <h3>资产数据暂时无法加载</h3>
+              <p class="muted">网络或服务繁忙，请稍后重试。你的资金不受影响。</p>
+              <div class="row"><button class="btn btn-primary" type="button" data-set="state" data-val="ready">重新加载</button></div>
+              <span class="err-code">错误码 50000</span>
+            </div>
+          </article>
+
+          <div class="stack">
+            <article class="card card-lime">
+              <div class="card-head"><h3>快捷操作</h3></div>
+              <div class="grid-4" style="grid-template-columns:repeat(2,minmax(0,1fr))">
+                <a class="btn btn-dark" href="user-transfer.html">转账</a>
+                <a class="btn btn-dark" href="user-forex.html">外汇兑换</a>
+                <a class="btn btn-dark" href="user-crypto.html">买卖加密</a>
+                <a class="btn btn-dark" href="user-cards.html">挂失 / 卡片</a>
+              </div>
+            </article>
+            <article class="card">
+              <div class="card-head"><h3>默认账户可用余额</h3><span class="pill pill-ok">正常</span></div>
+              <div data-show="ready">
+                <div class="money money-lg sensitive"><span data-count="1,009,885.00">1,009,885.00</span><span class="cur">CNY</span></div>
+                <p class="small muted" style="margin-top:6px">CNY 活期 · <span class="mono">6222 **** **** 1001</span></p>
+              </div>
+              <div data-show="loading"><span class="skel skel-num"></span></div>
+              <p class="muted small" data-show="empty">暂无默认账户</p>
+              <p class="help-error" data-show="error">加载失败，请重试</p>
+            </article>
+          </div>
+        </section>
+
+        <!-- ============ 我的账户 ============ -->
+        <section class="card card-flush" aria-label="我的账户">
+          <div class="card-head">
+            <h2>我的账户</h2>
+            <div class="filters" data-show="ready">
+              <button class="chip" type="button" aria-pressed="true">全部 <span class="n">4</span></button>
+              <button class="chip" type="button" aria-pressed="false">正常 <span class="n">3</span></button>
+              <button class="chip" type="button" aria-pressed="false">挂失 <span class="n">1</span></button>
+            </div>
+          </div>
+          <div class="table-wrap" data-show="ready">
+            <table class="table">
+              <thead>
+                <tr><th>账户</th><th>币种</th><th class="num">余额</th><th class="num">冻结金额</th><th class="num">可用余额</th><th>状态</th><th>开户日期</th><th class="right">操作</th></tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td><div class="row"><span class="ccy ccy-cny ccy-sm">¥</span><div><b>人民币活期</b> <span class="tag">默认</span><div class="small muted mono">6222 **** **** 1001</div></div></div></td>
+                  <td>CNY</td>
+                  <td class="num sensitive">1,009,885.00</td><td class="num">0.00</td><td class="num"><b class="sensitive">1,009,885.00</b></td>
+                  <td><span class="pill pill-ok">正常</span></td><td class="muted">2026-11-24</td>
+                  <td class="right"><a class="link" href="user-transfer.html">转账</a></td>
+                </tr>
+                <tr>
+                  <td><div class="row"><span class="ccy ccy-usd ccy-sm">$</span><div><b>美元账户</b><div class="small muted mono">6222 **** **** 1003</div></div></div></td>
+                  <td>USD</td>
+                  <td class="num sensitive">8,620.55</td><td class="num">0.00</td><td class="num"><b class="sensitive">8,620.55</b></td>
+                  <td><span class="pill pill-ok">正常</span></td><td class="muted">2026-11-27</td>
+                  <td class="right"><a class="link" href="user-forex.html">结汇</a></td>
+                </tr>
+                <tr>
+                  <td><div class="row"><span class="ccy ccy-jpy ccy-sm">¥</span><div><b>日元账户</b><div class="small muted mono">6222 **** **** 1004</div></div></div></td>
+                  <td>JPY</td>
+                  <td class="num sensitive">152,300</td><td class="num">0</td><td class="num"><b class="sensitive">152,300</b></td>
+                  <td><span class="pill pill-ok">正常</span></td><td class="muted">2026-11-27</td>
+                  <td class="right"><a class="link" href="user-forex.html">结汇</a></td>
+                </tr>
+                <tr>
+                  <td><div class="row"><span class="ccy ccy-hkd ccy-sm">HK</span><div><b>港币账户</b><div class="small muted mono">6222 **** **** 1005</div></div></div></td>
+                  <td>HKD</td>
+                  <td class="num sensitive">3,200.00</td><td class="num">0.00</td><td class="num"><b class="sensitive">3,200.00</b></td>
+                  <td><span class="pill pill-warn">已挂失</span> <span class="pill pill-info no-dot">解挂审核中</span></td><td class="muted">2026-11-28</td>
+                  <td class="right"><a class="link" href="user-cards.html">查看卡片</a></td>
+                </tr>
+              </tbody>
+            </table>
+            <div class="table-foot">
+              <span>共 4 个账户 · 可用余额 = 余额 − 冻结金额（服务端计算）· JPY 无小数位</span>
+              <div class="pager"><button type="button" disabled aria-label="上一页">‹</button><button type="button" aria-current="page">1</button><button type="button" disabled aria-label="下一页">›</button></div>
+            </div>
+          </div>
+          <div data-show="loading" style="padding:8px 24px 24px" aria-busy="true">
+            <span class="skel skel-row"></span><span class="skel skel-row"></span><span class="skel skel-row"></span><span class="skel skel-row"></span>
+          </div>
+          <div class="state-block" data-show="empty">
+            <div class="state-icon empty"><svg class="i" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 10h18"/></svg></div>
+            <h3>暂无账户</h3>
+            <p>每个币种可开立一个账户。开户申请审核通过后会自动发卡。</p>
+          </div>
+          <div class="state-block" data-show="error">
+            <div class="state-icon error"><svg class="i" viewBox="0 0 24 24"><path d="M12 3l10 18H2zM12 10v5M12 18h.01"/></svg></div>
+            <h3>账户列表加载失败</h3>
+            <p>请检查网络后重试；若持续失败请联系客服。</p>
+            <div class="row"><button class="btn btn-soft btn-sm" type="button" data-set="state" data-val="ready">重试</button></div>
+          </div>
+        </section>
+
+        <!-- ============ 最近交易 + 折算口径 ============ -->
+        <section class="split">
+          <article class="card card-flush" aria-label="最近交易">
+            <div class="card-head"><h2>最近交易</h2><span class="link-off small" title="交易记录页原型未实现">查看全部（未实现）</span></div>
+            <div class="table-wrap" data-show="ready">
+              <table class="table">
+                <thead><tr><th>时间</th><th>类型</th><th>对方 / 说明</th><th class="num">金额</th><th>状态</th></tr></thead>
+                <tbody>
+                  <tr><td class="muted">12-07 19:42</td><td>转账转出</td><td><span class="mono">6222 **** **** 1002</span> *明</td><td class="num">−5,000.00 <span class="small muted">CNY</span></td><td><span class="pill pill-ok">成功</span></td></tr>
+                  <tr><td class="muted">12-07 15:10</td><td>外汇兑换</td><td>购汇 CNY → USD · 到账 149.09 USD</td><td class="num">−1,000.00 <span class="small muted">CNY</span></td><td><span class="pill pill-ok">成功</span></td></tr>
+                  <tr><td class="muted">12-06 21:05</td><td>加密买入</td><td>BTC · Bitcoin 链 · 0.00775245</td><td class="num">−5,000.00 <span class="small muted">CNY</span></td><td><span class="pill pill-ok">成功</span></td></tr>
+                  <tr><td class="muted">12-06 09:30</td><td>模拟存入</td><td>演示资金入账</td><td class="num">+20,000.00 <span class="small muted">CNY</span></td><td><span class="pill pill-ok">成功</span></td></tr>
+                  <tr><td class="muted">12-05 12:18</td><td>商户消费</td><td>城市咖啡（模拟商户）</td><td class="num">−38.00 <span class="small muted">CNY</span></td><td><span class="pill pill-ok">成功</span></td></tr>
+                </tbody>
+              </table>
+              <div class="table-foot"><span>收支用 + / − 区分，不使用红绿色（红绿只表示行情涨跌）</span><span>近 5 笔</span></div>
+            </div>
+            <div data-show="loading" style="padding:8px 24px 24px" aria-busy="true"><span class="skel skel-row"></span><span class="skel skel-row"></span><span class="skel skel-row"></span></div>
+            <div class="state-block" data-show="empty">
+              <div class="state-icon empty"><svg class="i" viewBox="0 0 24 24"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/></svg></div>
+              <h3>近 30 天没有交易</h3>
+              <p>完成一笔转账或兑换后，记录会出现在这里。</p>
+            </div>
+            <div class="state-block" data-show="error">
+              <div class="state-icon error"><svg class="i" viewBox="0 0 24 24"><path d="M12 3l10 18H2zM12 10v5M12 18h.01"/></svg></div>
+              <h3>交易记录加载失败</h3>
+              <div class="row"><button class="btn btn-soft btn-sm" type="button" data-set="state" data-val="ready">重试</button></div>
+            </div>
+          </article>
+
+          <article class="card" aria-label="折算口径">
+            <div class="card-head"><h3>外币折算口径</h3><span class="pill pill-ok">当日有效</span></div>
+            <div data-show="ready empty">
+              <table class="table">
+                <thead><tr><th>币种</th><th class="num">现汇卖出价</th><th class="num">折合 CNY</th></tr></thead>
+                <tbody>
+                  <tr><td><div class="row"><span class="ccy ccy-usd ccy-sm">$</span>USD</div></td><td class="num">670.75</td><td class="num sensitive">57,822.34</td></tr>
+                  <tr><td><div class="row"><span class="ccy ccy-jpy ccy-sm">¥</span>JPY</div></td><td class="num">4.6876</td><td class="num sensitive">7,139.21</td></tr>
+                  <tr><td><div class="row"><span class="ccy ccy-hkd ccy-sm">HK</span>HKD</div></td><td class="num">85.96</td><td class="num sensitive">2,750.72</td></tr>
+                </tbody>
+              </table>
+              <p class="small muted" style="margin-top:12px">牌价单位：每 100 外币兑人民币 · 来源 中国银行 · 发布 2026-12-07 10:30:12。无当日牌价的外币单列、不折算。</p>
+            </div>
+            <div data-show="loading"><span class="skel skel-row"></span><span class="skel skel-row"></span><span class="skel skel-row"></span></div>
+            <div class="banner banner-danger" data-show="error"><svg class="i" viewBox="0 0 24 24"><path d="M12 3l10 18H2zM12 10v5M12 18h.01"/></svg><div><b>牌价加载失败</b>外币暂不折算，总资产只统计人民币部分。</div></div>
+          </article>
+        </section>
+      </div>
+
+      <footer class="page-foot">
+        <span><b>页面</b> U-03 资产总览 · U-07 账户列表（合并展示）</span>
+        <span><b>FR</b> <code>FR-STAT-05</code> <code>FR-STAT-09</code> <code>FR-ACCT-03</code> <code>FR-ACCT-04</code> <code>FR-ACCT-09</code> <code>FR-ACCT-10</code> <code>FR-TXN-05</code></span>
+        <span><b>接口</b> <code>GET /stats/assets</code> <code>GET /accounts</code> <code>GET /transactions</code> <code>GET /fx/rates</code></span>
+        <span><b>说明</b> 静态示意数据；金额均为十进制字符串原样千分位展示</span>
+      </footer>
+    </main>
+  </div>
+</div>
+
+<!-- ============ 原型控制条（非产品界面） ============ -->
+<aside class="proto" aria-label="原型控制条（非产品界面）">
+  <div class="proto-title"><span>PROTOTYPE · 原型控制</span><span class="row"><button type="button" data-replay>重播动效</button><a href="index.html">目录</a><button type="button" data-proto-fold>收起</button></span></div>
+  <div class="proto-row"><span>查询态</span><button type="button" data-set="state" data-val="ready">成功</button><button type="button" data-set="state" data-val="loading">加载</button><button type="button" data-set="state" data-val="empty">空</button><button type="button" data-set="state" data-val="error">失败</button></div>
+  <div class="proto-row"><span>金额</span><button type="button" data-set="mask" data-val="off">显示</button><button type="button" data-set="mask" data-val="on">隐藏</button></div>
+</aside>
+
+<script>
+/* 原型交互（内联原生 JS，无外链无依赖）：四态 / 业务旗标 / 二次确认 / 提交结果 / Tab 与筛选 */
+(function () {
+  var root = document.documentElement;
+  function sync(name) {
+    var v = root.getAttribute('data-' + name);
+    document.querySelectorAll('[data-set="' + name + '"]').forEach(function (b) {
+      b.setAttribute('aria-pressed', String(b.getAttribute('data-val') === v));
+    });
+  }
+  ['state', 'submit', 'market', 'recipient', 'mask', 'step', 'account'].forEach(sync);
+  function toast(msg, isErr) {
+    var host = document.querySelector('.toast-host');
+    if (!host) { host = document.createElement('div'); host.className = 'toast-host'; host.setAttribute('role', 'status'); document.body.appendChild(host); }
+    var t = document.createElement('div');
+    t.className = 'toast' + (isErr ? ' is-error' : '');
+    t.innerHTML = '<svg class="i" viewBox="0 0 24 24"><path d="' + (isErr ? 'M12 3l10 18H2zM12 10v5M12 18h.01' : 'M5 12l5 5L20 7') + '"/></svg><span></span>';
+    t.lastChild.textContent = msg;
+    host.appendChild(t);
+    setTimeout(function () { t.remove(); }, 3200);
+  }
+  window.protoToast = toast;
+  var reduceMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  function runCounters() {
+    document.querySelectorAll('[data-count]').forEach(function (el) {
+      var orig = el.getAttribute('data-count');
+      if (reduceMotion) { el.textContent = orig; return; }
+      var m = orig.match(/^([^0-9]*)([0-9,]+)(\.[0-9]+)?(.*)$/);
+      if (!m) return;
+      var prefix = m[1], targetInt = parseInt(m[2].replace(/,/g, ''), 10), frac = m[3] || '', suffix = m[4] || '';
+      var hasComma = m[2].indexOf(',') !== -1;
+      var start = performance.now(), dur = 580;
+      function step(now) {
+        var t = Math.min(1, (now - start) / dur);
+        if (t >= 1) { el.textContent = orig; return; }
+        var cur = Math.round(targetInt * (1 - Math.pow(1 - t, 3)));
+        var s = hasComma ? cur.toLocaleString('en-US') : String(cur);
+        el.textContent = prefix + s + frac + suffix;
+        requestAnimationFrame(step);
+      }
+      requestAnimationFrame(step);
+    });
+  }
+  runCounters();
+  document.addEventListener('click', function (e) {
+    var el = e.target.closest('[data-set]');
+    if (el) {
+      root.setAttribute('data-' + el.getAttribute('data-set'), el.getAttribute('data-val'));
+      sync(el.getAttribute('data-set'));
+      if (el.getAttribute('data-set') === 'state' && el.getAttribute('data-val') === 'ready') runCounters();
+      return;
+    }
+    if ((el = e.target.closest('[data-replay]'))) {
+      root.classList.add('anim-reset'); void root.offsetHeight; root.classList.remove('anim-reset');
+      runCounters(); return;
+    }
+    if ((el = e.target.closest('[data-toggle]'))) {
+      var n = el.getAttribute('data-toggle');
+      root.setAttribute('data-' + n, root.getAttribute('data-' + n) === 'on' ? 'off' : 'on'); sync(n); return;
+    }
+    if ((el = e.target.closest('[data-proto-fold]'))) {
+      var p = el.closest('.proto'); p.classList.toggle('is-collapsed');
+      el.textContent = p.classList.contains('is-collapsed') ? '展开' : '收起'; return;
+    }
+    if ((el = e.target.closest('[data-open]'))) {
+      var d = document.getElementById(el.getAttribute('data-open'));
+      if (d && !el.disabled && el.getAttribute('aria-disabled') !== 'true') d.showModal(); return;
+    }
+    if ((el = e.target.closest('[data-close]'))) { el.closest('dialog').close(); return; }
+    if ((el = e.target.closest('[data-confirm]'))) {
+      var btn = el, dlg = el.closest('dialog');
+      var lock = dlg ? dlg.querySelectorAll('[data-close]') : [];
+      btn.classList.add('is-busy'); btn.disabled = true;
+      lock.forEach(function (b) { b.disabled = true; });
+      setTimeout(function () {
+        btn.classList.remove('is-busy'); btn.disabled = false;
+        lock.forEach(function (b) { b.disabled = false; });
+        if (dlg) dlg.close();
+        if (root.getAttribute('data-submit') === 'fail') { toast(btn.getAttribute('data-fail') || '提交失败，请稍后重试', true); return; }
+        toast(btn.getAttribute('data-ok') || '提交成功');
+        if (btn.hasAttribute('data-done')) { root.setAttribute('data-step', 'done'); sync('step'); window.scrollTo(0, 0); }
+        if (btn.getAttribute('data-go')) { setTimeout(function () { location.href = btn.getAttribute('data-go'); }, 700); }
+      }, 900);
+      return;
+    }
+    if ((el = e.target.closest('[role="tab"]'))) {
+      var bar = el.parentElement;
+      bar.querySelectorAll('[role="tab"]').forEach(function (b) { b.setAttribute('aria-selected', String(b === el)); });
+      var grp = bar.getAttribute('data-group');
+      if (grp) document.querySelectorAll('[data-tabpanel="' + grp + '"]').forEach(function (pn) { pn.hidden = pn.id !== el.getAttribute('data-panel'); });
+      return;
+    }
+    if ((el = e.target.closest('.chip[aria-pressed]'))) {
+      el.parentElement.querySelectorAll('.chip[aria-pressed]').forEach(function (c) { c.setAttribute('aria-pressed', String(c === el)); });
+    }
+  });
+})();
+</script>
+</body>
+</html>

@@ -24,6 +24,8 @@ export default function QueryTableShell<T extends object>({
   filters,
   toolbar,
   emptyText = '暂无数据',
+  onData,
+  surface = false,
 }: {
   rowKey: keyof T | ((record: T, index?: number) => string);
   columns: TableProps<T>['columns'];
@@ -32,6 +34,8 @@ export default function QueryTableShell<T extends object>({
   filters?: ReactNode;
   toolbar?: ReactNode;
   emptyText?: string;
+  onData?: (res: PageResult<T>) => void;
+  surface?: boolean;
 }) {
   const [page, setPage] = useState(1);
   const [size, setSize] = useState(20);
@@ -51,7 +55,10 @@ export default function QueryTableShell<T extends object>({
     setError(null);
     query({ page, size })
       .then((res) => {
-        if (!cancelled) setData(res);
+        if (!cancelled) {
+          setData(res);
+          onData?.(res);
+        }
       })
       .catch((e: unknown) => {
         if (cancelled) return;
@@ -66,7 +73,7 @@ export default function QueryTableShell<T extends object>({
     };
   }, [query, page, size, reloadKey]);
 
-  return (
+  const content = (
     <Space orientation="vertical" size={12} style={{ width: '100%' }}>
       {(filters || toolbar) && (
         <div style={{ display: 'flex', gap: 12, flexWrap: 'wrap', alignItems: 'center' }}>
@@ -111,4 +118,6 @@ export default function QueryTableShell<T extends object>({
       />
     </Space>
   );
+
+  return surface ? <div className="indbank-surface-panel-tight">{content}</div> : content;
 }

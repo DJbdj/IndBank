@@ -1,17 +1,22 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-"""CP12 加密货币价格采集器（Windows 侧运行，纯标准库）。
+"""CP12 加密货币价格采集器（跨平台：WSL/Linux 原生运行 + Windows 兼容，纯标准库）。
 
 背景：后端 GET /crypto/prices 只读 crypto_price（经 v_latest_crypto_price 取每资产
 MAX(price_id)），没有外源写入。本脚本每轮为 BTC/ETH 各 INSERT 一行价格快照。
+
+运行机制（随后端生命周期，无需 Windows 计划任务）：
+  `scripts/wsl/run-backend.sh`（及 `dev-backend.sh`）在启动后端时自动拉起本脚本
+  （`--loop 3600 --watch-pid $$`）：后端启动后立即采集一次，在线期间每小时采集一次；
+  通过 Linux `PR_SET_PDEATHSIG` + PID 监控与后端绑定生命周期，后端停止时自动退出。
 
 数据源：OKX /api/v5/market/ticker 为主（必须带自定义 User-Agent，默认 python UA 返回 403），
 失败重试 3 次后切 Binance /api/v3/ticker/price 备源（仅价格，bid/ask 为 NULL）。
 CoinGecko 在本环境超时，不使用。
 
-写库：经 `wsl -d kali-linux` + mariadb CLI（mirrored 网络 127.0.0.1:3306）。
-凭据读 backend/config.json 的 db_clients[0]；密码经 MYSQL_PWD + WSLENV 传入，
-不进命令行、不进日志。
+写库：WSL/Linux 侧直接调用本地 mariadb CLI；Windows 侧经 `wsl -d kali-linux` + mariadb CLI
+（mirrored 网络 127.0.0.1:3306）。凭据读 backend/config.json 的 db_clients[0]；
+密码经 MYSQL_PWD（Windows 侧附 WSLENV）传入，不进命令行、不进日志。
 
 数值口径：USDT≈USD，直接按 USD 参与折算。
 cny_reference_price = price × usd_cny_rate，用 decimal.Decimal 计算并 quantize 到 8 位小数。
@@ -23,15 +28,17 @@ market_ts：OKX ts（毫秒，UTC）+8h 后写成 naive 字符串 'YYYY-MM-DD HH
 只 INSERT 不 UPDATE：(source,symbol,market_ts) 唯一键天然不冲突，视图取最新行。
 
 用法：
-  python scripts/win/crypto-price-collector.py --selftest   # 只测网络与配置，不写库
-  python scripts/win/crypto-price-collector.py --once       # 采集一轮后退出（0=成功，非0=失败）
-  python scripts/win/crypto-price-collector.py --loop 60    # 调试：每 60 秒循环
+  python3 scripts/win/crypto-price-collector.py --selftest   # 只测网络与配置，不写库
+  python3 scripts/win/crypto-price-collector.py --once       # 采集一轮后退出（0=成功，非0=失败）
+  python3 scripts/win/crypto-price-collector.py --loop 3600  # 每小时循环（随后端启动默认参数）
 """
 import argparse
+import ctypes
 import datetime
 import json
 import os
 import re
+import signal
 import subprocess
 import sys
 import time
@@ -40,7 +47,7 @@ import urllib.request
 from decimal import Decimal, InvalidOperation
 
 REPO = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-CFG = os.path.join(REPO, "backend", "config.json")
+DEFAULT_CFG = os.path.join(REPO, "backend", "config.json")
 LOG_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "logs")
 
 OKX_URL = "https://www.okx.com/api/v5/market/ticker?instId={inst}"
@@ -54,14 +61,30 @@ CST = datetime.timezone(datetime.timedelta(hours=8))
 CNY_QUANT = Decimal("0.00000001")
 RATE_RE = re.compile(r"^\d{1,10}(\.\d{1,12})?$")
 TOKEN_RE = re.compile(r"^[A-Za-z0-9_\-]{1,64}$")
+PR_SET_PDEATHSIG = 1
+
+_CFG_PATH = DEFAULT_CFG
+_LOG_FILE = None
+_LOG_PREFIX = ""
+_STOP = False
 
 
 def log(msg):
-    print(f"[{datetime.datetime.now().strftime('%Y-%m-%d %H:%M:%S')}] {msg}", flush=True)
+    line = f"[{datetime.datetime.now().strftime('%Y-%m-%d %H:%M:%S')}] {_LOG_PREFIX}{msg}"
+    print(line, flush=True)
+    if _LOG_FILE:
+        try:
+            parent = os.path.dirname(os.path.abspath(_LOG_FILE))
+            if parent:
+                os.makedirs(parent, exist_ok=True)
+            with open(_LOG_FILE, "a", encoding="utf-8", newline="\n") as f:
+                f.write(line + "\n")
+        except OSError:
+            pass
 
 
 def db_creds():
-    with open(CFG, encoding="utf-8") as f:
+    with open(_CFG_PATH, encoding="utf-8") as f:
         c = json.load(f)["db_clients"][0]
     return c["user"], c["passwd"], c.get("dbname", "indbank")
 
@@ -133,10 +156,16 @@ def fetch_price(asset_code, inst, sym):
 def run_mariadb(sql, user, passwd, dbname, batch=False):
     env = dict(os.environ)
     env["MYSQL_PWD"] = passwd
-    env["WSLENV"] = "MYSQL_PWD"
-    opts = "-N -B " if batch else ""
-    cmd = ["wsl", "-d", WSL_DISTRO, "-e", "bash", "-c",
-           f"mariadb -h127.0.0.1 -u{user} {opts}{dbname}"]
+    if sys.platform == "win32":
+        env["WSLENV"] = "MYSQL_PWD"
+        opts = "-N -B " if batch else ""
+        cmd = ["wsl", "-d", WSL_DISTRO, "-e", "bash", "-c",
+               f"mariadb -h127.0.0.1 -u{user} {opts}{dbname}"]
+    else:
+        cmd = ["mariadb", "-h127.0.0.1", f"-u{user}"]
+        if batch:
+            cmd.extend(["-N", "-B"])
+        cmd.append(dbname)
     p = subprocess.run(cmd, input=sql.encode("utf-8"), env=env,
                        capture_output=True, timeout=60)
     if p.returncode != 0:
@@ -227,16 +256,80 @@ def selftest():
     return 0 if ok else 1
 
 
+def _handle_stop(_signum, _frame):
+    global _STOP
+    _STOP = True
+
+
+def _bind_watch_pid(watch_pid):
+    """绑定后端进程生命周期（Linux 下启用 PR_SET_PDEATHSIG，后端退出即收 SIGTERM）。"""
+    if watch_pid is None:
+        return False
+    bound_to_parent = False
+    if sys.platform.startswith("linux"):
+        try:
+            libc = ctypes.CDLL("libc.so.6")
+            libc.prctl(PR_SET_PDEATHSIG, signal.SIGTERM)
+        except OSError:
+            pass
+        bound_to_parent = (os.getppid() == watch_pid)
+    return bound_to_parent
+
+
+def _pid_alive(watch_pid, bound_to_parent=False):
+    if watch_pid is None:
+        return True
+    if bound_to_parent and os.getppid() != watch_pid:
+        return False
+    try:
+        os.kill(watch_pid, 0)
+        return True
+    except ProcessLookupError:
+        return False
+    except PermissionError:
+        return True
+    except OSError:
+        return False
+
+
+def _sleep_interruptible(seconds, watch_pid=None, bound_to_parent=False):
+    if seconds <= 0:
+        return (not _STOP) and _pid_alive(watch_pid, bound_to_parent)
+    deadline = time.monotonic() + seconds
+    while not _STOP:
+        if not _pid_alive(watch_pid, bound_to_parent):
+            return False
+        remaining = deadline - time.monotonic()
+        if remaining <= 0:
+            return True
+        time.sleep(min(remaining, 1.0))
+    return False
+
+
 def main():
+    global _CFG_PATH, _LOG_FILE, _LOG_PREFIX
     ap = argparse.ArgumentParser(description="CP12 加密货币价格采集器")
     g = ap.add_mutually_exclusive_group(required=True)
     g.add_argument("--once", action="store_true", help="采集一轮后退出")
-    g.add_argument("--loop", type=int, metavar="N", help="调试：每 N 秒循环")
+    g.add_argument("--loop", type=int, metavar="N", help="每 N 秒循环采集（随后端启动默认 3600）")
     g.add_argument("--selftest", action="store_true", help="只测网络与配置，不写库")
+    ap.add_argument("--config", default=os.environ.get("INDBANK_CONFIG") or DEFAULT_CFG,
+                    help="backend config.json 路径（默认读取 INDBANK_CONFIG 或 backend/config.json）")
+    ap.add_argument("--watch-pid", type=int, default=None,
+                    help="绑定的后端 PID；该进程退出后采集器自动终止")
+    ap.add_argument("--initial-delay", type=float, default=0.0,
+                    help="循环模式首次采集前等待秒数（避免后端启动失败时多余写库）")
+    ap.add_argument("--log-file", default=None,
+                    help="额外追加写入指定日志文件")
     args = ap.parse_args()
 
+    _CFG_PATH = args.config
+    _LOG_FILE = args.log_file
+    if args.watch_pid is not None:
+        _LOG_PREFIX = "[crypto-price] "
+
     try:
-        os.makedirs(LOG_DIR, exist_ok=True)  # 供计划任务日志重定向
+        os.makedirs(LOG_DIR, exist_ok=True)
     except OSError as e:
         log(f"日志目录创建失败（不影响采集）: {e}")
 
@@ -252,12 +345,35 @@ def main():
     if args.loop < 1:
         log("--loop 参数须 ≥ 1")
         return 2
-    while True:
+
+    signal.signal(signal.SIGTERM, _handle_stop)
+    signal.signal(signal.SIGINT, _handle_stop)
+    bound_to_parent = _bind_watch_pid(args.watch_pid)
+    if not _pid_alive(args.watch_pid, bound_to_parent):
+        return 0
+    if args.initial_delay > 0:
+        if not _sleep_interruptible(args.initial_delay, args.watch_pid, bound_to_parent):
+            return 0
+
+    consecutive_failures = 0
+    while not _STOP and _pid_alive(args.watch_pid, bound_to_parent):
+        started = time.monotonic()
         try:
             collect_once()
+            consecutive_failures = 0
+            elapsed = time.monotonic() - started
+            wait_sec = args.loop - elapsed if elapsed < args.loop else args.loop
         except Exception as e:  # noqa: BLE001
-            log(f"本轮失败: {e}")
-        time.sleep(args.loop)
+            consecutive_failures += 1
+            retry_sec = min(args.loop, 60 if consecutive_failures == 1 else 300)
+            log(f"本轮失败（将在 {retry_sec}s 后重试）: {e}")
+            wait_sec = retry_sec
+        if not _sleep_interruptible(wait_sec, args.watch_pid, bound_to_parent):
+            break
+
+    if args.watch_pid is not None:
+        log("检测到后端退出，价格采集器停止")
+    return 0
 
 
 if __name__ == "__main__":

@@ -3,7 +3,6 @@ import {
   Alert,
   App,
   Button,
-  Descriptions,
   Form,
   Input,
   Radio,
@@ -13,25 +12,29 @@ import {
   Tabs,
   Typography,
 } from 'antd';
+import { SwapOutlined } from '@ant-design/icons';
 import type { TableProps } from 'antd';
 import AmountText from '@/components/AmountText';
+import CurrencyBadge from '@/components/CurrencyBadge';
+import PageHeader from '@/components/PageHeader';
 import PageState from '@/components/PageState';
 import QueryTableShell from '@/components/QueryTableShell';
 import StatusTag from '@/components/StatusTag';
+import SuccessReceipt from '@/components/SuccessReceipt';
 import { useConfirmAction } from '@/components/ConfirmAction';
 import { accountsApi } from '@/features/accounts/api';
 import { fxApi } from '@/features/forex/api';
 import { BizError } from '@/services/http';
 import { formatDateTime } from '@/utils/format';
-import type { AccountItem, FxOrderItem, FxQuoteResult, FxRatesResult } from '@/types/api';
+import type { AccountItem, FxOrderItem, FxOrderResult, FxQuoteResult, FxRatesResult } from '@/types/api';
 
 const AMOUNT_RE = /^\d{1,16}(\.\d{1,2})?$/;
 const FOREX_CCY = ['USD', 'EUR', 'JPY', 'GBP', 'HKD'];
 
 /**
- * 外汇兑换（FR-FX，CP6/C4）：牌价展示（来源/时间/单位/过期标识）+
- * 报价（60s 倒计时仅 UX，后端再校验）+ 成交二次确认 + 兑换记录。
- * 购汇用现汇卖出价 / 结汇用现汇买入价（BR-FX-01）。
+ * 外汇兑换（FR-FX）：7:5 均衡双栏外汇交易台。
+ * 左栏：Wise 风格货币转换器 + 60 秒锁价倒计时 + 电子回单；
+ * 右栏：中行当日牌价速查板（点击任意外币行一键切换左栏目标币种）。
  */
 export default function ForexPage() {
   const { message } = App.useApp();
@@ -47,6 +50,9 @@ export default function ForexPage() {
   const [amount, setAmount] = useState('');
   const [quoting, setQuoting] = useState(false);
   const [quote, setQuote] = useState<FxQuoteResult | null>(null);
+  const [quoteLeft, setQuoteLeft] = useState(0);
+  const [swapTurns, setSwapTurns] = useState(0);
+  const [lastOrder, setLastOrder] = useState<FxOrderResult | null>(null);
   const [tradePwd, setTradePwd] = useState('');
   const [acting, setActing] = useState(false);
   const [orderDir, setOrderDir] = useState<string | undefined>();
@@ -69,6 +75,19 @@ export default function ForexPage() {
   useEffect(() => {
     void load();
   }, [load]);
+
+  // 报价 60s 实时倒计时（仅 UX 提示，后端最终校验 TTL）
+  useEffect(() => {
+    if (!quote) {
+      setQuoteLeft(0);
+      return;
+    }
+    setQuoteLeft(quote.expires_in);
+    const timer = setInterval(() => {
+      setQuoteLeft((prev) => (prev > 0 ? prev - 1 : 0));
+    }, 1000);
+    return () => clearInterval(timer);
+  }, [quote]);
 
   const orderQuery = useCallback(
     (p: { page: number; size: number }) => fxApi.orders({ ...p, direction: orderDir }),
@@ -132,6 +151,7 @@ export default function ForexPage() {
         try {
           const r = await fxApi.order({ quote_id: quote.quote_id, trade_password: tradePwd });
           message.success(`兑换成功：${r.order_no}，到账 ${r.to_amount} ${r.to_currency}`);
+          setLastOrder(r);
           setQuote(null);
           setAmount('');
           setRefreshKey((k) => k + 1);
@@ -147,22 +167,36 @@ export default function ForexPage() {
   };
 
   const rateColumns: TableProps<FxRatesResult['list'][number]>['columns'] = [
-    { title: '币种', dataIndex: 'currency_code', width: 80 },
-    { title: '名称', dataIndex: 'currency_cn_name', width: 80 },
+    {
+      title: '币种',
+      dataIndex: 'currency_code',
+      width: 112,
+      render: (v: string, r) => (
+        <Space size={6}>
+          <CurrencyBadge code={v} size={18} />
+          <Typography.Text type="secondary" style={{ fontSize: 12 }}>
+            {r.currency_cn_name}
+          </Typography.Text>
+        </Space>
+      ),
+    },
     {
       title: '现汇买入价',
       dataIndex: 'spot_buy',
-      render: (v: string | null) => v ?? '—',
+      align: 'right',
+      render: (v: string | null) => <span className="indbank-money">{v ?? '—'}</span>,
     },
     {
       title: '现汇卖出价',
       dataIndex: 'spot_sell',
-      render: (v: string | null) => v ?? '—',
+      align: 'right',
+      render: (v: string | null) => <span className="indbank-money">{v ?? '—'}</span>,
     },
     {
       title: '中行折算价',
       dataIndex: 'boc_conversion',
-      render: (v: string | null) => v ?? '—',
+      align: 'right',
+      render: (v: string | null) => <span className="indbank-money">{v ?? '—'}</span>,
     },
   ];
 
@@ -177,34 +211,37 @@ export default function ForexPage() {
     {
       title: '转出',
       key: 'from',
+      align: 'right',
       render: (_, r) => <AmountText value={r.from_amount} currency={r.from_currency} />,
     },
     {
       title: '到账',
       key: 'to',
+      align: 'right',
       render: (_, r) => <AmountText value={r.to_amount} currency={r.to_currency} />,
     },
-    { title: '成交汇率', dataIndex: 'rate_snapshot', width: 120 },
+    { title: '成交汇率', dataIndex: 'rate_snapshot', width: 120, align: 'right' },
     {
       title: 'CNY 等值',
       dataIndex: 'cny_equivalent',
+      align: 'right',
       render: (v: string) => <AmountText value={v} />,
     },
-    { title: '状态', dataIndex: 'status', width: 80, render: (v: string) => <StatusTag status={v} /> },
+    { title: '状态', dataIndex: 'status', width: 90, render: (v: string) => <StatusTag status={v} /> },
     { title: '时间', dataIndex: 'created_at', width: 170, render: (v: string) => formatDateTime(v) },
   ];
 
+  const forexOptions = FOREX_CCY.map((c) => ({
+    value: c,
+    label: <CurrencyBadge code={c} size={16} />,
+  }));
+
   return (
-    <Space orientation="vertical" size={16} style={{ width: '100%' }}>
-      <div>
-        <Typography.Title level={4} style={{ margin: 0 }}>
-          外汇兑换
-        </Typography.Title>
-        <Typography.Paragraph type="secondary" style={{ margin: '4px 0 0' }}>
-          人民币 ↔ USD/EUR/JPY/GBP/HKD；数据来源：中国银行 www.boc.cn（每 100 外币口径）；
-          购汇用现汇卖出价、结汇用现汇买入价；手续费 0。
-        </Typography.Paragraph>
-      </div>
+    <Space orientation="vertical" size={20} style={{ width: '100%' }}>
+      <PageHeader
+        title="外汇兑换"
+        description="人民币与 USD / EUR / JPY / GBP / HKD 实时结购汇；牌价源自中国银行（每 100 外币口径），购汇适用现汇卖出价、结汇适用现汇买入价，手续费为 0。"
+      />
       <Tabs
         activeKey={tab}
         onChange={setTab}
@@ -214,7 +251,7 @@ export default function ForexPage() {
             label: '兑换',
             children: (
               <PageState loading={loading} error={error} onRetry={load}>
-                <Space orientation="vertical" size={12} style={{ width: '100%' }}>
+                <Space orientation="vertical" size={16} style={{ width: '100%' }}>
                   {rates?.expired && (
                     <Alert
                       type="warning"
@@ -223,103 +260,237 @@ export default function ForexPage() {
                       description="仅当日发布的牌价有效；暂停生成新报价，请联系管理员采集或发布备用牌价。"
                     />
                   )}
-                  {rates?.batch && (
-                    <Descriptions
-                      size="small"
-                      column={3}
-                      items={[
-                        { key: 'src', label: '来源', children: rates.batch.source_name },
-                        { key: 'pub', label: '发布时间', children: rates.batch.published_at },
-                        { key: 'unit', label: '牌价单位', children: `每 ${rates.batch.quote_unit} 外币` },
-                      ]}
-                    />
-                  )}
-                  <Table
-                    rowKey="currency_code"
-                    columns={rateColumns}
-                    dataSource={rates?.list ?? []}
-                    pagination={false}
-                    size="small"
-                    scroll={{ x: 'max-content' }}
-                  />
-                  <Form layout="vertical" style={{ maxWidth: 520 }}>
-                    <Form.Item label="兑换方向" required>
-                      <Radio.Group
-                        value={direction}
-                        onChange={(e) => {
-                          setDirection(e.target.value as 'BUY_FOREX' | 'SELL_FOREX');
-                          setQuote(null);
-                        }}
-                        options={[
-                          { value: 'BUY_FOREX', label: '人民币购汇（CNY→外币）' },
-                          { value: 'SELL_FOREX', label: '外币结汇（外币→CNY）' },
-                        ]}
-                        optionType="button"
-                      />
-                    </Form.Item>
-                    <Form.Item label={direction === 'BUY_FOREX' ? '目标外币' : '转出外币'} required>
-                      <Select
-                        value={forexCcy}
-                        onChange={(v) => {
-                          setForexCcy(v);
-                          setQuote(null);
-                        }}
-                        options={FOREX_CCY.map((c) => ({ value: c, label: c }))}
-                        style={{ width: 160 }}
-                      />
-                    </Form.Item>
-                    <Form.Item label={`转出金额（${fromCcy}）`} required>
-                      <Input
-                        value={amount}
-                        placeholder="0.00"
-                        suffix={fromCcy}
-                        onChange={(e) => {
-                          setAmount(e.target.value.trim());
-                          setQuote(null);
-                        }}
-                      />
-                    </Form.Item>
-                    <Button
-                      type="primary"
-                      loading={quoting}
-                      disabled={rates?.expired || !rates?.batch}
-                      onClick={() => void getQuote()}
-                    >
-                      获取报价（60 秒有效）
-                    </Button>
-                  </Form>
-                  {quote && (
-                    <Alert
-                      type="info"
-                      showIcon
-                      title={`报价：${quote.from_amount} ${quote.from_currency} → ${quote.to_amount_estimated} ${quote.to_currency}`}
-                      description={
-                        <Space orientation="vertical" size={4}>
-                          <span>
-                            汇率 {quote.rate}（{quote.rate_type === 'SPOT_SELL' ? '现汇卖出价' : '现汇买入价'}）
-                            ；手续费 0；有效期 {quote.expires_in} 秒
-                          </span>
-                          <Space size={8}>
-                            <Input.Password
-                              style={{ width: 180 }}
-                              value={tradePwd}
-                              maxLength={6}
-                              placeholder="交易密码（6 位数字）"
-                              onChange={(e) => setTradePwd(e.target.value.replace(/\D/g, ''))}
+                  <div className="indbank-work-split">
+                    <Space orientation="vertical" size={14} style={{ width: '100%' }}>
+                      <div
+                        className={`indbank-fx-converter${quote ? ' indbank-fx-quote-flash' : ''}`}
+                        key={quote?.quote_id ?? 'idle'}
+                      >
+                        <Form layout="vertical">
+                          <Form.Item label="兑换方向" required style={{ marginBottom: 14 }}>
+                            <Radio.Group
+                              value={direction}
+                              onChange={(e) => {
+                                setDirection(e.target.value as 'BUY_FOREX' | 'SELL_FOREX');
+                                setQuote(null);
+                              }}
+                              options={[
+                                { value: 'BUY_FOREX', label: '人民币购汇（CNY→外币）' },
+                                { value: 'SELL_FOREX', label: '外币结汇（外币→CNY）' },
+                              ]}
+                              optionType="button"
                             />
-                            <Button type="primary" loading={acting} onClick={submitOrder}>
-                              确认兑换
-                            </Button>
+                          </Form.Item>
+
+                          <div className="indbank-fx-pod">
+                            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 8 }}>
+                              <Typography.Text type="secondary" style={{ fontSize: 12, fontWeight: 600 }}>
+                                转出金额（{fromCcy}）
+                              </Typography.Text>
+                              {fromAccount ? (
+                                <Typography.Text type="secondary" style={{ fontSize: 12 }}>
+                                  可用 {fromAccount.available_amount} {fromCcy}
+                                </Typography.Text>
+                              ) : null}
+                            </div>
+                            <div style={{ display: 'flex', gap: 10, alignItems: 'center' }}>
+                              <Input
+                                value={amount}
+                                placeholder="0.00"
+                                size="large"
+                                style={{ fontWeight: 700, fontSize: 19, fontFamily: 'var(--ib-font-num)' }}
+                                onChange={(e) => {
+                                  setAmount(e.target.value.trim());
+                                  setQuote(null);
+                                }}
+                              />
+                              {direction === 'BUY_FOREX' ? (
+                                <span className="indbank-fx-pill">
+                                  <CurrencyBadge code="CNY" size={18} />
+                                </span>
+                              ) : (
+                                <Select
+                                  value={forexCcy}
+                                  aria-label="转出外币"
+                                  onChange={(v) => {
+                                    setForexCcy(v);
+                                    setQuote(null);
+                                  }}
+                                  options={forexOptions}
+                                  style={{ width: 118 }}
+                                />
+                              )}
+                            </div>
+                          </div>
+
+                          <div className="indbank-fx-swap-row">
+                            <button
+                              type="button"
+                              className="indbank-fx-swap-btn"
+                              aria-label="切换购汇或结汇方向"
+                              style={{ transform: `rotate(${swapTurns * 180}deg)` }}
+                              onClick={() => {
+                                setDirection((d) => (d === 'BUY_FOREX' ? 'SELL_FOREX' : 'BUY_FOREX'));
+                                setSwapTurns((t) => t + 1);
+                                setQuote(null);
+                              }}
+                            >
+                              <SwapOutlined style={{ transform: 'rotate(90deg)' }} />
+                            </button>
+                          </div>
+
+                          <div className="indbank-fx-pod" style={{ marginBottom: 16 }}>
+                            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 8 }}>
+                              <Typography.Text type="secondary" style={{ fontSize: 12, fontWeight: 600 }}>
+                                {direction === 'BUY_FOREX' ? '目标外币（预计到账）' : '目标人民币（预计到账）'}
+                              </Typography.Text>
+                              {toAccount ? (
+                                <Typography.Text type="secondary" style={{ fontSize: 12 }}>
+                                  可用 {toAccount.available_amount} {toCcy}
+                                </Typography.Text>
+                              ) : null}
+                            </div>
+                            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 10 }}>
+                              <div style={{ fontSize: 21, fontWeight: 700, fontFamily: 'var(--ib-font-num)', color: 'var(--ib-forest)' }}>
+                                {quote ? (
+                                  <AmountText value={quote.to_amount_estimated} currency={quote.to_currency} strong animate />
+                                ) : (
+                                  <Typography.Text type="secondary" style={{ fontSize: 13.5, fontWeight: 400 }}>
+                                    输入转出金额后获取实时锁定报价
+                                  </Typography.Text>
+                                )}
+                              </div>
+                              {direction === 'BUY_FOREX' ? (
+                                <Select
+                                  value={forexCcy}
+                                  aria-label="目标外币"
+                                  onChange={(v) => {
+                                    setForexCcy(v);
+                                    setQuote(null);
+                                  }}
+                                  options={forexOptions}
+                                  style={{ width: 118 }}
+                                />
+                              ) : (
+                                <span className="indbank-fx-pill">
+                                  <CurrencyBadge code="CNY" size={18} />
+                                </span>
+                              )}
+                            </div>
+                          </div>
+
+                          <Button
+                            type="primary"
+                            size="large"
+                            block
+                            loading={quoting}
+                            disabled={rates?.expired || !rates?.batch}
+                            onClick={() => void getQuote()}
+                          >
+                            获取报价（60 秒有效）
+                          </Button>
+                        </Form>
+                      </div>
+
+                      {!fromAccount && (
+                        <Typography.Text type="secondary" style={{ fontSize: 12.5 }}>
+                          提示：当前无正常状态 {fromCcy} 账户，请先到「开户申请」开立对应币种账户。
+                        </Typography.Text>
+                      )}
+
+                      {quote && (
+                        <Alert
+                          type="info"
+                          showIcon
+                          className="indbank-state-enter indbank-fx-quote-flash"
+                          title={
+                            <Space size={10} wrap>
+                              <span>
+                                {`报价：${quote.from_amount} ${quote.from_currency} → ${quote.to_amount_estimated} ${quote.to_currency}`}
+                              </span>
+                              <span
+                                className={`indbank-countdown-pill${quoteLeft === 0 ? ' is-expired' : quoteLeft <= 10 ? ' is-urgent' : ''}`}
+                              >
+                                <b key={quoteLeft} className="is-tick">
+                                  {quoteLeft}
+                                </b>
+                                {quoteLeft > 0 ? '秒后报价失效' : '计时结束 · 建议重刷报价'}
+                              </span>
+                            </Space>
+                          }
+                          description={
+                            <Space orientation="vertical" size={8}>
+                              <span>
+                                汇率 {quote.rate}（{quote.rate_type === 'SPOT_SELL' ? '现汇卖出价' : '现汇买入价'}）
+                                ；手续费 0；有效期 {quote.expires_in} 秒
+                              </span>
+                              <Space size={8}>
+                                <Input.Password
+                                  style={{ width: 180 }}
+                                  value={tradePwd}
+                                  maxLength={6}
+                                  placeholder="交易密码（6 位数字）"
+                                  onChange={(e) => setTradePwd(e.target.value.replace(/\D/g, ''))}
+                                />
+                                <Button type="primary" loading={acting} onClick={submitOrder}>
+                                  确认兑换
+                                </Button>
+                              </Space>
+                            </Space>
+                          }
+                        />
+                      )}
+
+                      {lastOrder && !quote && (
+                        <SuccessReceipt title={`兑换成功 ${lastOrder.order_no}`} subtitle="中国银行牌价实时清算完成">
+                          <Space orientation="vertical" size={2}>
+                            <span>
+                              成交：<AmountText value={lastOrder.from_amount} currency={lastOrder.from_currency} />
+                              {' → '}
+                              <AmountText value={lastOrder.to_amount} currency={lastOrder.to_currency} strong />
+                            </span>
+                            <span>成交汇率：{lastOrder.rate_snapshot}；手续费 {lastOrder.fee}</span>
+                            <span>时间：{lastOrder.txn_time}</span>
                           </Space>
-                        </Space>
-                      }
-                    />
-                  )}
-                  {!fromAccount && (
-                    <Typography.Text type="secondary">
-                      提示：无正常状态 {fromCcy} 账户，请先到「开户申请」开立。
-                    </Typography.Text>
-                  )}
+                        </SuccessReceipt>
+                      )}
+                    </Space>
+
+                    <aside className="indbank-summary-rail" aria-label="中行当日牌价速查">
+                      <div className="indbank-summary-rail-title">
+                        <span>{rates?.batch?.source_name ?? '当日参考牌价'}</span>
+                        {rates?.batch ? (
+                          <span style={{ fontSize: 12, fontWeight: 400, color: 'var(--ib-ink-3)' }}>
+                            每 {rates.batch.quote_unit} 外币
+                          </span>
+                        ) : null}
+                      </div>
+                      {rates?.batch ? (
+                        <div style={{ fontSize: 12, color: 'var(--ib-ink-3)', marginBottom: 10 }}>
+                          发布时间：{rates.batch.published_at} · 点击币种行可一键填入左侧转换器
+                        </div>
+                      ) : null}
+                      <Table
+                        rowKey="currency_code"
+                        columns={rateColumns}
+                        dataSource={rates?.list ?? []}
+                        pagination={false}
+                        size="small"
+                        scroll={{ x: 'max-content' }}
+                        rowClassName={(r) =>
+                          `indbank-fx-rate-row${r.currency_code === forexCcy ? ' is-active' : ''}`
+                        }
+                        onRow={(r) => ({
+                          onClick: () => {
+                            if (FOREX_CCY.includes(r.currency_code)) {
+                              setForexCcy(r.currency_code);
+                              setQuote(null);
+                            }
+                          },
+                        })}
+                      />
+                    </aside>
+                  </div>
                 </Space>
               </PageState>
             ),
@@ -329,6 +500,7 @@ export default function ForexPage() {
             label: '兑换记录',
             children: (
               <QueryTableShell<FxOrderItem>
+                surface
                 rowKey="public_id"
                 columns={orderColumns}
                 query={orderQuery}

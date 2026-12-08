@@ -1,7 +1,11 @@
 import { useCallback, useEffect, useState } from 'react';
-import { Alert, App, Button, Form, Input, Select, Space, Typography } from 'antd';
+import { App, Button, Form, Input, Select, Space, Typography } from 'antd';
 import AmountText from '@/components/AmountText';
+import CurrencyBadge from '@/components/CurrencyBadge';
+import PageHeader from '@/components/PageHeader';
 import PageState from '@/components/PageState';
+import StatusTag from '@/components/StatusTag';
+import SuccessReceipt from '@/components/SuccessReceipt';
 import { useConfirmAction } from '@/components/ConfirmAction';
 import { accountsApi } from '@/features/accounts/api';
 import { transfersApi } from '@/features/transfers/api';
@@ -11,10 +15,9 @@ import type { AccountItem, RecipientInfo, TransferResult } from '@/types/api';
 const AMOUNT_RE = /^\d{1,16}(\.\d{1,2})?$/;
 
 /**
- * 转账（FR-TXN-01/02，B6 资金引擎 Part1）。
+ * 转账（FR-TXN-01/02）：7:5 均衡双栏交易工作台（左侧表单 + 右侧实时核对单）。
  * 同币种本人 ACTIVE 账户 → 行内任意 ACTIVE 账户；
- * 提交前二次确认显示关键内容（AGENTS §7）；幂等键由 http.ts 自动附带。
- * 金额全程字符串，不做浮点运算（AGENTS §4）。
+ * 提交前二次确认显示关键内容；幂等键由 http.ts 自动附带；金额全程字符串。
  */
 export default function TransferPage() {
   const { message } = App.useApp();
@@ -52,6 +55,7 @@ export default function TransferPage() {
   }, [load]);
 
   const from = accounts?.find((a) => a.public_id === fromId);
+  const validAmount = AMOUNT_RE.test(amount) && !/^0(\.0{1,2})?$/.test(amount);
 
   const checkRecipient = async () => {
     setRecipient(null);
@@ -70,7 +74,7 @@ export default function TransferPage() {
   const submit = () => {
     if (!from) return message.warning('请选择转出账户');
     if (!/^\d{16}$/.test(toNo)) return message.warning('收款账号须为 16 位数字');
-    if (!AMOUNT_RE.test(amount) || /^0(\.0{1,2})?$/.test(amount))
+    if (!validAmount)
       return message.warning('金额须为大于 0 的数字，最多两位小数');
     if (!/^\d{6}$/.test(tradePwd)) return message.warning('交易密码须为 6 位数字');
     if (recipientErr) return message.warning(recipientErr);
@@ -107,7 +111,6 @@ export default function TransferPage() {
           message.success(`转账成功：${r.txn_no}`);
           void load();
         } catch (e) {
-          // 与 B5 各页一致：失败给明确原因，不重抛（antd v6 ActionButton 不接 rejection）
           message.error(e instanceof BizError ? e.message : '转账失败，请稍后重试');
         } finally {
           setActing(false);
@@ -117,86 +120,135 @@ export default function TransferPage() {
   };
 
   return (
-    <Space orientation="vertical" size={16} style={{ width: '100%' }}>
-      <div>
-        <Typography.Title level={4} style={{ margin: 0 }}>
-          转账
-        </Typography.Title>
-        <Typography.Paragraph type="secondary" style={{ margin: '4px 0 0' }}>
-          同币种实时转账；单笔与日累计限额校验；重复提交由幂等键防护。
-        </Typography.Paragraph>
-      </div>
+    <Space orientation="vertical" size={20} style={{ width: '100%' }}>
+      <PageHeader
+        title="转账"
+        description="同币种实时转账；单笔与日累计限额校验；重复提交由幂等键防护。"
+      />
       <PageState loading={loading} error={error} empty={accounts?.length === 0} emptyText="暂无可用账户，请先开户" onRetry={load}>
-        <Form layout="vertical" style={{ maxWidth: 520 }}>
-          <Form.Item label="转出账户" required>
-            <Select
-              placeholder="选择本人正常状态账户"
-              value={fromId}
-              onChange={(v) => setFromId(v)}
-              options={(accounts ?? []).map((a) => ({
-                value: a.public_id,
-                label: `${a.account_no}（${a.currency_code} 可用 ${a.available_amount}）`,
-              }))}
-            />
-          </Form.Item>
-          <Form.Item
-            label="收款账号（16 位）"
-            required
-            validateStatus={recipientErr ? 'error' : undefined}
-            help={recipientErr ?? (recipient ? `收款人：${recipient.payee_name}（${recipient.currency_code}）` : undefined)}
-          >
-            <Input
-              value={toNo}
-              maxLength={16}
-              placeholder="行内账户账号"
-              onChange={(e) => setToNo(e.target.value.replace(/\D/g, ''))}
-              onBlur={() => void checkRecipient()}
-            />
-          </Form.Item>
-          <Form.Item label="金额" required>
-            <Input
-              value={amount}
-              placeholder="0.00"
-              suffix={from?.currency_code ?? 'CNY'}
-              onChange={(e) => setAmount(e.target.value.trim())}
-            />
-          </Form.Item>
-          <Form.Item label="交易密码" required>
-            <Input.Password
-              value={tradePwd}
-              maxLength={6}
-              placeholder="6 位数字"
-              onChange={(e) => setTradePwd(e.target.value.replace(/\D/g, ''))}
-            />
-          </Form.Item>
-          <Form.Item label="备注（可选）">
-            <Input value={remark} maxLength={128} onChange={(e) => setRemark(e.target.value)} />
-          </Form.Item>
-          <Button type="primary" loading={acting} disabled={acting} onClick={submit}>
-            提交转账
-          </Button>
-        </Form>
+        <div className="indbank-work-split">
+          <div className="indbank-surface-panel">
+            <Form layout="vertical">
+              <Form.Item label="转出账户" required>
+                <Select
+                  placeholder="选择本人正常状态账户"
+                  value={fromId}
+                  onChange={(v) => setFromId(v)}
+                  options={(accounts ?? []).map((a) => ({
+                    value: a.public_id,
+                    label: `${a.account_no}（${a.currency_code} 可用 ${a.available_amount}）`,
+                  }))}
+                />
+              </Form.Item>
+              <Form.Item
+                label="收款账号（16 位）"
+                required
+                validateStatus={recipientErr ? 'error' : undefined}
+                help={recipientErr ?? (recipient ? `收款人：${recipient.payee_name}（${recipient.currency_code}）` : undefined)}
+              >
+                <Input
+                  value={toNo}
+                  maxLength={16}
+                  placeholder="行内账户账号"
+                  style={{ fontFamily: 'var(--ib-font-mono)' }}
+                  onChange={(e) => setToNo(e.target.value.replace(/\D/g, ''))}
+                  onBlur={() => void checkRecipient()}
+                />
+              </Form.Item>
+              <Form.Item label="金额" required>
+                <Input
+                  value={amount}
+                  placeholder="0.00"
+                  suffix={from?.currency_code ?? 'CNY'}
+                  style={{ fontFamily: 'var(--ib-font-num)', fontWeight: 600 }}
+                  onChange={(e) => setAmount(e.target.value.trim())}
+                />
+              </Form.Item>
+              <Form.Item label="交易密码" required>
+                <Input.Password
+                  value={tradePwd}
+                  maxLength={6}
+                  placeholder="6 位数字"
+                  onChange={(e) => setTradePwd(e.target.value.replace(/\D/g, ''))}
+                />
+              </Form.Item>
+              <Form.Item label="备注（可选）">
+                <Input value={remark} maxLength={128} onChange={(e) => setRemark(e.target.value)} />
+              </Form.Item>
+              <Button type="primary" size="large" loading={acting} disabled={acting} onClick={submit}>
+                提交转账
+              </Button>
+            </Form>
+          </div>
+
+          <Space orientation="vertical" size={16} style={{ width: '100%' }}>
+            <aside className="indbank-summary-rail" aria-label="实时转账核对单">
+              <div className="indbank-summary-rail-title">
+                <span>转账摘要核对</span>
+                {from ? <CurrencyBadge code={from.currency_code} size={18} /> : null}
+              </div>
+              <div className="indbank-summary-row">
+                <span>出账账户</span>
+                <span style={{ fontFamily: 'var(--ib-font-mono)' }}>{from ? from.account_no : '未选择'}</span>
+              </div>
+              <div className="indbank-summary-row">
+                <span>当前可用余额</span>
+                <span>
+                  {from ? <AmountText value={from.available_amount} currency={from.currency_code} /> : '—'}
+                </span>
+              </div>
+              <div className="indbank-summary-row">
+                <span>收款账户核验</span>
+                <span>
+                  {recipientErr ? (
+                    <StatusTag status="FAILED" />
+                  ) : recipient ? (
+                    <Space size={6}>
+                      <StatusTag status="ACTIVE" />
+                      <span>{recipient.payee_name}</span>
+                    </Space>
+                  ) : (
+                    '输入 16 位账号后自动核验'
+                  )}
+                </span>
+              </div>
+              <div className="indbank-summary-row">
+                <span>本次转出金额</span>
+                <span>
+                  {validAmount ? (
+                    <AmountText value={amount} currency={from?.currency_code ?? 'CNY'} strong />
+                  ) : (
+                    '—'
+                  )}
+                </span>
+              </div>
+              <div className="indbank-summary-row">
+                <span>手续费与到账</span>
+                <span>0.00 · 行内实时到账</span>
+              </div>
+              <Typography.Paragraph type="secondary" style={{ fontSize: 12, margin: '12px 0 0', lineHeight: 1.6 }}>
+                仅支持同币种活期账户间划转；超出单笔或日累计限额将由服务端拦截。已入账交易不可撤销。
+              </Typography.Paragraph>
+            </aside>
+
+            {result && (
+              <SuccessReceipt title={`转账成功 ${result.txn_no}`} subtitle="资金已实时入账（同币种事务守恒）">
+                <Space orientation="vertical" size={2}>
+                  <span>
+                    金额：<AmountText value={result.amount} currency={result.currency_code} strong />
+                    {' → '}
+                    {result.counterparty_masked}
+                  </span>
+                  <span>
+                    转出户余额：<AmountText value={result.balance_after} currency={result.currency_code} />
+                  </span>
+                  <span>时间：{result.txn_time}</span>
+                </Space>
+              </SuccessReceipt>
+            )}
+          </Space>
+        </div>
       </PageState>
-      {result && (
-        <Alert
-          type="success"
-          showIcon
-          title={`转账成功 ${result.txn_no}`}
-          description={
-            <Space orientation="vertical" size={2}>
-              <span>
-                金额：<AmountText value={result.amount} currency={result.currency_code} />
-                {' → '}
-                {result.counterparty_masked}
-              </span>
-              <span>
-                转出户余额：<AmountText value={result.balance_after} currency={result.currency_code} />
-              </span>
-              <span>时间：{result.txn_time}</span>
-            </Space>
-          }
-        />
-      )}
     </Space>
   );
 }

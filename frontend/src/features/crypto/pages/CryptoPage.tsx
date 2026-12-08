@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import {
   Alert,
   App,
@@ -68,6 +68,8 @@ export default function CryptoPage() {
   const [posStatus, setPosStatus] = useState<string | undefined>('HOLDING');
   const [orderDir, setOrderDir] = useState<string | undefined>();
   const [refreshKey, setRefreshKey] = useState(0);
+  const [priceFlash, setPriceFlash] = useState<Record<string, { dir: 'up' | 'down'; seq: number }>>({});
+  const prevUsdRef = useRef<Record<string, string>>({});
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -80,6 +82,9 @@ export default function CryptoPage() {
         cryptoApi.networks(),
       ]);
       setPrices(p.list);
+      const nextMap: Record<string, string> = {};
+      for (const item of p.list) nextMap[item.asset_code] = item.usd_price;
+      prevUsdRef.current = nextMap;
       setAccounts(acc.list.filter((a) => a.status === 'ACTIVE' && a.currency_code === 'CNY'));
       setWallets(w.list);
       setDisclaimer(w.disclaimer);
@@ -102,7 +107,21 @@ export default function CryptoPage() {
     const refreshPrices = async () => {
       try {
         const p = await cryptoApi.prices();
-        if (alive) setPrices(p.list);
+        if (!alive) return;
+        const flashes: Record<string, { dir: 'up' | 'down'; seq: number }> = {};
+        const nowSeq = Date.now();
+        for (const item of p.list) {
+          const prev = prevUsdRef.current[item.asset_code];
+          if (prev && prev !== item.usd_price) {
+            const diff = Number(item.usd_price) - Number(prev);
+            if (diff !== 0 && Number.isFinite(diff)) {
+              flashes[item.asset_code] = { dir: diff > 0 ? 'up' : 'down', seq: nowSeq };
+            }
+          }
+          prevUsdRef.current[item.asset_code] = item.usd_price;
+        }
+        if (Object.keys(flashes).length > 0) setPriceFlash((old) => ({ ...old, ...flashes }));
+        setPrices(p.list);
       } catch {
         // 静默：保留上次数据，下个周期重试
       }
@@ -201,7 +220,21 @@ export default function CryptoPage() {
   const priceColumns: TableProps<CryptoPriceItem>['columns'] = [
     { title: '资产', dataIndex: 'asset_code', width: 80 },
     { title: '名称', dataIndex: 'asset_name', width: 100 },
-    { title: 'USD 价格', dataIndex: 'usd_price', render: (v: string) => v },
+    {
+      title: 'USD 价格',
+      dataIndex: 'usd_price',
+      render: (v: string, r) => {
+        const f = priceFlash[r.asset_code];
+        return (
+          <span
+            key={f ? `${r.asset_code}-${f.seq}` : r.asset_code}
+            className={f ? (f.dir === 'up' ? 'indbank-price-up' : 'indbank-price-down') : undefined}
+          >
+            {v}
+          </span>
+        );
+      },
+    },
     {
       title: '涨跌',
       dataIndex: 'change_pct',
@@ -329,6 +362,7 @@ export default function CryptoPage() {
           加密货币（模拟）
         </Typography.Title>
         <Typography.Paragraph type="secondary" style={{ margin: '4px 0 0' }}>
+          <span className="indbank-live-dot" aria-hidden="true" />
           真实行情、模拟交易、公开地址展示；CNY 参考价 = USD 价 × 中行折算价（可追溯）；
           不涉及私钥与链上转账。行情来源：OKX / Binance 每小时采集（USDT≈USD 口径）/ 管理员发布；页面每 60 秒自动刷新。
         </Typography.Paragraph>

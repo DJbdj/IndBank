@@ -1,0 +1,443 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-state="ready" data-submit="ok" data-recipient="found" data-step="form">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>转账 · IndBank 设计模型</title>
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<div class="app">
+  <!-- ============ 用户端侧栏（A4：分组可折叠，未实现页面置灰） ============ -->
+  <aside class="side" aria-label="主导航">
+    <a class="brand" href="index.html"><span class="brand-mark">i</span><span><span class="brand-name">IndBank</span><span class="brand-sub">个人网上银行</span></span></a>
+    <details class="nav-group" open>
+      <summary>总览</summary>
+      <a class="nav-item" href="user-overview.html"><svg class="i" viewBox="0 0 24 24"><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg>账户总览</a>
+      <span class="nav-item is-off" aria-disabled="true" title="原型未实现"><svg class="i" viewBox="0 0 24 24"><path d="M4 19V5M4 19h16M8 15l4-4 3 3 5-6"/></svg>统计报表<em>未实现</em></span>
+    </details>
+    <details class="nav-group" open>
+      <summary>转账与支付</summary>
+      <a class="nav-item is-active" href="user-transfer.html" aria-current="page"><svg class="i" viewBox="0 0 24 24"><path d="M7 7h13l-4-4M17 17H4l4 4"/></svg>转账</a>
+      <span class="nav-item is-off" aria-disabled="true" title="原型未实现"><svg class="i" viewBox="0 0 24 24"><path d="M4 9l1-5h14l1 5M4 9v11h16V9M4 9h16M9 20v-6h6v6"/></svg>商户消费<em>未实现</em></span>
+      <span class="nav-item is-off" aria-disabled="true" title="原型未实现"><svg class="i" viewBox="0 0 24 24"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/></svg>交易记录<em>未实现</em></span>
+      <span class="nav-item is-off" aria-disabled="true" title="原型未实现"><svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c1-4 4-6 8-6s7 2 8 6"/></svg>常用收款人<em>未实现</em></span>
+    </details>
+    <details class="nav-group" open>
+      <summary>账户与卡</summary>
+      <a class="nav-item" href="user-cards.html"><svg class="i" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 10h18"/></svg>我的卡片</a>
+      <span class="nav-item is-off" aria-disabled="true" title="原型未实现"><svg class="i" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>开户申请<em>未实现</em></span>
+      <span class="nav-item is-off" aria-disabled="true" title="原型未实现"><svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>交易限额<em>未实现</em></span>
+    </details>
+    <details class="nav-group">
+      <summary>投资（存款·理财·基金）</summary>
+      <span class="nav-item is-off" aria-disabled="true" title="原型未实现"><svg class="i" viewBox="0 0 24 24"><path d="M12 3l9 5-9 5-9-5zM3 13l9 5 9-5"/></svg>定期存款<em>未实现</em></span>
+      <span class="nav-item is-off" aria-disabled="true" title="原型未实现"><svg class="i" viewBox="0 0 24 24"><path d="M4 19V5M4 19h16M8 15l4-4 3 3 5-6"/></svg>理财产品<em>未实现</em></span>
+      <span class="nav-item is-off" aria-disabled="true" title="原型未实现"><svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 3v9l6 4"/></svg>基金<em>未实现</em></span>
+    </details>
+    <details class="nav-group" open>
+      <summary>外汇与加密</summary>
+      <a class="nav-item" href="user-forex.html"><svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18"/></svg>外汇兑换</a>
+      <a class="nav-item" href="user-crypto.html"><svg class="i" viewBox="0 0 24 24"><path d="M9 6h5a3 3 0 0 1 0 6H9zm0 6h6a3 3 0 0 1 0 6H9zM9 4v16M12 4v2M12 18v2"/></svg>加密行情与交易</a>
+    </details>
+    <details class="nav-group">
+      <summary>安全与设置</summary>
+      <span class="nav-item is-off" aria-disabled="true" title="原型未实现"><svg class="i" viewBox="0 0 24 24"><path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/></svg>安全中心<em>未实现</em></span>
+      <span class="nav-item is-off" aria-disabled="true" title="原型未实现"><svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c1-4 4-6 8-6s7 2 8 6"/></svg>个人资料<em>未实现</em></span>
+    </details>
+    <div class="side-foot">
+      <a class="nav-item" href="user-login.html"><svg class="i" viewBox="0 0 24 24"><path d="M15 4h4v16h-4M10 8l-4 4 4 4M6 12h11"/></svg>退出登录</a>
+      <p>IndBank 设计模型 · 静态原型<br>灰色项为原型未实现页面</p>
+    </div>
+  </aside>
+
+  <div class="main">
+    <header class="topbar">
+      <nav class="crumbs" aria-label="面包屑"><a href="user-overview.html" class="link" style="font-weight:600;color:var(--ink-3)">总览</a><span>/</span><span>转账与支付</span><span>/</span><b>转账</b></nav>
+      <div class="topbar-right">
+        <span class="pill pill-ok">行内实时到账 · 手续费 0</span>
+        <div class="user-chip"><span class="avatar">李</span><span>李*凡<small>test_u000001</small></span></div>
+      </div>
+    </header>
+
+    <main class="content">
+      <div class="page-head">
+        <div>
+          <h1>行内转账</h1>
+          <p>仅支持同币种正常状态账户间转账（跨币种请先前往「外汇兑换」）；全链路幂等键防重复提交，手续费 0。</p>
+        </div>
+        <ol class="steps if-form" aria-label="转账步骤">
+          <li class="is-on"><b>1</b>填写信息</li>
+          <li><b>2</b>二次确认</li>
+          <li><b>3</b>电子回单</li>
+        </ol>
+        <ol class="steps if-done" aria-label="转账步骤">
+          <li class="is-ok"><b>✓</b>填写信息</li>
+          <li class="is-ok"><b>✓</b>二次确认</li>
+          <li class="is-on"><b>3</b>电子回单</li>
+        </ol>
+      </div>
+
+      <!-- ============ 主体成功态：表单 + 侧栏限额与收款人 ============ -->
+      <div class="split" data-show="ready">
+        <!-- 左侧：转账表单（step=form） / 电子回单（step=done） -->
+        <div class="stack">
+          <section class="card if-form" aria-label="转账表单">
+            <div class="card-head">
+              <h2>填写转账信息</h2>
+              <span class="tag">幂等键 UUID 自动生成</span>
+            </div>
+
+            <div class="stack">
+              <!-- 转出账户单选卡 -->
+              <div class="field">
+                <span class="field-label">转出账户（仅本人正常账户）<span class="req">*</span></span>
+                <div class="pick-list">
+                  <label class="pick">
+                    <input type="radio" name="fromAcc" value="CNY" checked>
+                    <span class="ccy ccy-cny">¥</span>
+                    <div class="grow">
+                      <b>人民币活期</b> <span class="tag">默认</span>
+                      <div class="small muted mono">6222 **** **** 1001 · CNY</div>
+                    </div>
+                    <div class="right">
+                      <div class="money money-md">1,009,885.00<span class="cur">CNY</span></div>
+                      <div class="small muted">可用余额</div>
+                    </div>
+                  </label>
+                  <label class="pick">
+                    <input type="radio" name="fromAcc" value="USD">
+                    <span class="ccy ccy-usd">$</span>
+                    <div class="grow">
+                      <b>美元账户</b>
+                      <div class="small muted mono">6222 **** **** 1003 · USD</div>
+                    </div>
+                    <div class="right">
+                      <div class="money money-md">8,620.55<span class="cur">USD</span></div>
+                      <div class="small muted">可用余额</div>
+                    </div>
+                  </label>
+                  <div class="pick is-disabled" aria-disabled="true" title="挂失状态禁止转出（BR-ACC-03）">
+                    <input type="radio" name="fromAcc" disabled>
+                    <span class="ccy ccy-hkd">HK</span>
+                    <div class="grow">
+                      <b>港币账户</b> <span class="pill pill-warn">已挂失</span>
+                      <div class="small muted mono">6222 **** **** 1005 · 挂失状态禁止转出</div>
+                    </div>
+                    <div class="right">
+                      <div class="money money-md">3,200.00<span class="cur">HKD</span></div>
+                      <div class="small muted">不可转出</div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <!-- 收款账号校验 -->
+              <div class="field">
+                <label class="field-label" for="to-acc">收款账号（16 位行内账号）<span class="req">*</span></label>
+                <div class="row">
+                  <input class="input mono grow if-found is-ok" id="to-acc" type="text" maxlength="16" value="6222000012341002" placeholder="请输入 16 位收款账号">
+                  <input class="input mono grow if-notfound is-error" type="text" maxlength="16" value="6222000099998888" aria-label="收款账号错误示意" aria-invalid="true">
+                  <button class="btn btn-soft" type="button" data-set="recipient" data-val="found">校验收款人</button>
+                </div>
+                <span class="help-ok if-found">
+                  <svg class="i" style="width:15px;height:15px" viewBox="0 0 24 24"><path d="M5 12l5 5L20 7"/></svg>
+                  校验通过：收款人 <b>张*明</b>（脱敏返回）· 币种 <b>CNY</b> · 状态 <b>正常</b>（同币种匹配）
+                </span>
+                <span class="help-error if-notfound">
+                  <svg class="i" style="width:15px;height:15px" viewBox="0 0 24 24"><path d="M12 3l10 18H2zM12 10v5M12 18h.01"/></svg>
+                  收款账户不存在或非正常状态，无法入账（接口限流保护 42901）
+                </span>
+              </div>
+
+              <!-- 金额 -->
+              <div class="field">
+                <label class="field-label" for="tx-amt">转账金额 <span class="req">*</span></label>
+                <div class="input-wrap">
+                  <input class="input input-amount" id="tx-amt" type="text" inputmode="decimal" value="12,500.00" placeholder="0.00">
+                  <span class="suffix">CNY</span>
+                </div>
+                <div class="row-between small muted">
+                  <span>手续费：<b style="color:var(--ok)">¥0.00</b>（系统内转账免手续费）</span>
+                  <span>最多 2 位小数 · 禁止负数与科学计数法</span>
+                </div>
+              </div>
+
+              <!-- 备注与交易密码 -->
+              <div class="split-even">
+                <div class="field">
+                  <label class="field-label" for="tx-pin">交易密码（6 位数字）<span class="req">*</span></label>
+                  <input class="input input-pin" id="tx-pin" type="password" maxlength="6" value="135790" placeholder="••••••">
+                  <span class="help">连续输错 5 次锁定 30 分钟</span>
+                </div>
+                <div class="field">
+                  <label class="field-label" for="tx-remark">备注（可选，最多 100 字）</label>
+                  <input class="input" id="tx-remark" type="text" maxlength="100" value="房租与水电分摊" placeholder="如：房租、往来款">
+                  <span class="help">将写入电子回单快照，不可修改</span>
+                </div>
+              </div>
+
+              <div class="banner banner-info">
+                <svg class="i" viewBox="0 0 24 24"><path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/></svg>
+                <div>
+                  <b>安全与幂等说明</b>
+                  后端同事务校验归属、状态、同币种、余额、限额与交易密码，固定锁序防死锁；请求头附带 <code class="mono">Idempotency-Key</code>（24 小时防重放，同键异参返回 40901）。
+                </div>
+              </div>
+
+              <div class="row-between" style="padding-top:6px">
+                <a class="btn btn-ghost" href="user-overview.html">返回总览</a>
+                <button class="btn btn-primary btn-lg if-found" type="button" data-open="dlg-transfer">下一步：核对并转账</button>
+                <button class="btn btn-primary btn-lg if-notfound" type="button" disabled>下一步：核对并转账</button>
+              </div>
+            </div>
+          </section>
+
+          <!-- 转账成功电子回单（step=done） -->
+          <section class="card if-done anim-rise" aria-label="转账电子回单">
+            <div class="row-between" style="margin-bottom:20px">
+              <div class="row">
+                <span class="dlg-icon" style="margin:0"><svg class="i check-draw" viewBox="0 0 24 24"><path d="M5 12l5 5L20 7"/></svg></span>
+                <div>
+                  <h2 style="font-size:24px">转账成功</h2>
+                  <p class="small muted">交易号 <span class="mono">TXN202612070000001284</span> · 已生成双边账务流水</p>
+                </div>
+              </div>
+              <span class="pill pill-ok">SUCCESS · 已入账</span>
+            </div>
+
+            <div class="dlg-hero">
+              <div class="small muted">转出金额（手续费 ¥0.00）</div>
+              <div class="money">12,500.00<span class="cur">CNY</span></div>
+            </div>
+
+            <dl class="kv kv-wide">
+              <dt>交易编号</dt><dd class="mono">TXN202612070000001284</dd>
+              <dt>交易时间</dt><dd>2026-12-07 20:46:18（Asia/Shanghai）</dd>
+              <dt>转出账户</dt><dd><span class="mono">6222 **** **** 1001</span>（人民币活期 · 支出 DEBIT）</dd>
+              <dt>收款账户</dt><dd><span class="mono">6222 **** **** 1002</span> · 张*明（收入 CREDIT）</dd>
+              <dt>手续费</dt><dd class="money">¥0.00</dd>
+              <dt>转出后可用余额</dt><dd class="money">997,385.00 CNY</dd>
+              <dt>备注</dt><dd>房租与水电分摊</dd>
+              <dt>回单快照说明</dt><dd class="muted">本回单按成交时账户/姓名/金额快照持久化，后续资料变更不影响历史回单（BR-TXN-06）。</dd>
+            </dl>
+
+            <div class="row" style="margin-top:24px">
+              <button class="btn btn-primary" type="button" data-set="step" data-val="form">再转一笔</button>
+              <a class="btn btn-ghost" href="user-overview.html">返回账户总览</a>
+            </div>
+          </section>
+        </div>
+
+        <!-- 右侧：限额进度 + 常用收款人快捷选 -->
+        <div class="stack">
+          <article class="card card-dark" aria-label="转账限额">
+            <div class="card-head">
+              <h3>转账限额（CNY 等值）</h3>
+              <span class="pill pill-lime no-dot">00:00 重置</span>
+            </div>
+            <div class="stack-sm">
+              <div>
+                <div class="row-between small"><span class="muted">单笔限额</span><span class="money">50,000.00 CNY</span></div>
+                <div class="small muted" style="margin-top:2px">系统上限 500,000.00 CNY（支持安全中心调额）</div>
+              </div>
+              <div style="margin-top:8px">
+                <div class="row-between small"><span class="muted">今日已用 / 日累计限额</span><span class="money">5,000.00 / 200,000.00</span></div>
+                <div class="meter meter-lime" style="margin:8px 0"><span style="width:2.5%"></span></div>
+                <div class="row-between small muted"><span>剩余可用额度</span><b class="money" style="color:var(--lime)">195,000.00 CNY</b></div>
+              </div>
+              <p class="small muted" style="margin-top:6px">仅统计当日成功交易（D9）；外币按当日中行现汇卖出价折合人民币计入。</p>
+            </div>
+          </article>
+
+          <article class="card" aria-label="常用收款人">
+            <div class="card-head">
+              <h3>常用收款人</h3>
+              <span class="small muted">3 / 20</span>
+            </div>
+            <div class="stack-sm">
+              <button class="pick" type="button" style="width:100%;text-align:left" data-fill-payee="6222000012341002">
+                <span class="avatar" style="background:var(--lime-100);color:var(--forest)">张</span>
+                <div class="grow">
+                  <b>张*明</b> <span class="tag">CNY</span>
+                  <div class="small muted mono">6222 **** **** 1002</div>
+                </div>
+                <span class="small link">填入</span>
+              </button>
+              <button class="pick" type="button" style="width:100%;text-align:left" data-fill-payee="6222000012342008">
+                <span class="avatar" style="background:var(--mint-100);color:var(--mint-700)">王</span>
+                <div class="grow">
+                  <b>王*华</b> <span class="tag">CNY</span>
+                  <div class="small muted mono">6222 **** **** 2008</div>
+                </div>
+                <span class="small link">填入</span>
+              </button>
+              <button class="pick" type="button" style="width:100%;text-align:left" data-fill-payee="6222000012343011">
+                <span class="avatar" style="background:var(--orange-100);color:var(--orange-700)">陈</span>
+                <div class="grow">
+                  <b>陈*</b> <span class="tag">USD</span>
+                  <div class="small muted mono">6222 **** **** 3011</div>
+                </div>
+                <span class="small link">填入</span>
+              </button>
+            </div>
+            <p class="small muted" style="margin-top:12px">最多维护 20 位常用收款人（逻辑删除）；完整收款人管理页（U-15）原型未实现。</p>
+          </article>
+        </div>
+      </div>
+
+      <!-- ============ 加载态 ============ -->
+      <div class="split" data-show="loading" aria-busy="true">
+        <div class="card stack-sm">
+          <span class="skel skel-title"></span>
+          <span class="skel skel-row" style="height:68px"></span>
+          <span class="skel skel-row" style="height:68px"></span>
+          <span class="skel skel-row" style="height:52px"></span>
+          <span class="skel skel-row" style="height:72px"></span>
+        </div>
+        <div class="card stack-sm">
+          <span class="skel skel-title"></span>
+          <span class="skel skel-row"></span>
+          <span class="skel skel-row"></span>
+        </div>
+      </div>
+
+      <!-- ============ 空态 ============ -->
+      <section class="card state-block" data-show="empty">
+        <div class="state-icon empty"><svg class="i" viewBox="0 0 24 24"><path d="M7 7h13l-4-4M17 17H4l4 4"/></svg></div>
+        <h3>暂无可用于转账的正常账户</h3>
+        <p>您名下尚无状态为「正常（ACTIVE）」的活期账户。挂失或冻结中的账户无法作为转出账户。</p>
+        <div class="row">
+          <a class="btn btn-primary" href="user-overview.html">查看账户状态</a>
+          <span class="btn btn-ghost" aria-disabled="true" title="开户申请页原型未实现">去开户申请</span>
+        </div>
+      </section>
+
+      <!-- ============ 失败态 ============ -->
+      <section class="card state-block" data-show="error">
+        <div class="state-icon error"><svg class="i" viewBox="0 0 24 24"><path d="M12 3l10 18H2zM12 10v5M12 18h.01"/></svg></div>
+        <h3>系统繁忙，账户与限额信息加载失败</h3>
+        <p>未能获取本人账户列表及当日限额使用情况，请稍后重试。您的账户资金未受任何影响。</p>
+        <div class="row">
+          <button class="btn btn-primary" type="button" data-set="state" data-val="ready">重新加载</button>
+          <a class="btn btn-ghost" href="user-overview.html">返回账户总览</a>
+        </div>
+        <span class="err-code">请求号 req-20261207-000219 · 错误码 50000</span>
+      </section>
+
+      <footer class="page-foot">
+        <span><b>页面</b> U-13 转账 · U-14 结果回单 · U-15 常用收款人 · U-47 限额余量</span>
+        <span><b>FR</b> <code>FR-TXN-01</code> <code>FR-TXN-02</code> <code>FR-TXN-03</code> <code>FR-TXN-08</code> <code>FR-TXN-09</code> <code>FR-TXN-10</code> <code>FR-LIM-01</code> <code>FR-LIM-02</code></span>
+        <span><b>接口</b> <code>POST /transfers/validate-recipient</code> <code>POST /transfers</code> <code>GET /limits</code></span>
+        <span><b>校验链</b> 归属·状态·同币种·余额·限额·交易密码·幂等键（BR-TXN-01）</span>
+      </footer>
+    </main>
+  </div>
+</div>
+
+<!-- ============ 二次确认弹窗（BR-TXN / UX-06） ============ -->
+<dialog class="dlg" id="dlg-transfer" aria-labelledby="dlg-transfer-title">
+  <div class="dlg-body">
+    <div class="dlg-icon"><svg class="i" viewBox="0 0 24 24"><path d="M7 7h13l-4-4M17 17H4l4 4"/></svg></div>
+    <h2 id="dlg-transfer-title">确认向 张*明 转账？</h2>
+    <p class="lead">请仔细核对转出账户、收款人及金额，确认后将立即实时扣款入账。</p>
+
+    <div class="dlg-hero">
+      <div class="small muted">转账金额（手续费 ¥0.00）</div>
+      <div class="money">12,500.00<span class="cur">CNY</span></div>
+    </div>
+
+    <dl class="kv">
+      <dt>转出账户</dt><dd><span class="mono">6222 **** **** 1001</span>（人民币活期）</dd>
+      <dt>收款账户</dt><dd><span class="mono">6222 **** **** 1002</span>（张*明）</dd>
+      <dt>手续费</dt><dd class="money">¥0.00</dd>
+      <dt>备注</dt><dd>房租与水电分摊</dd>
+      <dt>幂等键</dt><dd class="mono small">f47ac10b-58cc-4372-a567-0e02b2c3d479</dd>
+    </dl>
+
+    <div class="dlg-note">
+      <svg class="i" viewBox="0 0 24 24"><path d="M12 3l10 18H2zM12 10v5M12 18h.01"/></svg>
+      <span>转账即时生效，成功后不可撤销（确有错误仅支持管理员冲正一次）。提交期间将禁用按钮防止重复点击。</span>
+    </div>
+  </div>
+  <div class="dlg-foot">
+    <button class="btn btn-soft" type="button" data-close>取消</button>
+    <button class="btn btn-primary" type="button" data-confirm data-done data-ok="转账成功，交易号 TXN202612070000001284" data-fail="余额不足或超出限额（错误码 40004 / 40003）">确认转账</button>
+  </div>
+</dialog>
+
+<!-- ============ 原型控制条（非产品界面） ============ -->
+<aside class="proto" aria-label="原型控制条（非产品界面）">
+  <div class="proto-title"><span>PROTOTYPE · 原型控制</span><span class="row"><button type="button" data-replay>重播动效</button><a href="index.html">目录</a><button type="button" data-proto-fold>收起</button></span></div>
+  <div class="proto-row"><span>查询态</span><button type="button" data-set="state" data-val="ready">成功</button><button type="button" data-set="state" data-val="loading">加载</button><button type="button" data-set="state" data-val="empty">空</button><button type="button" data-set="state" data-val="error">失败</button></div>
+  <div class="proto-row"><span>收款校验</span><button type="button" data-set="recipient" data-val="found">通过</button><button type="button" data-set="recipient" data-val="notfound">不存在</button></div>
+  <div class="proto-row"><span>步骤</span><button type="button" data-set="step" data-val="form">填写</button><button type="button" data-set="step" data-val="done">回单</button></div>
+  <div class="proto-row"><span>提交模拟</span><button type="button" data-set="submit" data-val="ok">成功</button><button type="button" data-set="submit" data-val="fail">余额不足</button></div>
+</aside>
+
+<script>
+(function () {
+  var root = document.documentElement;
+  function sync(name) {
+    var v = root.getAttribute('data-' + name);
+    document.querySelectorAll('[data-set="' + name + '"]').forEach(function (b) {
+      b.setAttribute('aria-pressed', String(b.getAttribute('data-val') === v));
+    });
+  }
+  ['state', 'submit', 'recipient', 'step'].forEach(sync);
+
+  function toast(msg, isErr) {
+    var host = document.querySelector('.toast-host');
+    if (!host) { host = document.createElement('div'); host.className = 'toast-host'; host.setAttribute('role', 'status'); document.body.appendChild(host); }
+    var t = document.createElement('div');
+    t.className = 'toast' + (isErr ? ' is-error' : '');
+    t.innerHTML = '<svg class="i" viewBox="0 0 24 24"><path d="' + (isErr ? 'M12 3l10 18H2zM12 10v5M12 18h.01' : 'M5 12l5 5L20 7') + '"/></svg><span></span>';
+    t.lastChild.textContent = msg;
+    host.appendChild(t);
+    setTimeout(function () { t.remove(); }, 3400);
+  }
+
+  document.addEventListener('click', function (e) {
+    var el = e.target.closest('[data-set]');
+    if (el) { root.setAttribute('data-' + el.getAttribute('data-set'), el.getAttribute('data-val')); sync(el.getAttribute('data-set')); return; }
+    if ((el = e.target.closest('[data-replay]'))) {
+      root.classList.add('anim-reset'); void root.offsetHeight; root.classList.remove('anim-reset'); return;
+    }
+    if ((el = e.target.closest('[data-proto-fold]'))) {
+      var p = el.closest('.proto'); p.classList.toggle('is-collapsed');
+      el.textContent = p.classList.contains('is-collapsed') ? '展开' : '收起'; return;
+    }
+    if ((el = e.target.closest('[data-fill-payee]'))) {
+      var accInput = document.getElementById('to-acc');
+      if (accInput) {
+        accInput.value = el.getAttribute('data-fill-payee');
+        accInput.classList.remove('is-flash'); void accInput.offsetWidth; accInput.classList.add('is-flash');
+      }
+      root.setAttribute('data-recipient', 'found'); sync('recipient');
+      toast('已填入常用收款人账号'); return;
+    }
+    if ((el = e.target.closest('[data-open]'))) {
+      var d = document.getElementById(el.getAttribute('data-open'));
+      if (d && !el.disabled && el.getAttribute('aria-disabled') !== 'true') d.showModal(); return;
+    }
+    if ((el = e.target.closest('[data-close]'))) { el.closest('dialog').close(); return; }
+    if ((el = e.target.closest('[data-confirm]'))) {
+      var btn = el, dlg = el.closest('dialog');
+      var lock = dlg ? dlg.querySelectorAll('[data-close]') : [];
+      var orig = btn.textContent;
+      btn.classList.add('is-busy'); btn.disabled = true; btn.textContent = '正在提交，请勿重复点击';
+      lock.forEach(function (b) { b.disabled = true; });
+      setTimeout(function () {
+        btn.classList.remove('is-busy'); btn.disabled = false; btn.textContent = orig;
+        lock.forEach(function (b) { b.disabled = false; });
+        if (dlg) dlg.close();
+        if (root.getAttribute('data-submit') === 'fail') { toast(btn.getAttribute('data-fail') || '提交失败，请稍后重试', true); return; }
+        toast(btn.getAttribute('data-ok') || '提交成功');
+        if (btn.hasAttribute('data-done')) { root.setAttribute('data-step', 'done'); sync('step'); window.scrollTo(0, 0); }
+      }, 900);
+    }
+  });
+})();
+</script>
+</body>
+</html>

@@ -1,4 +1,4 @@
-import { Alert, Card, Space, Typography } from 'antd';
+import { Alert, Card, Space, Tag, Typography } from 'antd';
 import ChangeLoginPasswordForm from '@/features/auth/components/ChangeLoginPasswordForm';
 
 /**
@@ -14,12 +14,21 @@ export default function ForcePasswordPage() {
         display: 'flex',
         alignItems: 'center',
         justifyContent: 'center',
-        background: '#f5f7fa',
+        background: 'var(--ib-paper)',
         padding: 24,
       }}
     >
-      <Card style={{ width: 480, maxWidth: '100%' }}>
+      <Card className="indbank-auth-card" style={{ maxWidth: 480 }}>
         <Space orientation="vertical" size={16} style={{ width: '100%' }}>
+          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+            <div className="indbank-brand" style={{ padding: 0, cursor: 'default' }}>
+              <span className="indbank-brand-mark">i</span>
+              <span className="indbank-brand-title">IndBank</span>
+            </div>
+            <Tag color="warning" className="indbank-pill-tag">
+              安全校验
+            </Tag>
+          </div>
           <Typography.Title level={4} style={{ margin: 0 }}>
             修改初始密码
           </Typography.Title>

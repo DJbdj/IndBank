@@ -1,0 +1,235 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-state="ready" data-submit="ok">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>个人用户登录 · IndBank 设计模型</title>
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<div class="auth">
+  <!-- ============ 左侧品牌视觉区 ============ -->
+  <section class="auth-art" aria-label="IndBank 个人网上银行">
+    <div class="auth-blob" style="width:420px;height:420px;right:-120px;top:-110px;background:rgba(182,242,74,.14)"></div>
+    <div class="auth-blob" style="width:280px;height:280px;left:-90px;bottom:80px;background:rgba(46,211,183,.10)"></div>
+
+    <a class="brand" href="index.html" style="position:relative;z-index:1;padding:0">
+      <span class="brand-mark">i</span>
+      <span><span class="brand-name">IndBank</span><span class="brand-sub">个人网上银行 · 用户端入口</span></span>
+    </a>
+
+    <div style="position:relative;z-index:1;margin-top:auto">
+      <h1>把多币种资产，<br>放进<em>清爽可信</em>的日常。</h1>
+      <p>实时同币种转账、中国银行当日牌价外汇兑换、信用卡账单还款与模拟加密资产一站式管理。所有资金变动遵循服务端事务守恒与幂等防护。</p>
+      <div class="auth-facts">
+        <div><b>6 币种</b><span>CNY / USD / EUR / JPY / GBP / HKD</span></div>
+        <div><b>0 手续费</b><span>行内转账 · 消费 · 外汇兑换</span></div>
+        <div><b>30 分钟</b><span>会话空闲超时 · 最多 3 并发</span></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ 右侧登录表单区 ============ -->
+  <main class="auth-panel">
+    <div class="auth-card">
+      <div class="row-between" style="margin-bottom:18px">
+        <span class="pill pill-lime no-dot">个人用户入口</span>
+        <a class="link small" href="admin-login.html">管理端入口 →</a>
+      </div>
+
+      <h2>登录 IndBank</h2>
+      <p class="sub">演示系统，不涉及真实资金与外部银行清算。</p>
+
+      <!-- 成功/表单主态 -->
+      <div class="stack-sm" data-show="ready">
+        <div class="banner banner-info" style="display:none" id="expiredBanner">
+          <svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 8v4l3 2"/></svg>
+          <div><b>登录已过期，请重新登录</b>原会话已超时失效（空闲 30 分钟 / 绝对 12 小时），登录后自动返回原页面。</div>
+        </div>
+
+        <form class="stack-sm" id="loginForm" novalidate>
+          <div class="field">
+            <label class="field-label" for="u-name">用户名 / 手机号 <span class="req">*</span></label>
+            <input class="input" id="u-name" type="text" value="test_u000001" placeholder="4–20 位用户名或 11 位手机号" autocomplete="username" required>
+            <span class="help" id="u-name-help">支持注册用户名或绑定手机号（脱敏存证）</span>
+          </div>
+
+          <div class="field">
+            <label class="field-label" for="u-pwd">登录密码 <span class="req">*</span></label>
+            <input class="input" id="u-pwd" type="password" value="Demo@12345" placeholder="6–64 位登录密码" autocomplete="current-password" required>
+            <span class="help" id="u-pwd-help">连续错误 5 次账号将锁定 15 分钟</span>
+          </div>
+
+          <label class="check">
+            <input type="checkbox" checked>
+            <span>已知晓本系统为课程演示环境，不提供真实银行清算服务；HttpOnly Cookie 仅作会话保持。</span>
+          </label>
+
+          <button class="btn btn-primary btn-lg btn-block" type="submit" id="loginBtn" style="margin-top:6px">
+            登录个人网银
+          </button>
+        </form>
+
+        <div class="banner banner-lime" style="margin-top:8px">
+          <svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 16v-4M12 8h.01"/></svg>
+          <div>
+            <b>演示测试账号</b>
+            <span class="mono">test_u000001</span> / <span class="mono">Demo@12345</span>（交易密码 <span class="mono">135790</span>）；或 <span class="mono">demo_a</span> / <span class="mono">demo_b</span>
+          </div>
+        </div>
+
+        <div class="auth-links">
+          <span class="link-off" title="注册页 U-02 原型未实现">没有账号？立即注册（未实现）</span>
+          <a class="link" href="user-overview.html">跳过登录预览总览 →</a>
+        </div>
+      </div>
+
+      <!-- 加载态（会话恢复检查） -->
+      <div class="stack-sm" data-show="loading" aria-busy="true" style="padding:12px 0">
+        <span class="skel skel-line" style="width:120px"></span>
+        <span class="skel skel-row" style="height:52px"></span>
+        <span class="skel skel-line" style="width:100px"></span>
+        <span class="skel skel-row" style="height:52px"></span>
+        <span class="skel skel-row" style="height:56px;border-radius:999px;margin-top:8px"></span>
+        <p class="small muted">正在校验会话状态，请稍候…</p>
+      </div>
+
+      <!-- 空态（会话过期/首次访问引导） -->
+      <div class="state-block" data-show="empty" style="padding:28px 16px">
+        <div class="state-icon empty"><svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c1-4 4-6 8-6s7 2 8 6"/></svg></div>
+        <h3>尚未登录个人账户</h3>
+        <p>登录已过期，请重新登录。首次使用需先完成注册，注册不会自动开户，开户须经管理员审核。</p>
+        <div class="row">
+          <button class="btn btn-primary" type="button" data-set="state" data-val="ready">前往登录</button>
+          <span class="btn btn-ghost" aria-disabled="true" title="注册页 U-02 原型未实现">去注册（未实现）</span>
+        </div>
+      </div>
+
+      <!-- 失败态（锁定/凭据错误/服务不可用） -->
+      <div class="stack-sm" data-show="error">
+        <div class="banner banner-danger">
+          <svg class="i" viewBox="0 0 24 24"><path d="M12 3l10 18H2zM12 10v5M12 18h.01"/></svg>
+          <div>
+            <b>登录失败：用户名或密码错误（40101）</b>
+            您已连续输错 5 次，账号已临时锁定 15 分钟，请稍后重试或联系管理员解锁。
+          </div>
+        </div>
+        <div class="field">
+          <label class="field-label" for="u-name-err">用户名 / 手机号 <span class="req">*</span></label>
+          <input class="input is-error" id="u-name-err" type="text" value="1380000" aria-invalid="true">
+          <span class="help-error">请输入正确的手机号或 4–20 位用户名</span>
+        </div>
+        <div class="field">
+          <label class="field-label" for="u-pwd-err">登录密码 <span class="req">*</span></label>
+          <input class="input is-error" id="u-pwd-err" type="password" value="1234" aria-invalid="true">
+          <span class="help-error">密码长度须为 6–64 位，不展示明文密码与内部堆栈</span>
+        </div>
+        <div class="row" style="margin-top:4px">
+          <button class="btn btn-primary grow" type="button" data-set="state" data-val="ready">返回重试</button>
+          <a class="btn btn-ghost" href="index.html">返回目录</a>
+        </div>
+        <span class="err-code">请求号 req-20261207-000108 · 错误码 40101</span>
+      </div>
+
+      <footer class="page-foot" style="margin-top:32px;padding-bottom:16px">
+        <span><b>页面</b> U-01 用户登录（含 U-02 注册入口）</span>
+        <span><b>FR</b> <code>FR-AUTH-01</code> <code>FR-AUTH-02</code> <code>FR-AUTH-04</code> <code>FR-AUTH-08</code></span>
+        <span><b>接口</b> <code>POST /auth/login</code></span>
+        <span><b>会话</b> HttpOnly Cookie <code>indbank_sid</code> · 双端隔离</span>
+      </footer>
+    </div>
+  </main>
+</div>
+
+<!-- ============ 原型控制条（非产品界面） ============ -->
+<aside class="proto" aria-label="原型控制条（非产品界面）">
+  <div class="proto-title"><span>PROTOTYPE · 原型控制</span><span class="row"><button type="button" data-replay>重播动效</button><a href="index.html">目录</a><button type="button" data-proto-fold>收起</button></span></div>
+  <div class="proto-row"><span>页面态</span><button type="button" data-set="state" data-val="ready">正常</button><button type="button" data-set="state" data-val="loading">加载</button><button type="button" data-set="state" data-val="empty">过期/空</button><button type="button" data-set="state" data-val="error">校验/锁定</button></div>
+  <div class="proto-row"><span>提交模拟</span><button type="button" data-set="submit" data-val="ok">登录成功</button><button type="button" data-set="submit" data-val="fail">凭据失败</button></div>
+</aside>
+
+<script>
+(function () {
+  var root = document.documentElement;
+  function sync(name) {
+    var v = root.getAttribute('data-' + name);
+    document.querySelectorAll('[data-set="' + name + '"]').forEach(function (b) {
+      b.setAttribute('aria-pressed', String(b.getAttribute('data-val') === v));
+    });
+  }
+  ['state', 'submit'].forEach(sync);
+
+  function toast(msg, isErr) {
+    var host = document.querySelector('.toast-host');
+    if (!host) { host = document.createElement('div'); host.className = 'toast-host'; host.setAttribute('role', 'status'); document.body.appendChild(host); }
+    var t = document.createElement('div');
+    t.className = 'toast' + (isErr ? ' is-error' : '');
+    t.innerHTML = '<svg class="i" viewBox="0 0 24 24"><path d="' + (isErr ? 'M12 3l10 18H2zM12 10v5M12 18h.01' : 'M5 12l5 5L20 7') + '"/></svg><span></span>';
+    t.lastChild.textContent = msg;
+    host.appendChild(t);
+    setTimeout(function () { t.remove(); }, 3200);
+  }
+
+  function shake(el) {
+    el.classList.remove('is-shake');
+    void el.offsetWidth;
+    el.classList.add('is-shake');
+  }
+
+  document.addEventListener('click', function (e) {
+    var el = e.target.closest('[data-set]');
+    if (el) { root.setAttribute('data-' + el.getAttribute('data-set'), el.getAttribute('data-val')); sync(el.getAttribute('data-set')); return; }
+    if ((el = e.target.closest('[data-replay]'))) {
+      root.classList.add('anim-reset'); void root.offsetHeight; root.classList.remove('anim-reset'); return;
+    }
+    if ((el = e.target.closest('[data-proto-fold]'))) {
+      var p = el.closest('.proto'); p.classList.toggle('is-collapsed');
+      el.textContent = p.classList.contains('is-collapsed') ? '展开' : '收起';
+    }
+  });
+
+  var form = document.getElementById('loginForm');
+  if (form) {
+    form.addEventListener('submit', function (e) {
+      e.preventDefault();
+      var nameEl = document.getElementById('u-name');
+      var pwdEl = document.getElementById('u-pwd');
+      var btn = document.getElementById('loginBtn');
+      var u = nameEl.value.trim();
+      var p = pwdEl.value;
+      nameEl.classList.remove('is-error');
+      pwdEl.classList.remove('is-error');
+      if (!u || u.length < 4) {
+        nameEl.classList.add('is-error');
+        shake(nameEl);
+        nameEl.focus();
+        toast('请输入用户名或 11 位手机号（至少 4 位）', true);
+        return;
+      }
+      if (!p || p.length < 6) {
+        pwdEl.classList.add('is-error');
+        shake(pwdEl);
+        pwdEl.focus();
+        toast('请输入 6–64 位登录密码', true);
+        return;
+      }
+      btn.classList.add('is-busy');
+      btn.disabled = true;
+      btn.textContent = '正在登录，请勿重复点击…';
+      setTimeout(function () {
+        btn.classList.remove('is-busy');
+        btn.disabled = false;
+        btn.textContent = '登录个人网银';
+        if (root.getAttribute('data-submit') === 'fail') {
+          toast('登录失败：用户名或密码错误（错误码 40101）', true);
+          return;
+        }
+        toast('欢迎回来，李*凡（即将进入账户总览）');
+        setTimeout(function () { location.href = 'user-overview.html'; }, 700);
+      }, 850);
+    });
+  }
+})();
+</script>
+</body>
+</html>

@@ -118,6 +118,11 @@
 ## 13. 协作与验收（委派工作模式）
 - 执行方（Antigravity）完成任务后**不得自审宣称完成**；将改动清单、验证命令与输出、
   阻塞项写入任务指定的 report 文件，由监督者独立验收。
+- 委派通道：可见窗口 `agy` CLI（`agy-tasks/launch-task*.ps1`，`--mode accept-edits`）。
+  ACP（Cherry 智能体服务）通道 2026-12-07 试过，**已否决**：委派是异步黑盒，执行方的
+  交互问答发生在其独立会话内，监督者既看不到也插不进，无法履行监督职责。
+- 跨会话/跨通道的任务交接一律走 `agy-tasks/*-handoff.md`（含用户澄清答复、设计决策、
+  已产出物、待办与验收标准），保证任何执行方接手都不丢上下文。
 - 开始前记录 `git rev-parse HEAD` 与 `git status --short` 于 report；结束附 diff 摘要。
 - 数据源事实源：`docs/design/schema.dbml`（改表先改 DBML）；接口口径：`docs/接口清单.md`；
   设计决策/坑：`docs/实践记录-*.md`。

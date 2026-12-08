@@ -1,0 +1,566 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-state="ready" data-market="fresh" data-submit="ok" data-step="form">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>外汇兑换 · IndBank 设计模型</title>
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<div class="app">
+  <!-- ============ 用户端侧栏（A4：分组可折叠，未实现页面置灰） ============ -->
+  <aside class="side" aria-label="主导航">
+    <a class="brand" href="index.html"><span class="brand-mark">i</span><span><span class="brand-name">IndBank</span><span class="brand-sub">个人网上银行</span></span></a>
+    <details class="nav-group" open>
+      <summary>总览</summary>
+      <a class="nav-item" href="user-overview.html"><svg class="i" viewBox="0 0 24 24"><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg>账户总览</a>
+      <span class="nav-item is-off" aria-disabled="true" title="原型未实现"><svg class="i" viewBox="0 0 24 24"><path d="M4 19V5M4 19h16M8 15l4-4 3 3 5-6"/></svg>统计报表<em>未实现</em></span>
+    </details>
+    <details class="nav-group" open>
+      <summary>转账与支付</summary>
+      <a class="nav-item" href="user-transfer.html"><svg class="i" viewBox="0 0 24 24"><path d="M7 7h13l-4-4M17 17H4l4 4"/></svg>转账</a>
+      <span class="nav-item is-off" aria-disabled="true" title="原型未实现"><svg class="i" viewBox="0 0 24 24"><path d="M4 9l1-5h14l1 5M4 9v11h16V9M4 9h16M9 20v-6h6v6"/></svg>商户消费<em>未实现</em></span>
+      <span class="nav-item is-off" aria-disabled="true" title="原型未实现"><svg class="i" viewBox="0 0 24 24"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/></svg>交易记录<em>未实现</em></span>
+      <span class="nav-item is-off" aria-disabled="true" title="原型未实现"><svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c1-4 4-6 8-6s7 2 8 6"/></svg>常用收款人<em>未实现</em></span>
+    </details>
+    <details class="nav-group" open>
+      <summary>账户与卡</summary>
+      <a class="nav-item" href="user-cards.html"><svg class="i" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 10h18"/></svg>我的卡片</a>
+      <span class="nav-item is-off" aria-disabled="true" title="原型未实现"><svg class="i" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>开户申请<em>未实现</em></span>
+      <span class="nav-item is-off" aria-disabled="true" title="原型未实现"><svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>交易限额<em>未实现</em></span>
+    </details>
+    <details class="nav-group">
+      <summary>投资（存款·理财·基金）</summary>
+      <span class="nav-item is-off" aria-disabled="true" title="原型未实现"><svg class="i" viewBox="0 0 24 24"><path d="M12 3l9 5-9 5-9-5zM3 13l9 5 9-5"/></svg>定期存款<em>未实现</em></span>
+      <span class="nav-item is-off" aria-disabled="true" title="原型未实现"><svg class="i" viewBox="0 0 24 24"><path d="M4 19V5M4 19h16M8 15l4-4 3 3 5-6"/></svg>理财产品<em>未实现</em></span>
+      <span class="nav-item is-off" aria-disabled="true" title="原型未实现"><svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 3v9l6 4"/></svg>基金<em>未实现</em></span>
+    </details>
+    <details class="nav-group" open>
+      <summary>外汇与加密</summary>
+      <a class="nav-item is-active" href="user-forex.html" aria-current="page"><svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18"/></svg>外汇兑换</a>
+      <a class="nav-item" href="user-crypto.html"><svg class="i" viewBox="0 0 24 24"><path d="M9 6h5a3 3 0 0 1 0 6H9zm0 6h6a3 3 0 0 1 0 6H9zM9 4v16M12 4v2M12 18v2"/></svg>加密行情与交易</a>
+    </details>
+    <details class="nav-group">
+      <summary>安全与设置</summary>
+      <span class="nav-item is-off" aria-disabled="true" title="原型未实现"><svg class="i" viewBox="0 0 24 24"><path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/></svg>安全中心<em>未实现</em></span>
+      <span class="nav-item is-off" aria-disabled="true" title="原型未实现"><svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c1-4 4-6 8-6s7 2 8 6"/></svg>个人资料<em>未实现</em></span>
+    </details>
+    <div class="side-foot">
+      <a class="nav-item" href="user-login.html"><svg class="i" viewBox="0 0 24 24"><path d="M15 4h4v16h-4M10 8l-4 4 4 4M6 12h11"/></svg>退出登录</a>
+      <p>IndBank 设计模型 · 静态原型<br>灰色项为原型未实现页面</p>
+    </div>
+  </aside>
+
+  <div class="main">
+    <header class="topbar">
+      <nav class="crumbs" aria-label="面包屑"><a href="user-overview.html" class="link" style="font-weight:600;color:var(--ink-3)">总览</a><span>/</span><span>外汇与加密</span><span>/</span><b>外汇兑换</b></nav>
+      <div class="topbar-right">
+        <span class="pill pill-ok if-fresh">当日牌价有效</span>
+        <span class="pill pill-warn if-expired">牌价非当日发布</span>
+        <div class="user-chip"><span class="avatar">李</span><span>李*凡<small>test_u000001</small></span></div>
+      </div>
+    </header>
+
+    <main class="content">
+      <div class="page-head">
+        <div>
+          <h1>外汇兑换</h1>
+          <p>支持 CNY ↔ USD / EUR / JPY / GBP / HKD 现汇兑换（不使用现钞价）；购汇用现汇卖出价、结汇用现汇买入价，手续费 0。</p>
+        </div>
+        <div class="row">
+          <span class="tag">全 P0 核心闭环</span>
+          <span class="pill pill-info no-dot">报价锁定 60 秒</span>
+        </div>
+      </div>
+
+      <div class="tabs" role="tablist" data-group="fx">
+        <button type="button" role="tab" aria-selected="true" data-panel="fx-exchange">实时牌价与兑换</button>
+        <button type="button" role="tab" aria-selected="false" data-panel="fx-orders">兑换记录 <span class="count">3</span></button>
+      </div>
+
+      <!-- ============ Tab 1：牌价与兑换 ============ -->
+      <div id="fx-exchange" data-tabpanel="fx" class="stack">
+        <!-- 非当日牌价降级警示（CP10 口径：当日有效） -->
+        <div class="banner banner-warn if-expired" data-show="ready">
+          <svg class="i" viewBox="0 0 24 24"><path d="M12 3l10 18H2zM12 10v5M12 18h.01"/></svg>
+          <div>
+            <b>牌价非当日发布（仅当日牌价有效）· 暂不可生成新报价（40005）</b>
+            当前最新批次发布于 2026-12-06 16:40:00（非今日），已暂停生成新报价；请联系管理员重新采集中国银行当日牌价或发布备用牌价。
+          </div>
+        </div>
+
+        <!-- 主体成功态 -->
+        <div class="split" data-show="ready">
+          <!-- 左：兑换表单 / 报价单 / 成交回单 -->
+          <div class="stack">
+            <section class="card if-form" aria-label="外汇兑换操作">
+              <div class="card-head">
+                <h2>发起兑换</h2>
+                <div class="seg" role="group" aria-label="兑换方向">
+                  <button type="button" aria-pressed="true" data-fx-dir="BUY_FOREX">人民币购汇（CNY → 外币）</button>
+                  <button type="button" aria-pressed="false" data-fx-dir="SELL_FOREX">外币结汇（外币 → CNY）</button>
+                </div>
+              </div>
+
+              <div class="stack">
+                <div class="split-even">
+                  <div class="field">
+                    <label class="field-label" for="fx-from-acc">转出账户 <span class="req">*</span></label>
+                    <select class="select" id="fx-from-acc">
+                      <option>人民币活期 · 6222 **** **** 1001（可用 1,009,885.00 CNY）</option>
+                      <option>美元账户 · 6222 **** **** 1003（可用 8,620.55 USD）</option>
+                      <option>日元账户 · 6222 **** **** 1004（可用 152,300 JPY）</option>
+                    </select>
+                  </div>
+                  <div class="field">
+                    <label class="field-label" for="fx-ccy">目标外币账户 <span class="req">*</span></label>
+                    <select class="select" id="fx-ccy">
+                      <option value="USD" selected>USD 美元 · 6222 **** **** 1003（正常）</option>
+                      <option value="JPY">JPY 日元 · 6222 **** **** 1004（正常 · 0 位小数）</option>
+                      <option value="HKD" disabled>HKD 港币 · 6222 **** **** 1005（已挂失不可用）</option>
+                      <option value="EUR" disabled>EUR 欧元 · 尚未开户（需先开户）</option>
+                      <option value="GBP" disabled>GBP 英镑 · 尚未开户（需先开户）</option>
+                    </select>
+                    <span class="help">转出与转入须为同一用户正常状态账户（BR-FX-09）</span>
+                  </div>
+                </div>
+
+                <div class="field">
+                  <label class="field-label" for="fx-amount">转出金额（CNY）<span class="req">*</span></label>
+                  <div class="input-wrap">
+                    <input class="input input-amount" id="fx-amount" type="text" inputmode="decimal" value="5,000.00">
+                    <span class="suffix">CNY</span>
+                  </div>
+                  <div class="row-between small muted">
+                    <span>适用牌价：<b>现汇卖出价 670.75</b>（每 100 USD · 归一化 6.70750000）</span>
+                    <span>手续费：<b style="color:var(--ok)">¥0.00</b></span>
+                  </div>
+                </div>
+
+                <!-- 60 秒报价快照卡（BR-FX-03） -->
+                <div class="card card-dark if-fresh" id="fxQuoteCard" style="padding:20px 22px">
+                  <div class="row-between" style="margin-bottom:12px">
+                    <span class="muted small">已锁定报价快照 · <span class="mono">quote_id: 9b1deb4d-3b7d-4bad</span></span>
+                    <span class="countdown" id="fxCountdown"><b>47</b>秒后报价失效（后端再校验）</span>
+                  </div>
+                  <div class="row-between wrap">
+                    <div>
+                      <div class="small muted">预计到账（展示预估值，以服务端 DECIMAL 结算为准）</div>
+                      <div class="money money-lg" style="color:var(--lime);margin-top:4px">745.43<span class="cur">USD</span></div>
+                    </div>
+                    <div class="right small">
+                      <div class="muted">计算口径：5,000.00 ÷ 670.75 × 100</div>
+                      <div class="muted">舍入规则：ROUND_HALF_UP（2 位）· 差额记录于订单</div>
+                    </div>
+                  </div>
+                </div>
+
+                <div class="split-even">
+                  <div class="field">
+                    <label class="field-label" for="fx-pin">交易密码（6 位数字）<span class="req">*</span></label>
+                    <input class="input input-pin" id="fx-pin" type="password" maxlength="6" value="135790" placeholder="••••••">
+                  </div>
+                  <div class="field" style="justify-content:flex-end">
+                    <div class="row" style="justify-content:flex-end">
+                      <button class="btn btn-soft if-fresh" type="button" id="refreshQuoteBtn">重新获取报价</button>
+                      <button class="btn btn-primary btn-lg if-fresh" type="button" data-open="dlg-forex">确认兑换</button>
+                      <button class="btn btn-primary btn-lg if-expired" type="button" disabled>牌价非当日 · 暂不可兑换</button>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </section>
+
+            <!-- 兑换成功回单（step=done） -->
+            <section class="card if-done anim-rise" aria-label="外汇兑换回单">
+              <div class="row-between" style="margin-bottom:18px">
+                <div class="row">
+                  <span class="dlg-icon" style="margin:0"><svg class="i check-draw" viewBox="0 0 24 24"><path d="M5 12l5 5L20 7"/></svg></span>
+                  <div>
+                    <h2 style="font-size:24px">外汇兑换成交</h2>
+                    <p class="small muted">订单号 <span class="mono">FX2026120700000068</span> · 成交汇率快照已永久固化</p>
+                  </div>
+                </div>
+                <span class="pill pill-ok">SUCCESS</span>
+              </div>
+              <div class="dlg-hero">
+                <div class="small muted">人民币购汇（CNY → USD · 手续费 ¥0.00）</div>
+                <div class="money">745.43<span class="cur">USD</span></div>
+              </div>
+              <dl class="kv kv-wide">
+                <dt>订单编号</dt><dd class="mono">FX2026120700000068</dd>
+                <dt>兑换方向</dt><dd>人民币购汇（BUY_FOREX · 现汇卖出价 SPOT_SELL）</dd>
+                <dt>转出金额</dt><dd class="money">5,000.00 CNY（账户 6222 **** **** 1001）</dd>
+                <dt>到账金额</dt><dd class="money">745.43 USD（账户 6222 **** **** 1003）</dd>
+                <dt>成交汇率快照</dt><dd class="mono">6.70750000（源价 670.75 / 每 100 USD）</dd>
+                <dt>舍入差额</dt><dd class="mono">0.00421543 USD（BR-FX-05 订单留痕）</dd>
+                <dt>CNY 等值（限额）</dt><dd class="money">5,000.00 CNY</dd>
+                <dt>牌价来源与时间</dt><dd>中国银行 www.boc.cn · 发布 2026-12-07 10:30:12</dd>
+                <dt>成交时间</dt><dd>2026-12-07 20:51:04（Asia/Shanghai）</dd>
+              </dl>
+              <div class="row" style="margin-top:20px">
+                <button class="btn btn-primary" type="button" data-set="step" data-val="form">继续兑换</button>
+                <a class="btn btn-ghost" href="user-overview.html">返回账户总览</a>
+              </div>
+            </section>
+
+            <!-- 中国银行当日外汇牌价表（U-33） -->
+            <section class="card card-flush" aria-label="外汇牌价表">
+              <div class="card-head">
+                <div>
+                  <h2>中国银行现汇牌价</h2>
+                  <p class="small muted" style="margin-top:2px">数据来源：中国银行 www.boc.cn（自动采集）· 牌价单位：每 100 外币兑人民币</p>
+                </div>
+                <div class="right">
+                  <span class="pill pill-ok if-fresh">当日有效</span>
+                  <span class="pill pill-warn if-expired">非当日批次</span>
+                  <div class="small muted" style="margin-top:4px">发布 2026-12-07 10:30:12 · 采集 10:32:05</div>
+                </div>
+              </div>
+              <div class="table-wrap">
+                <table class="table">
+                  <thead>
+                    <tr><th>币种</th><th class="num">现汇买入价（结汇）</th><th class="num">现汇卖出价（购汇）</th><th class="num">中行折算价（参考）</th><th>精度</th><th>状态</th></tr>
+                  </thead>
+                  <tbody>
+                    <tr class="is-selected">
+                      <td><div class="row"><span class="ccy ccy-usd ccy-sm">$</span><div><b>USD</b><div class="small muted">美元</div></div></div></td>
+                      <td class="num">667.85</td>
+                      <td class="num"><b>670.75</b></td>
+                      <td class="num muted">669.30</td>
+                      <td>2 位小数</td>
+                      <td><span class="pill pill-ok if-fresh">有效</span><span class="pill pill-warn if-expired">非当日</span></td>
+                    </tr>
+                    <tr>
+                      <td><div class="row"><span class="ccy ccy-eur ccy-sm">€</span><div><b>EUR</b><div class="small muted">欧元</div></div></div></td>
+                      <td class="num">718.42</td>
+                      <td class="num"><b>723.88</b></td>
+                      <td class="num muted">721.15</td>
+                      <td>2 位小数</td>
+                      <td><span class="pill pill-ok if-fresh">有效</span><span class="pill pill-warn if-expired">非当日</span></td>
+                    </tr>
+                    <tr>
+                      <td><div class="row"><span class="ccy ccy-jpy ccy-sm">¥</span><div><b>JPY</b><div class="small muted">日元</div></div></div></td>
+                      <td class="num">4.6480</td>
+                      <td class="num"><b>4.6876</b></td>
+                      <td class="num muted">4.6678</td>
+                      <td><span class="tag">0 位整数</span></td>
+                      <td><span class="pill pill-ok if-fresh">有效</span><span class="pill pill-warn if-expired">非当日</span></td>
+                    </tr>
+                    <tr>
+                      <td><div class="row"><span class="ccy ccy-gbp ccy-sm">£</span><div><b>GBP</b><div class="small muted">英镑</div></div></div></td>
+                      <td class="num">842.10</td>
+                      <td class="num"><b>848.62</b></td>
+                      <td class="num muted">845.36</td>
+                      <td>2 位小数</td>
+                      <td><span class="pill pill-ok if-fresh">有效</span><span class="pill pill-warn if-expired">非当日</span></td>
+                    </tr>
+                    <tr>
+                      <td><div class="row"><span class="ccy ccy-hkd ccy-sm">HK</span><div><b>HKD</b><div class="small muted">港币</div></div></div></td>
+                      <td class="num">85.58</td>
+                      <td class="num"><b>85.96</b></td>
+                      <td class="num muted">85.77</td>
+                      <td>2 位小数</td>
+                      <td><span class="pill pill-ok if-fresh">有效</span><span class="pill pill-warn if-expired">非当日</span></td>
+                    </tr>
+                  </tbody>
+                </table>
+                <div class="table-foot">
+                  <span>批次号 FXB20261207-02（active）· 单批波动超 5% 须管理员确认发布（BR-FX-07）</span>
+                  <span>共 5 个外币</span>
+                </div>
+              </div>
+            </section>
+          </div>
+
+          <!-- 右：外汇限额 + 口径说明（NFR-UX-10 必查） -->
+          <div class="stack">
+            <article class="card card-dark" aria-label="外汇限额">
+              <div class="card-head">
+                <h3>外汇兑换限额</h3>
+                <span class="pill pill-lime no-dot">独立统计</span>
+              </div>
+              <div class="stack-sm">
+                <div class="row-between small"><span class="muted">单笔限额（CNY 等值）</span><span class="money">50,000.00 CNY</span></div>
+                <div class="small muted">系统上限 200,000.00 CNY 等值</div>
+                <div style="margin-top:8px">
+                  <div class="row-between small"><span class="muted">今日已用 / 日累计限额</span><span class="money">1,000.00 / 200,000.00</span></div>
+                  <div class="meter meter-lime" style="margin:8px 0"><span style="width:0.5%"></span></div>
+                  <div class="row-between small muted"><span>剩余可用额度</span><b class="money" style="color:var(--lime)">199,000.00 CNY</b></div>
+                </div>
+                <p class="small muted" style="margin-top:6px">外汇限额与转账、消费、加密买入分别统计；仅统计当日成功订单，00:00 重置。</p>
+              </div>
+            </article>
+
+            <article class="card" aria-label="汇率三口径说明">
+              <div class="card-head"><h3>汇率口径与舍入规则</h3></div>
+              <div class="stack-sm small">
+                <div class="banner banner-info" style="padding:10px 12px">
+                  <svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 16v-4M12 8h.01"/></svg>
+                  <div><b>买卖双价分离（BR-FX-01）</b>人民币购汇使用「现汇卖出价」，外币结汇使用「现汇买入价」，不得混用中间价。</div>
+                </div>
+                <dl class="kv" style="font-size:13px">
+                  <dt>牌价有效口径</dt><dd><b>当日有效</b>（CP10 口径，仅发布日为今日的 active 批次可报价）</dd>
+                  <dt>报价锁定时长</dt><dd>60 秒（倒计时仅前端提示，成交时后端二次校验，过期返 40005）</dd>
+                  <dt>币种精度</dt><dd>USD/EUR/GBP/HKD 保留 2 位；<b>JPY 保留 0 位整数</b>（ROUND_HALF_UP）</dd>
+                  <dt>中行折算价</dt><dd>仅用于加密货币 USD→CNY 参考价换算（D5），不参与外汇成交</dd>
+                </dl>
+              </div>
+            </article>
+          </div>
+        </div>
+
+        <!-- 加载态 -->
+        <div class="split" data-show="loading" aria-busy="true">
+          <div class="card stack-sm"><span class="skel skel-title"></span><span class="skel skel-row"></span><span class="skel skel-row" style="height:72px"></span><span class="skel skel-row" style="height:96px"></span></div>
+          <div class="card stack-sm"><span class="skel skel-title"></span><span class="skel skel-row"></span><span class="skel skel-row"></span></div>
+        </div>
+
+        <!-- 空态 -->
+        <section class="card state-block" data-show="empty">
+          <div class="state-icon empty"><svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M3 12h18"/></svg></div>
+          <h3>暂无当日有效外汇牌价</h3>
+          <p>今日尚未发布中国银行公开牌价批次，当前暂停外汇报价。请联系管理员执行采集或发布备用汇率。</p>
+          <div class="row"><button class="btn btn-primary" type="button" data-set="state" data-val="ready">刷新牌价</button></div>
+        </section>
+
+        <!-- 失败态 -->
+        <section class="card state-block" data-show="error">
+          <div class="state-icon error"><svg class="i" viewBox="0 0 24 24"><path d="M12 3l10 18H2zM12 10v5M12 18h.01"/></svg></div>
+          <h3>外汇牌价与账户数据加载失败</h3>
+          <p>系统繁忙，请稍后重试。如已提交兑换请求，请先在「兑换记录」核对结果避免重复操作。</p>
+          <div class="row"><button class="btn btn-primary" type="button" data-set="state" data-val="ready">重新加载</button></div>
+          <span class="err-code">请求号 req-20261207-000342 · 错误码 50000</span>
+        </section>
+      </div>
+
+      <!-- ============ Tab 2：兑换记录（U-35） ============ -->
+      <div id="fx-orders" data-tabpanel="fx" hidden class="stack">
+        <section class="card card-flush" aria-label="兑换记录">
+          <div class="card-head">
+            <h2>外汇兑换记录</h2>
+            <div class="filters" data-show="ready">
+              <button class="chip" type="button" aria-pressed="true">全部 <span class="n">3</span></button>
+              <button class="chip" type="button" aria-pressed="false">购汇 <span class="n">2</span></button>
+              <button class="chip" type="button" aria-pressed="false">结汇 <span class="n">1</span></button>
+              <select class="select" aria-label="按币种筛选">
+                <option>全部币种</option>
+                <option>USD</option>
+                <option>JPY</option>
+                <option>HKD</option>
+              </select>
+              <button class="btn btn-soft btn-sm" type="button">重置</button>
+            </div>
+          </div>
+
+          <div class="table-wrap" data-show="ready">
+            <table class="table">
+              <thead>
+                <tr><th>订单号</th><th>方向</th><th class="num">转出金额</th><th class="num">到账金额</th><th class="num">成交汇率快照</th><th class="num">CNY 等值</th><th>状态</th><th>成交时间</th></tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td class="mono">FX2026120700000062</td>
+                  <td><span class="tag">购汇</span></td>
+                  <td class="num">1,000.00 CNY</td>
+                  <td class="num"><b>149.09 USD</b></td>
+                  <td class="num mono">6.70750000</td>
+                  <td class="num">1,000.00</td>
+                  <td><span class="pill pill-ok">成功</span></td>
+                  <td class="muted">2026-12-07 15:10:22</td>
+                </tr>
+                <tr>
+                  <td class="mono">FX2026120500000041</td>
+                  <td><span class="tag">购汇</span></td>
+                  <td class="num">1,000.00 CNY</td>
+                  <td class="num"><b>21,333 JPY</b></td>
+                  <td class="num mono">0.04687600</td>
+                  <td class="num">1,000.00</td>
+                  <td><span class="pill pill-ok">成功</span></td>
+                  <td class="muted">2026-12-05 11:24:09</td>
+                </tr>
+                <tr>
+                  <td class="mono">FX2026120200000018</td>
+                  <td><span class="tag">结汇</span></td>
+                  <td class="num">500.00 USD</td>
+                  <td class="num"><b>3,339.25 CNY</b></td>
+                  <td class="num mono">6.67850000</td>
+                  <td class="num">3,339.25</td>
+                  <td><span class="pill pill-ok">成功</span></td>
+                  <td class="muted">2026-12-02 14:08:55</td>
+                </tr>
+              </tbody>
+            </table>
+            <div class="table-foot">
+              <span>共 3 笔订单 · 成交汇率按当时快照永久留存（BR-FX-04）· JPY 按 0 位整数入账</span>
+              <div class="pager"><button type="button" disabled aria-label="上一页">‹</button><button type="button" aria-current="page">1</button><button type="button" disabled aria-label="下一页">›</button></div>
+            </div>
+          </div>
+
+          <div data-show="loading" style="padding:8px 24px 24px" aria-busy="true"><span class="skel skel-row"></span><span class="skel skel-row"></span><span class="skel skel-row"></span></div>
+          <div class="state-block" data-show="empty">
+            <div class="state-icon empty"><svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M3 12h18"/></svg></div>
+            <h3>暂无外汇兑换记录</h3>
+            <p>完成一笔购汇或结汇后，订单与成交汇率快照将在此保留。</p>
+          </div>
+          <div class="state-block" data-show="error">
+            <div class="state-icon error"><svg class="i" viewBox="0 0 24 24"><path d="M12 3l10 18H2zM12 10v5M12 18h.01"/></svg></div>
+            <h3>兑换记录加载失败</h3>
+            <div class="row"><button class="btn btn-soft btn-sm" type="button" data-set="state" data-val="ready">重试</button></div>
+          </div>
+        </section>
+      </div>
+
+      <footer class="page-foot">
+        <span><b>页面</b> U-33 外汇牌价 · U-34 外汇兑换 · U-35 兑换记录</span>
+        <span><b>FR</b> <code>FR-FX-01</code> <code>FR-FX-02</code> <code>FR-FX-03</code> <code>FR-FX-04</code> <code>FR-FX-05</code> <code>FR-FX-06</code> <code>FR-FX-11</code> <code>FR-FX-12</code>（全 P0）</span>
+        <span><b>接口</b> <code>GET /fx/rates</code> <code>POST /fx/quotes</code> <code>POST /fx/orders</code> <code>GET /fx/orders</code></span>
+        <span><b>偏差口径</b> 外汇牌价按当日有效（CP10）；报价 60 秒锁定不变</span>
+      </footer>
+    </main>
+  </div>
+</div>
+
+<!-- ============ 二次确认弹窗（BR-FX-03/04） ============ -->
+<dialog class="dlg" id="dlg-forex" aria-labelledby="dlg-forex-title">
+  <div class="dlg-body">
+    <div class="dlg-icon"><svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3 3 15 0 18"/></svg></div>
+    <h2 id="dlg-forex-title">确认人民币购汇？</h2>
+    <p class="lead">按当前 60 秒报价快照成交，手续费 0，成交后不可撤销。</p>
+    <div class="dlg-hero">
+      <div class="small muted">5,000.00 CNY → 预计到账</div>
+      <div class="money">745.43<span class="cur">USD</span></div>
+    </div>
+    <dl class="kv">
+      <dt>兑换方向</dt><dd>人民币购汇（BUY_FOREX）</dd>
+      <dt>转出账户</dt><dd><span class="mono">6222 **** **** 1001</span>（5,000.00 CNY）</dd>
+      <dt>转入账户</dt><dd><span class="mono">6222 **** **** 1003</span>（USD 账户）</dd>
+      <dt>成交汇率</dt><dd class="mono">6.70750000（现汇卖出价 670.75/100）</dd>
+      <dt>手续费</dt><dd class="money">¥0.00</dd>
+      <dt>报价编号</dt><dd class="mono small">9b1deb4d-3b7d-4bad-9bdd-2b0d7b3dcb6d</dd>
+    </dl>
+    <div class="dlg-note">
+      <svg class="i" viewBox="0 0 24 24"><path d="M12 3l10 18H2zM12 10v5M12 18h.01"/></svg>
+      <span>报价 60 秒内有效，后端提交时将再次校验报价有效期、当日牌价批次、可用余额与外汇限额；过期将返回 40005 提示重新报价。</span>
+    </div>
+  </div>
+  <div class="dlg-foot">
+    <button class="btn btn-soft" type="button" data-close>取消</button>
+    <button class="btn btn-primary" type="button" data-confirm data-done data-ok="兑换成功：FX2026120700000068，到账 745.43 USD" data-fail="报价已过期（40005），请重新获取 60 秒报价">确认兑换</button>
+  </div>
+</dialog>
+
+<!-- ============ 原型控制条（非产品界面） ============ -->
+<aside class="proto" aria-label="原型控制条（非产品界面）">
+  <div class="proto-title"><span>PROTOTYPE · 原型控制</span><span class="row"><button type="button" data-replay>重播动效</button><a href="index.html">目录</a><button type="button" data-proto-fold>收起</button></span></div>
+  <div class="proto-row"><span>查询态</span><button type="button" data-set="state" data-val="ready">成功</button><button type="button" data-set="state" data-val="loading">加载</button><button type="button" data-set="state" data-val="empty">空</button><button type="button" data-set="state" data-val="error">失败</button></div>
+  <div class="proto-row"><span>牌价批次</span><button type="button" data-set="market" data-val="fresh">当日有效</button><button type="button" data-set="market" data-val="expired">非当日过期</button></div>
+  <div class="proto-row"><span>步骤</span><button type="button" data-set="step" data-val="form">兑换</button><button type="button" data-set="step" data-val="done">回单</button></div>
+  <div class="proto-row"><span>提交模拟</span><button type="button" data-set="submit" data-val="ok">成交</button><button type="button" data-set="submit" data-val="fail">报价过期</button></div>
+</aside>
+
+<script>
+(function () {
+  var root = document.documentElement;
+  function sync(name) {
+    var v = root.getAttribute('data-' + name);
+    document.querySelectorAll('[data-set="' + name + '"]').forEach(function (b) {
+      b.setAttribute('aria-pressed', String(b.getAttribute('data-val') === v));
+    });
+  }
+  ['state', 'market', 'submit', 'step'].forEach(sync);
+
+  function toast(msg, isErr) {
+    var host = document.querySelector('.toast-host');
+    if (!host) { host = document.createElement('div'); host.className = 'toast-host'; host.setAttribute('role', 'status'); document.body.appendChild(host); }
+    var t = document.createElement('div');
+    t.className = 'toast' + (isErr ? ' is-error' : '');
+    t.innerHTML = '<svg class="i" viewBox="0 0 24 24"><path d="' + (isErr ? 'M12 3l10 18H2zM12 10v5M12 18h.01' : 'M5 12l5 5L20 7') + '"/></svg><span></span>';
+    t.lastChild.textContent = msg;
+    host.appendChild(t);
+    setTimeout(function () { t.remove(); }, 3400);
+  }
+
+  // 演示 60s 报价倒计时（前端仅 UX 提示，后端再校验）
+  var sec = 47;
+  var cd = document.getElementById('fxCountdown');
+  var quoteCard = document.getElementById('fxQuoteCard');
+  function flashQuote() {
+    if (!quoteCard) return;
+    quoteCard.classList.remove('is-flash'); void quoteCard.offsetWidth; quoteCard.classList.add('is-flash');
+  }
+  function renderCountdown(tick) {
+    if (!cd) return;
+    if (sec > 0) {
+      cd.classList.remove('is-expired');
+      cd.classList.toggle('is-urgent', sec <= 10);
+      cd.innerHTML = '<b' + (tick ? ' class="is-tick"' : '') + '>' + sec + '</b>秒后报价失效（后端再校验）';
+    } else {
+      cd.classList.remove('is-urgent');
+      cd.classList.add('is-expired');
+      cd.innerHTML = '<b>0</b>前端计时结束 · 请重新报价';
+    }
+  }
+  setInterval(function () {
+    if (sec > 0) { sec -= 1; renderCountdown(true); }
+  }, 1000);
+  var refreshBtn = document.getElementById('refreshQuoteBtn');
+  if (refreshBtn) {
+    refreshBtn.addEventListener('click', function () {
+      sec = 60; renderCountdown(true); flashQuote();
+      toast('已获取新报价快照（60 秒有效）');
+    });
+  }
+
+  document.addEventListener('click', function (e) {
+    var el = e.target.closest('[data-set]');
+    if (el) { root.setAttribute('data-' + el.getAttribute('data-set'), el.getAttribute('data-val')); sync(el.getAttribute('data-set')); return; }
+    if ((el = e.target.closest('[data-replay]'))) {
+      root.classList.add('anim-reset'); void root.offsetHeight; root.classList.remove('anim-reset'); return;
+    }
+    if ((el = e.target.closest('[data-proto-fold]'))) {
+      var p = el.closest('.proto'); p.classList.toggle('is-collapsed');
+      el.textContent = p.classList.contains('is-collapsed') ? '展开' : '收起'; return;
+    }
+    if ((el = e.target.closest('[data-fx-dir]'))) {
+      el.parentElement.querySelectorAll('[data-fx-dir]').forEach(function (b) { b.setAttribute('aria-pressed', String(b === el)); });
+      flashQuote();
+      toast(el.getAttribute('data-fx-dir') === 'BUY_FOREX' ? '已切换：人民币购汇（现汇卖出价）' : '已切换：外币结汇（现汇买入价）');
+      return;
+    }
+    if ((el = e.target.closest('[data-open]'))) {
+      var d = document.getElementById(el.getAttribute('data-open'));
+      if (d && !el.disabled && el.getAttribute('aria-disabled') !== 'true') d.showModal(); return;
+    }
+    if ((el = e.target.closest('[data-close]'))) { el.closest('dialog').close(); return; }
+    if ((el = e.target.closest('[data-confirm]'))) {
+      var btn = el, dlg = el.closest('dialog');
+      var lock = dlg ? dlg.querySelectorAll('[data-close]') : [];
+      var orig = btn.textContent;
+      btn.classList.add('is-busy'); btn.disabled = true; btn.textContent = '正在提交，请勿重复点击';
+      lock.forEach(function (b) { b.disabled = true; });
+      setTimeout(function () {
+        btn.classList.remove('is-busy'); btn.disabled = false; btn.textContent = orig;
+        lock.forEach(function (b) { b.disabled = false; });
+        if (dlg) dlg.close();
+        if (root.getAttribute('data-submit') === 'fail') { toast(btn.getAttribute('data-fail') || '提交失败', true); return; }
+        toast(btn.getAttribute('data-ok') || '兑换成功');
+        if (btn.hasAttribute('data-done')) { root.setAttribute('data-step', 'done'); sync('step'); window.scrollTo(0, 0); }
+      }, 900);
+      return;
+    }
+    if ((el = e.target.closest('[role="tab"]'))) {
+      var bar = el.parentElement;
+      bar.querySelectorAll('[role="tab"]').forEach(function (b) { b.setAttribute('aria-selected', String(b === el)); });
+      var grp = bar.getAttribute('data-group');
+      if (grp) document.querySelectorAll('[data-tabpanel="' + grp + '"]').forEach(function (pn) { pn.hidden = pn.id !== el.getAttribute('data-panel'); });
+      return;
+    }
+    if ((el = e.target.closest('.chip[aria-pressed]'))) {
+      el.parentElement.querySelectorAll('.chip[aria-pressed]').forEach(function (c) { c.setAttribute('aria-pressed', String(c === el)); });
+    }
+  });
+})();
+</script>
+</body>
+</html>

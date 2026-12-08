@@ -39,6 +39,25 @@ cmake --build "$BUILD" -j"$(nproc)"
 ln -sf "$BUILD/compile_commands.json" "$SRC/compile_commands.json" 2>/dev/null || \
   echo "(提示: compile_commands.json 软链创建失败，检查 /etc/wsl.conf 是否开启 metadata)"
 
+# 加密货币价格采集（随后端启动首采一次，在线期间每小时刷新一次；随后端退出自动终止）
+PRICE_COLLECTOR="$ROOT/scripts/win/crypto-price-collector.py"
+PRICE_ENABLED="${INDBANK_CRYPTO_PRICE_COLLECTOR:-1}"
+PRICE_INTERVAL="${INDBANK_CRYPTO_PRICE_INTERVAL:-3600}"
+PRICE_LOG="${INDBANK_CRYPTO_PRICE_LOG:-$ROOT/scripts/win/logs/price.log}"
+if [ "$PRICE_ENABLED" != "0" ]; then
+  if [ -f "$PRICE_COLLECTOR" ] && command -v python3 >/dev/null 2>&1; then
+    python3 "$PRICE_COLLECTOR" \
+      --loop "$PRICE_INTERVAL" \
+      --config "$SRC/config.json" \
+      --watch-pid "$$" \
+      --initial-delay 2 \
+      --log-file "$PRICE_LOG" &
+    echo "→ 加密行情 : 启动首采 + 每 ${PRICE_INTERVAL}s 刷新（PID=$!，随后端退出自动停止）"
+  else
+    echo "[WARN] 跳过加密价格采集（缺少 python3 或 $PRICE_COLLECTOR）"
+  fi
+fi
+
 echo ""
 echo "→ 启动 API: http://127.0.0.1:8080"
 echo "  (mirrored 模式下 Windows 亦可直接访问 localhost:8080)"

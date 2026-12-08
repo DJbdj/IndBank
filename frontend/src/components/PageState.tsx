@@ -23,7 +23,7 @@ export default function PageState({
 }) {
   if (loading) {
     return (
-      <div style={{ textAlign: 'center', padding: 48 }}>
+      <div className="indbank-state-enter" style={{ textAlign: 'center', padding: 48 }}>
         <Spin description="加载中…" size="large">
           <div style={{ minHeight: 60 }} />
         </Spin>
@@ -32,21 +32,29 @@ export default function PageState({
   }
   if (error) {
     return (
-      <Alert
-        type="error"
-        showIcon
-        title="加载失败"
-        description={error}
-        action={
-          onRetry ? (
-            <Button size="small" icon={<ReloadOutlined />} onClick={onRetry}>
-              重试
-            </Button>
-          ) : undefined
-        }
-      />
+      <div className="indbank-state-enter">
+        <Alert
+          type="error"
+          showIcon
+          title="加载失败"
+          description={error}
+          action={
+            onRetry ? (
+              <Button size="small" icon={<ReloadOutlined />} onClick={onRetry}>
+                重试
+              </Button>
+            ) : undefined
+          }
+        />
+      </div>
     );
   }
-  if (empty) return <Empty description={emptyText} />;
-  return <>{children}</>;
+  if (empty) {
+    return (
+      <div className="indbank-state-enter" style={{ padding: '24px 0' }}>
+        <Empty description={emptyText} />
+      </div>
+    );
+  }
+  return <div className="indbank-state-enter">{children}</div>;
 }

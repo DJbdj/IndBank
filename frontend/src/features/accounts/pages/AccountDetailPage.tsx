@@ -2,6 +2,8 @@ import { useCallback, useEffect, useState } from 'react';
 import { App, Button, Card, Descriptions, Form, Input, Modal, Space, Switch, Tag, Typography } from 'antd';
 import { useNavigate, useParams } from 'react-router-dom';
 import AmountText from '@/components/AmountText';
+import CurrencyBadge from '@/components/CurrencyBadge';
+import PageHeader from '@/components/PageHeader';
 import PageState from '@/components/PageState';
 import StatusTag from '@/components/StatusTag';
 import { accountsApi } from '@/features/accounts/api';
@@ -135,7 +137,7 @@ export default function AccountDetailPage() {
   const items = data
     ? [
         { key: 'no', label: '账号（脱敏）', children: <Typography.Text code>{data.account_no}</Typography.Text> },
-        { key: 'ccy', label: '币种', children: <Tag>{data.currency_code}</Tag> },
+        { key: 'ccy', label: '币种', children: <CurrencyBadge code={data.currency_code} showName size={18} /> },
         { key: 'bal', label: '余额', children: <AmountText value={data.balance} currency={data.currency_code} strong /> },
         { key: 'frz', label: '冻结金额', children: <AmountText value={data.frozen_amount} currency={data.currency_code} /> },
         { key: 'avail', label: '可用余额', children: <AmountText value={data.available_amount} currency={data.currency_code} /> },
@@ -172,15 +174,11 @@ export default function AccountDetailPage() {
     : [];
 
   return (
-    <Space orientation="vertical" size={16} style={{ width: '100%' }}>
-      <div>
-        <Typography.Title level={4} style={{ margin: 0 }}>
-          账户详情
-        </Typography.Title>
-        <Typography.Paragraph type="secondary" style={{ margin: '4px 0 0' }}>
-          金额由后端精确计算；销户须余额为零且无未结清业务（BR-ACC-04）。
-        </Typography.Paragraph>
-      </div>
+    <Space orientation="vertical" size={20} style={{ width: '100%' }}>
+      <PageHeader
+        title="账户详情"
+        description="金额由后端精确计算展示；申请销户须保持余额为零且无未结清业务。"
+      />
       <PageState loading={loading} error={error} onRetry={() => void load()}>
         <Card
           size="small"
