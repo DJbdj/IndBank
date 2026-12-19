@@ -6,7 +6,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import LoginPage from '@/features/auth/pages/LoginPage';
 import { useAuthStore } from '@/features/auth/store';
 import { api, BizError } from '@/services/http';
-import type { LoginResult } from '@/types/api';
+import type { LoginChallengeResult, LoginResult } from '@/types/api';
 
 /**
  * B3 登录页测试：沿用 health-page 的 vi.spyOn(api) 模板。
@@ -96,5 +96,45 @@ describe('LoginPage（B3 最小闭环入口）', () => {
     await user.click(submitButton());
     expect(submitButton()).toBeDisabled();
     release(loginResult);
+  });
+
+  it('单维度环境变化：展示模拟手机验证码界面并完成二次验证登录', async () => {
+    const challenge: LoginChallengeResult = {
+      challenge_required: true,
+      challenge_id: '33333333-3333-4333-8333-333333333333',
+      reason: 'NEW_IP',
+      masked_phone: '138****0001',
+      expires_in: 300,
+      mock_sms_code: '654321',
+    };
+    const post = vi
+      .spyOn(api, 'post')
+      .mockResolvedValueOnce(challenge)
+      .mockResolvedValueOnce(loginResult);
+    const user = await fillAndSubmit();
+    expect(await screen.findByText('检测到新 IP 地址登录')).toBeInTheDocument();
+    expect(screen.getByText('654321')).toBeInTheDocument();
+    expect(useAuthStore.getState().user).toBeNull();
+
+    await user.type(screen.getByPlaceholderText('请输入 6 位模拟手机验证码'), '654321');
+    await user.click(screen.getByRole('button', { name: /验证并登录/ }));
+
+    expect(post).toHaveBeenNthCalledWith(2, '/v1/auth/login/verify', {
+      challenge_id: '33333333-3333-4333-8333-333333333333',
+      sms_code: '654321',
+    });
+    expect(useAuthStore.getState().user?.username).toBe('demo_a');
+  });
+
+  it('双维度环境变化：展示账号自动冻结提示', async () => {
+    vi.spyOn(api, 'post').mockRejectedValue(
+      new BizError(40301, '检测到登录 IP 与设备环境同时变更，账号已自动冻结，请联系管理员解冻', 403),
+    );
+    await fillAndSubmit();
+    expect(await screen.findByText('登录失败')).toBeInTheDocument();
+    expect(
+      screen.getByText('检测到登录 IP 与设备环境同时变更，账号已自动冻结，请联系管理员解冻'),
+    ).toBeInTheDocument();
+    expect(useAuthStore.getState().user).toBeNull();
   });
 });

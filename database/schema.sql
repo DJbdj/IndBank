@@ -121,6 +121,28 @@ CREATE TABLE `login_log` (
   CONSTRAINT `chk_login_log_2` CHECK (login_type IN ('USER','ADMIN'))
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='登录成功/失败记录（7.1 login_log）；保留≥1年（7.7）';
 
+CREATE TABLE `login_challenge` (
+
+  `challenge_id` bigint PRIMARY KEY AUTO_INCREMENT,
+  `public_id` char(36) UNIQUE NOT NULL,
+  `user_id` bigint NOT NULL,
+  `endpoint` varchar(10) NOT NULL COMMENT 'USER/ADMIN',
+  `reason` varchar(20) NOT NULL COMMENT 'NEW_IP/NEW_UA/NEW_IP_AND_UA',
+  `ip_address` varchar(45) NOT NULL,
+  `device_info` varchar(255) NOT NULL DEFAULT '',
+  `ua_fingerprint` varchar(64) NOT NULL,
+  `code_hash` char(64) NOT NULL COMMENT 'SHA-256(6位模拟手机验证码)',
+  `fail_count` int NOT NULL DEFAULT 0,
+  `expires_at` datetime(3) NOT NULL,
+  `used_at` datetime(3) NULL,
+  `created_at` datetime(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
+  KEY `idx_login_challenge_user_created` (`user_id`, `created_at`),
+  KEY `idx_login_challenge_expires` (`expires_at`),
+  CONSTRAINT `chk_login_challenge_1` CHECK (endpoint IN ('USER','ADMIN')),
+  CONSTRAINT `chk_login_challenge_2` CHECK (reason IN ('NEW_IP','NEW_UA','NEW_IP_AND_UA')),
+  CONSTRAINT `fk_login_challenge_user_id` FOREIGN KEY (`user_id`) REFERENCES `user` (`user_id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='异常登录环境模拟手机验证码挑战（CP13）';
+
 CREATE TABLE `audit_log` (
 
   `log_id` bigint PRIMARY KEY AUTO_INCREMENT,

@@ -41,6 +41,10 @@ struct SessionInfo {
 drogon::Task<drogon::HttpResponsePtr> login(const drogon::HttpRequestPtr& req,
                                             const std::string& endpoint);
 
+// 异常登录环境模拟手机验证码校验（单变触发后换取会话 Cookie）。
+drogon::Task<drogon::HttpResponsePtr> verifyLoginChallenge(const drogon::HttpRequestPtr& req,
+                                                           const std::string& endpoint);
+
 // 登出：撤销当前会话（数据归属：session 必须属于当前用户），清 Cookie。
 drogon::Task<drogon::HttpResponsePtr> logout(const drogon::HttpRequestPtr& req);
 

@@ -477,6 +477,79 @@ drogon::Task<HttpResponsePtr> listCards(const drogon::HttpRequestPtr& req)
     }
 }
 
+drogon::Task<HttpResponsePtr> revealCard(const drogon::HttpRequestPtr& req,
+                                         const std::string& cardPublicId)
+{
+    const int64_t userId = req->attributes()->get<int64_t>("userId");
+    const std::string requestId = attrStr(req, "requestId");
+    std::string tradePwd;
+    try {
+        const auto& body = validate::jsonObject(req);
+        tradePwd = validate::requireString(body, "trade_password", 6, 6, "交易密码");
+        for (unsigned char ch : tradePwd) {
+            if (ch < '0' || ch > '9')
+                throw validate::ValidationError("交易密码须为 6 位数字");
+        }
+    }
+    catch (const validate::ValidationError& e) {
+        co_return failAuto(err::kBadRequest, e.what());
+    }
+
+    try {
+        auto tr = co_await db::bankDb()->newTransactionCoro();
+        auto r = co_await tr->execSqlCoro(
+            "SELECT c.card_no, a.account_no, a.currency_code "
+            "FROM bank_card c JOIN bank_account a ON a.account_id = c.account_id "
+            "WHERE c.public_id = ? AND a.user_id = ?",
+            cardPublicId, userId);
+        if (r.empty())
+            co_return failAuto(err::kForbidden, "无权访问该数据");
+
+        const int tv = co_await auth::verifyTradePassword(tr, userId, tradePwd);
+        if (tv != 0) {
+            // 事务内失败计数/锁定需落库
+            co_await db::commit(std::move(tr));
+            if (tv == err::kTradePwdError)
+                co_return failAuto(err::kTradePwdError, "交易密码错误");
+            if (tv == err::kUnauthorized)
+                co_return failAuto(err::kUnauthorized, "交易密码已锁定，请稍后再试");
+            if (tv == err::kNotFound)
+                co_return failAuto(err::kBadRequest, "尚未设置交易密码，请先在安全中心设置");
+            co_return failAuto(err::kInternalError, "交易密码校验异常");
+        }
+
+        const std::string cardNo = r[0]["card_no"].as<std::string>();
+        const std::string accountNo = r[0]["account_no"].as<std::string>();
+        const std::string currencyCode = r[0]["currency_code"].as<std::string>();
+
+        audit::Entry e;
+        e.operatorId = userId;
+        e.operatorRole = "USER";
+        e.actionType = "CARD_REVEAL";
+        e.objectType = "CARD";
+        e.objectId = cardPublicId;
+        e.beforeValue = "";
+        e.afterValue = mask::cardNo(cardNo);
+        e.requestId = requestId;
+        e.ipAddress = auth::clientIp(req);
+        e.result = "SUCCESS";
+        co_await audit::write(tr, e);
+
+        const bool committed = co_await db::commit(std::move(tr));
+        if (!committed) co_return failAuto(err::kDbError, "服务暂时不可用，请稍后重试");
+
+        Json::Value data;
+        data["card_no"] = cardNo;
+        data["account_no"] = accountNo;
+        data["currency_code"] = currencyCode;
+        co_return ok(data);
+    }
+    catch (const drogon::orm::DrogonDbException& e) {
+        LOG_ERROR << "reveal card db error: " << e.base().what();
+        co_return failAuto(err::kDbError, "服务暂时不可用，请稍后重试");
+    }
+}
+
 drogon::Task<HttpResponsePtr> lossCard(const drogon::HttpRequestPtr& req,
                                        const std::string& cardPublicId)
 {

@@ -36,6 +36,13 @@ export const accountsApi = {
 export const cardsApi = {
   list: () => api.get<{ list: import('@/types/api').CardItem[] }>('/v1/cards'),
 
+  /** 验证交易密码后查看完整卡号与关联账号 */
+  reveal: (publicId: string, tradePassword: string) =>
+    api.post<{ card_no: string; account_no: string; currency_code: string }>(
+      `/v1/cards/${publicId}/reveal`,
+      { trade_password: tradePassword },
+    ),
+
   /** 挂失即时生效（账户+卡联动 LOST） */
   loss: (publicId: string) => api.post<{ status: string }>(`/v1/cards/${publicId}/loss`),
 

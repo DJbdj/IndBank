@@ -255,6 +255,13 @@ drogon::Task<> AdminController::userStatus(
                 "UPDATE user_session SET revoked_at = NOW(3) "
                 "WHERE user_id = ? AND revoked_at IS NULL",
                 targetId);
+        } else if (oldStatus == "LOCKED" && status == "ACTIVE") {
+            // 管理员解冻：同步清除登录凭据临时锁定计数；
+            // 下方审计记录 before=LOCKED / after=ACTIVE 亦作为登录环境基线重置锚点
+            co_await tr->execSqlCoro(
+                "UPDATE security_credential SET fail_count = 0, lock_until = NULL "
+                "WHERE user_id = ? AND credential_type = 'LOGIN'",
+                targetId);
         }
         bank::audit::Entry e;
         e.operatorId   = operatorId;

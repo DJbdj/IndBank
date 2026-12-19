@@ -18,6 +18,10 @@ const apiProxy = {
   '/api': {
     target: apiTarget,
     changeOrigin: true,
+    xfwd: true,
+    headers: {
+      Origin: 'http://127.0.0.1:5173',
+    },
   },
 }
 
@@ -35,7 +39,7 @@ export default defineConfig({
   },
 
   server: {
-    host: '127.0.0.1',
+    host: true,
     port: 5173,
     strictPort: true, // 端口被占时直接报错退出，而不是静默换端口
     proxy: apiProxy,

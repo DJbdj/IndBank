@@ -147,6 +147,127 @@ drogon::Cookie makeSessionCookie(const std::string& endpoint,
     return c;
 }
 
+// UA 粗粒度归一化：提取 OS 家族 + 浏览器主类型，避免浏览器小版本自动升级误触发异常。
+// 非标准浏览器（如 curl / 脚本测试 UA）按首段标识归一化，保证不同客户端可区分。
+std::string normalizeUserAgent(std::string_view ua)
+{
+    auto trim = [](std::string_view s) {
+        size_t b = 0, e = s.size();
+        while (b < e && static_cast<unsigned char>(s[b]) <= ' ') ++b;
+        while (e > b && static_cast<unsigned char>(s[e - 1]) <= ' ') --e;
+        return s.substr(b, e - b);
+    };
+    ua = trim(ua);
+    if (ua.empty()) return "Other|Empty";
+
+    auto has = [&](std::string_view needle) {
+        return ua.find(needle) != std::string_view::npos;
+    };
+
+    std::string os = "Other";
+    if (has("Windows")) os = "Windows";
+    else if (has("iPhone") || has("iPad") || has("iOS")) os = "iOS";
+    else if (has("Android")) os = "Android";
+    else if (has("Macintosh") || has("Mac OS X")) os = "macOS";
+    else if (has("Linux")) os = "Linux";
+
+    std::string browser;
+    if (has("Edg/") || has("Edge/")) browser = "Edge";
+    else if (has("OPR/") || has("Opera")) browser = "Opera";
+    else if (has("Firefox/")) browser = "Firefox";
+    else if (has("Chrome/") || has("CriOS/")) browser = "Chrome";
+    else if (has("Safari/")) browser = "Safari";
+
+    if (!browser.empty()) return os + "|" + browser;
+
+    const size_t slash = ua.find('/');
+    std::string_view token = (slash == std::string_view::npos) ? ua : ua.substr(0, slash);
+    if (token.size() > 48) token = token.substr(0, 48);
+    return os + "|" + std::string(token);
+}
+
+// 公共会话签发与提交逻辑（普通登录与模拟手机验证码二次核验共用）
+drogon::Task<HttpResponsePtr> issueSessionAndResponse(
+    std::shared_ptr<Transaction> tr,
+    const drogon::orm::Row& u,
+    const std::string& usernameAttempt,
+    const std::string& endpoint,
+    const std::string& ip,
+    const std::string& ua,
+    const std::string& requestId,
+    int idleMin,
+    int absHours,
+    const std::string& loginNote)
+{
+    const int64_t userId = u["user_id"].as<int64_t>();
+
+    // ---- 并发会话上限 3（FR-AUTH-08）：超限踢最旧活跃会话 ----
+    for (;;) {
+        auto cnt = co_await tr->execSqlCoro(
+            "SELECT COUNT(*) AS n FROM user_session "
+            "WHERE user_id = ? AND endpoint = ? AND revoked_at IS NULL AND expires_at > NOW(3)",
+            userId, endpoint);
+        if (cnt[0]["n"].as<int64_t>() < 3) break;
+        co_await tr->execSqlCoro(
+            "UPDATE user_session SET revoked_at = NOW(3) "
+            "WHERE user_id = ? AND endpoint = ? AND revoked_at IS NULL AND expires_at > NOW(3) "
+            "ORDER BY last_active_at ASC LIMIT 1",
+            userId, endpoint);
+    }
+
+    // ---- 创建会话 ----
+    const std::string token = crypto::randomTokenBase64Url(32);
+    const std::string tokenHash = crypto::sha256Hex(token);
+    const std::string sessionPublicId = crypto::uuidV4();
+    co_await tr->execSqlCoro(
+        "INSERT INTO user_session "
+        "(public_id, user_id, endpoint, token_hash, ip_address, user_agent, "
+        " last_active_at, expires_at) "
+        "VALUES (?, ?, ?, ?, ?, ?, NOW(3), DATE_ADD(NOW(3), INTERVAL ? HOUR))",
+        sessionPublicId, userId, endpoint, tokenHash, ip,
+        ua.empty() ? std::optional<std::string>{} : std::optional<std::string>{ua},
+        absHours);
+    co_await tr->execSqlCoro(
+        "UPDATE `user` SET last_login_at = NOW(3) WHERE user_id = ?", userId);
+    co_await insertLoginLog(tr, userId, usernameAttempt, endpoint, ip, ua, "SUCCESS", loginNote);
+
+    audit::Entry e;
+    e.operatorId   = userId;
+    e.operatorRole = endpoint;
+    e.actionType   = "LOGIN";
+    e.objectType   = "SESSION";
+    e.objectId     = sessionPublicId;
+    e.afterValue   = loginNote;
+    e.requestId    = requestId;
+    e.ipAddress    = ip;
+    e.result       = "SUCCESS";
+    co_await audit::write(tr, e);
+
+    const bool committed = co_await db::commit(std::move(tr));
+    if (!committed)
+        co_return failAuto(err::kDbError, "服务暂时不可用，请稍后重试");
+
+    Json::Value user;
+    user["public_id"]            = u["public_id"].as<std::string>();
+    user["username"]             = u["username"].as<std::string>();
+    user["real_name"]            = mask::name(u["real_name"].as<std::string>());
+    user["phone"]                = mask::phone(u["phone"].as<std::string>());
+    user["must_change_password"] = u["must_change_password"].as<bool>();
+    user["role"]                 = endpoint;
+    Json::Value session;
+    session["public_id"]      = sessionPublicId;
+    session["endpoint"]       = endpoint;
+    session["expires_in"]     = absHours * 3600;
+    session["idle_timeout"]   = idleMin * 60;
+    Json::Value data;
+    data["user"]    = user;
+    data["session"] = session;
+
+    auto resp = ok(data);
+    resp->addCookie(makeSessionCookie(endpoint, token, absHours * 3600));
+    co_return resp;
+}
+
 }  // namespace
 
 std::string clientIp(const drogon::HttpRequestPtr& req)
@@ -290,10 +411,14 @@ drogon::Task<HttpResponsePtr> login(const drogon::HttpRequestPtr& req,
         }
 
         // ---- 账号状态（密码正确后才暴露，防枚举）----
-        if (u["status"].as<std::string>() != "ACTIVE") {
+        const std::string userStatus = u["status"].as<std::string>();
+        if (userStatus != "ACTIVE") {
+            const std::string reason = (userStatus == "LOCKED") ? "FROZEN" : "DISABLED";
+            const std::string msg = (userStatus == "LOCKED")
+                                        ? "账号因登录环境异常已被冻结，请联系管理员解冻"
+                                        : "账号已停用，请联系管理员";
             co_return co_await loginFailure(std::move(tr), userId, username, endpoint, ip, ua,
-                                            "DISABLED", err::kForbidden,
-                                            "账号已停用或锁定，请联系管理员", requestId);
+                                            reason, err::kForbidden, msg, requestId);
         }
 
         // ---- 角色与端别隔离（DF-27；密码正确后才暴露）----
@@ -310,70 +435,133 @@ drogon::Task<HttpResponsePtr> login(const drogon::HttpRequestPtr& req,
                 requestId);
         }
 
-        // ---- 并发会话上限 3（FR-AUTH-08）：超限踢最旧活跃会话 ----
-        for (;;) {
-            auto cnt = co_await tr->execSqlCoro(
-                "SELECT COUNT(*) AS n FROM user_session "
-                "WHERE user_id = ? AND endpoint = ? AND revoked_at IS NULL AND expires_at > NOW(3)",
-                userId, endpoint);
-            if (cnt[0]["n"].as<int64_t>() < 3) break;
-            co_await tr->execSqlCoro(
-                "UPDATE user_session SET revoked_at = NOW(3) "
-                "WHERE user_id = ? AND endpoint = ? AND revoked_at IS NULL AND expires_at > NOW(3) "
-                "ORDER BY last_active_at ASC LIMIT 1",
-                userId, endpoint);
+        // ---- CP13 登录环境异常检测（新 IP / 新 UA 单变模拟短信校验，双变自动冻结）----
+        const int envGuardEnabled = co_await ConfigService::instance().getInt("login_env_guard_enabled", 1);
+        if (envGuardEnabled != 0) {
+            const std::string userPublicId = u["public_id"].as<std::string>();
+            auto uf = co_await tr->execSqlCoro(
+                "SELECT MAX(created_at) AS unfreeze_at FROM audit_log "
+                "WHERE object_type = 'USER' AND object_id = ? "
+                "  AND before_value = 'LOCKED' AND after_value = 'ACTIVE' AND result = 'SUCCESS'",
+                userPublicId);
+            const bool hasUnfreeze = !uf.empty() && !uf[0]["unfreeze_at"].isNull();
+
+            auto base = hasUnfreeze
+                ? co_await tr->execSqlCoro(
+                      "SELECT ip_address, COALESCE(device_info, '') AS device_info "
+                      "FROM login_log "
+                      "WHERE user_id = ? AND login_type = ? AND result = 'SUCCESS' "
+                      "  AND created_at > ? "
+                      "ORDER BY created_at DESC LIMIT 1",
+                      userId, endpoint, uf[0]["unfreeze_at"].as<std::string>())
+                : co_await tr->execSqlCoro(
+                      "SELECT ip_address, COALESCE(device_info, '') AS device_info "
+                      "FROM login_log "
+                      "WHERE user_id = ? AND login_type = ? AND result = 'SUCCESS' "
+                      "ORDER BY created_at DESC LIMIT 1",
+                      userId, endpoint);
+
+            if (!base.empty()) {
+                const std::string baseIp = base[0]["ip_address"].as<std::string>();
+                const std::string baseUa = base[0]["device_info"].as<std::string>();
+                const std::string curUaFp = normalizeUserAgent(ua);
+                const std::string baseUaFp = normalizeUserAgent(baseUa);
+                const bool ipChanged = (ip != baseIp);
+                const bool uaChanged = (curUaFp != baseUaFp);
+
+                if (ipChanged && uaChanged) {
+                    const int adminAutoFreeze =
+                        co_await ConfigService::instance().getInt("admin_env_auto_freeze", 0);
+                    if (endpoint == "USER" || adminAutoFreeze != 0) {
+                        co_await tr->execSqlCoro(
+                            "UPDATE `user` SET status = 'LOCKED' WHERE user_id = ?", userId);
+                        co_await tr->execSqlCoro(
+                            "UPDATE user_session SET revoked_at = NOW(3) "
+                            "WHERE user_id = ? AND revoked_at IS NULL",
+                            userId);
+                        co_await insertLoginLog(tr, userId, username, endpoint, ip, ua,
+                                                "FAILED", "ENV_ANOMALY_FROZEN");
+                        audit::Entry fe;
+                        fe.operatorId   = userId;
+                        fe.operatorRole = endpoint;
+                        fe.actionType   = "ACCOUNT_FROZEN";
+                        fe.objectType   = "USER";
+                        fe.objectId     = userPublicId;
+                        fe.beforeValue  = "ACTIVE";
+                        fe.afterValue   = "LOCKED";
+                        fe.requestId    = requestId;
+                        fe.ipAddress    = ip;
+                        fe.result       = "SUCCESS";
+                        co_await audit::write(tr, fe);
+
+                        const bool committed = co_await db::commit(std::move(tr));
+                        co_return committed
+                            ? failAuto(err::kForbidden,
+                                       "检测到登录 IP 与设备环境同时变更，账号已自动冻结，请联系管理员解冻")
+                            : failAuto(err::kDbError, "服务暂时不可用，请稍后重试");
+                    }
+                }
+
+                if (ipChanged || uaChanged) {
+                    const std::string reason = (ipChanged && uaChanged)
+                                                   ? "NEW_IP_AND_UA"
+                                                   : (ipChanged ? "NEW_IP" : "NEW_UA");
+                    const int smsTtl =
+                        co_await ConfigService::instance().getInt("login_sms_ttl_seconds", 300);
+                    const std::string smsCode = crypto::randomDigits(6);
+                    const std::string codeHash = crypto::sha256Hex(smsCode);
+                    const std::string challengePublicId = crypto::uuidV4();
+
+                    // 使该端别旧的未消费挑战失效
+                    co_await tr->execSqlCoro(
+                        "UPDATE login_challenge SET used_at = NOW(3) "
+                        "WHERE user_id = ? AND endpoint = ? AND used_at IS NULL",
+                        userId, endpoint);
+                    co_await tr->execSqlCoro(
+                        "INSERT INTO login_challenge "
+                        "(public_id, user_id, endpoint, reason, ip_address, device_info, "
+                        " ua_fingerprint, code_hash, expires_at) "
+                        "VALUES (?, ?, ?, ?, ?, ?, ?, ?, DATE_ADD(NOW(3), INTERVAL ? SECOND))",
+                        challengePublicId, userId, endpoint, reason, ip, ua, curUaFp, codeHash, smsTtl);
+                    co_await insertLoginLog(tr, userId, username, endpoint, ip, ua,
+                                            "FAILED", "CHALLENGE_REQUIRED:" + reason);
+                    audit::Entry ce;
+                    ce.operatorId   = userId;
+                    ce.operatorRole = endpoint;
+                    ce.actionType   = "LOGIN_CHALLENGE";
+                    ce.objectType   = "USER";
+                    ce.objectId     = userPublicId;
+                    ce.afterValue   = reason;
+                    ce.requestId    = requestId;
+                    ce.ipAddress    = ip;
+                    ce.result       = "SUCCESS";
+                    co_await audit::write(tr, ce);
+
+                    const bool committed = co_await db::commit(std::move(tr));
+                    if (!committed)
+                        co_return failAuto(err::kDbError, "服务暂时不可用，请稍后重试");
+
+                    const std::string maskedPhone = mask::phone(u["phone"].as<std::string>());
+                    LOG_INFO << "[SIMULATED_SMS] user=" << u["username"].as<std::string>()
+                             << " phone=" << maskedPhone
+                             << " reason=" << reason
+                             << " code=" << smsCode
+                             << " ttl=" << smsTtl << "s";
+
+                    Json::Value data;
+                    data["challenge_required"] = true;
+                    data["challenge_id"]       = challengePublicId;
+                    data["reason"]             = reason;
+                    data["masked_phone"]       = maskedPhone;
+                    data["expires_in"]         = smsTtl;
+                    data["mock_sms_code"]      = smsCode;
+                    co_return ok(data);
+                }
+            }
         }
 
-        // ---- 创建会话 ----
-        const std::string token = crypto::randomTokenBase64Url(32);
-        const std::string tokenHash = crypto::sha256Hex(token);
-        const std::string sessionPublicId = crypto::uuidV4();
-        co_await tr->execSqlCoro(
-            "INSERT INTO user_session "
-            "(public_id, user_id, endpoint, token_hash, ip_address, user_agent, "
-            " last_active_at, expires_at) "
-            "VALUES (?, ?, ?, ?, ?, ?, NOW(3), DATE_ADD(NOW(3), INTERVAL ? HOUR))",
-            sessionPublicId, userId, endpoint, tokenHash, ip,
-            ua.empty() ? std::optional<std::string>{} : std::optional<std::string>{ua},
-            absHours);
-        co_await tr->execSqlCoro(
-            "UPDATE `user` SET last_login_at = NOW(3) WHERE user_id = ?", userId);
-        co_await insertLoginLog(tr, userId, username, endpoint, ip, ua, "SUCCESS", "");
-
-        audit::Entry e;
-        e.operatorId   = userId;
-        e.operatorRole = endpoint;
-        e.actionType   = "LOGIN";
-        e.objectType   = "SESSION";
-        e.objectId     = sessionPublicId;
-        e.requestId    = requestId;
-        e.ipAddress    = ip;
-        e.result       = "SUCCESS";
-        co_await audit::write(tr, e);
-
-        const bool committed = co_await db::commit(std::move(tr));
-        if (!committed)
-            co_return failAuto(err::kDbError, "服务暂时不可用，请稍后重试");
-
-        Json::Value user;
-        user["public_id"]            = u["public_id"].as<std::string>();
-        user["username"]             = u["username"].as<std::string>();
-        user["real_name"]            = mask::name(u["real_name"].as<std::string>());
-        user["phone"]                = mask::phone(u["phone"].as<std::string>());
-        user["must_change_password"] = u["must_change_password"].as<bool>();
-        user["role"]                 = endpoint;
-        Json::Value session;
-        session["public_id"]      = sessionPublicId;
-        session["endpoint"]       = endpoint;
-        session["expires_in"]     = absHours * 3600;
-        session["idle_timeout"]   = idleMin * 60;
-        Json::Value data;
-        data["user"]    = user;
-        data["session"] = session;
-
-        auto resp = ok(data);
-        resp->addCookie(makeSessionCookie(endpoint, token, absHours * 3600));
-        co_return resp;
+        co_return co_await issueSessionAndResponse(
+            std::move(tr), u, username, endpoint, ip, ua, requestId, idleMin, absHours, "");
     }
     catch (const drogon::orm::DrogonDbException& e) {
         LOG_ERROR << "login db error: " << e.base().what();
@@ -381,6 +569,135 @@ drogon::Task<HttpResponsePtr> login(const drogon::HttpRequestPtr& req,
     }
     catch (const std::exception& e) {
         LOG_ERROR << "login error: " << e.what();
+        co_return failAuto(err::kInternalError, "服务器内部错误");
+    }
+}
+
+drogon::Task<HttpResponsePtr> verifyLoginChallenge(const drogon::HttpRequestPtr& req,
+                                                   const std::string& endpoint)
+{
+    std::string challengeId, smsCode;
+    try {
+        if (!originAllowed(req))
+            co_return failAuto(err::kForbidden, "不允许的跨域请求");
+        const auto& body = validate::jsonObject(req);
+        challengeId = validate::requireString(body, "challenge_id", 36, 36, "校验标识");
+        smsCode     = validate::requireString(body, "sms_code", 6, 6, "手机验证码");
+        for (char c : smsCode) {
+            if (c < '0' || c > '9')
+                throw validate::ValidationError("手机验证码须为 6 位数字");
+        }
+    }
+    catch (const validate::ValidationError& e) {
+        co_return failAuto(err::kBadRequest, e.what());
+    }
+
+    {
+        const auto& rl = drogon::app().getCustomConfig()["rate_limit"];
+        if (!RateLimiter::instance().allow(challengeId + "|login_verify",
+                                           rl.get("login_max", 10).asInt(),
+                                           rl.get("window_seconds", 60).asInt()))
+            co_return failAuto(err::kTooManyRequests, "操作过于频繁，请稍后再试");
+    }
+
+    const std::string ip = clientIp(req);
+    std::string ua = req->getHeader("user-agent");
+    if (ua.size() > 255) ua.resize(255);
+    const std::string curUaFp = normalizeUserAgent(ua);
+    const std::string requestId = crypto::uuidV4();
+
+    const int idleMin  = co_await ConfigService::instance().getInt("session_idle_timeout", 30);
+    const int absHours = co_await ConfigService::instance().getInt("session_absolute_ttl", 12);
+    const int maxFails = co_await ConfigService::instance().getInt("login_sms_max_fails", 3);
+
+    try {
+        auto tr = co_await db::bankDb()->newTransactionCoro();
+        auto cr = co_await tr->execSqlCoro(
+            "SELECT challenge_id, user_id, endpoint, reason, ip_address, ua_fingerprint, "
+            "       code_hash, fail_count, "
+            "       (used_at IS NOT NULL) AS is_used, "
+            "       (expires_at <= NOW(3)) AS is_expired "
+            "FROM login_challenge WHERE public_id = ? FOR UPDATE",
+            challengeId);
+        if (cr.empty()) {
+            co_return failAuto(err::kUnauthorized, "验证会话无效或已过期，请重新登录");
+        }
+        const auto c = cr[0];
+        const int64_t challengeDbId = c["challenge_id"].as<int64_t>();
+        const int64_t userId        = c["user_id"].as<int64_t>();
+
+        if (c["endpoint"].as<std::string>() != endpoint ||
+            c["is_used"].as<int>() != 0 ||
+            c["is_expired"].as<int>() != 0) {
+            co_return failAuto(err::kUnauthorized, "验证码已失效或过期，请重新登录");
+        }
+        if (c["ip_address"].as<std::string>() != ip ||
+            c["ua_fingerprint"].as<std::string>() != curUaFp) {
+            co_return failAuto(err::kForbidden, "当前环境与发起验证时不一致，请重新登录");
+        }
+
+        auto ur = co_await tr->execSqlCoro(
+            "SELECT user_id, public_id, username, real_name, phone, status, must_change_password "
+            "FROM `user` WHERE user_id = ? FOR UPDATE",
+            userId);
+        if (ur.empty())
+            co_return failAuto(err::kUnauthorized, "用户不存在");
+        const auto u = ur[0];
+        const std::string username = u["username"].as<std::string>();
+        const std::string userStatus = u["status"].as<std::string>();
+        if (userStatus != "ACTIVE") {
+            const std::string msg = (userStatus == "LOCKED")
+                                        ? "账号因登录环境异常已被冻结，请联系管理员解冻"
+                                        : "账号已停用，请联系管理员";
+            co_return failAuto(err::kForbidden, msg);
+        }
+
+        auto rr = co_await tr->execSqlCoro(
+            "SELECT r.role_code FROM user_role ur "
+            "JOIN role r ON r.role_id = ur.role_id "
+            "WHERE ur.user_id = ? AND r.role_code = ? AND r.status = 'ACTIVE'",
+            userId, endpoint);
+        if (rr.empty())
+            co_return failAuto(err::kForbidden, "无权访问该登录入口");
+
+        const std::string inputHash = crypto::sha256Hex(smsCode);
+        const std::string storedHash = c["code_hash"].as<std::string>();
+        if (!crypto::constantTimeEquals(inputHash, storedHash)) {
+            const int fails = c["fail_count"].as<int>() + 1;
+            if (fails >= maxFails) {
+                co_await tr->execSqlCoro(
+                    "UPDATE login_challenge SET fail_count = ?, used_at = NOW(3) "
+                    "WHERE challenge_id = ?",
+                    fails, challengeDbId);
+                co_return co_await loginFailure(
+                    std::move(tr), userId, username, endpoint, ip, ua,
+                    "SMS_CODE_MAX_FAILS", err::kUnauthorized,
+                    "验证码错误次数过多，请重新登录获取新验证码", requestId);
+            }
+            co_await tr->execSqlCoro(
+                "UPDATE login_challenge SET fail_count = ? WHERE challenge_id = ?",
+                fails, challengeDbId);
+            co_return co_await loginFailure(
+                std::move(tr), userId, username, endpoint, ip, ua,
+                "BAD_SMS_CODE", err::kUnauthorized,
+                "手机验证码错误，请重试（剩余 " + std::to_string(maxFails - fails) + " 次机会）",
+                requestId);
+        }
+
+        co_await tr->execSqlCoro(
+            "UPDATE login_challenge SET used_at = NOW(3) WHERE challenge_id = ?",
+            challengeDbId);
+
+        co_return co_await issueSessionAndResponse(
+            std::move(tr), u, username, endpoint, ip, ua, requestId,
+            idleMin, absHours, "CHALLENGE_VERIFIED:" + c["reason"].as<std::string>());
+    }
+    catch (const drogon::orm::DrogonDbException& e) {
+        LOG_ERROR << "verifyLoginChallenge db error: " << e.base().what();
+        co_return failAuto(err::kDbError, "服务暂时不可用，请稍后重试");
+    }
+    catch (const std::exception& e) {
+        LOG_ERROR << "verifyLoginChallenge error: " << e.what();
         co_return failAuto(err::kInternalError, "服务器内部错误");
     }
 }

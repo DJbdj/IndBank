@@ -18,7 +18,9 @@ public:
     METHOD_LIST_BEGIN
     ADD_METHOD_TO(AuthController::registerUser, "/api/v1/auth/register", drogon::Post, "RateLimitFilter");
     ADD_METHOD_TO(AuthController::login,      "/api/v1/auth/login",       drogon::Post, "RateLimitFilter");
+    ADD_METHOD_TO(AuthController::verifyLogin, "/api/v1/auth/login/verify", drogon::Post, "RateLimitFilter");
     ADD_METHOD_TO(AuthController::adminLogin, "/api/v1/admin/auth/login", drogon::Post, "RateLimitFilter");
+    ADD_METHOD_TO(AuthController::adminVerifyLogin, "/api/v1/admin/auth/login/verify", drogon::Post, "RateLimitFilter");
     ADD_METHOD_TO(AuthController::logout,     "/api/v1/auth/logout",      drogon::Post, "AuthFilter");
     ADD_METHOD_TO(AuthController::changePassword, "/api/v1/auth/password", drogon::Put, "AuthFilter");
     ADD_METHOD_TO(AuthController::changeTradePassword, "/api/v1/auth/trade-password", drogon::Put, "AuthFilter");
@@ -28,8 +30,12 @@ public:
                                 std::function<void(const drogon::HttpResponsePtr&)> callback);
     drogon::Task<> login(const drogon::HttpRequestPtr req,
                          std::function<void(const drogon::HttpResponsePtr&)> callback);
+    drogon::Task<> verifyLogin(const drogon::HttpRequestPtr req,
+                               std::function<void(const drogon::HttpResponsePtr&)> callback);
     drogon::Task<> adminLogin(const drogon::HttpRequestPtr req,
                               std::function<void(const drogon::HttpResponsePtr&)> callback);
+    drogon::Task<> adminVerifyLogin(const drogon::HttpRequestPtr req,
+                                    std::function<void(const drogon::HttpResponsePtr&)> callback);
     drogon::Task<> logout(const drogon::HttpRequestPtr req,
                           std::function<void(const drogon::HttpResponsePtr&)> callback);
     drogon::Task<> changePassword(const drogon::HttpRequestPtr req,
@@ -52,10 +58,24 @@ drogon::Task<> AuthController::login(const drogon::HttpRequestPtr req,
     co_return;
 }
 
+drogon::Task<> AuthController::verifyLogin(const drogon::HttpRequestPtr req,
+                                           std::function<void(const drogon::HttpResponsePtr&)> callback)
+{
+    callback(co_await bank::auth::verifyLoginChallenge(req, "USER"));
+    co_return;
+}
+
 drogon::Task<> AuthController::adminLogin(const drogon::HttpRequestPtr req,
                                           std::function<void(const drogon::HttpResponsePtr&)> callback)
 {
     callback(co_await bank::auth::login(req, "ADMIN"));
+    co_return;
+}
+
+drogon::Task<> AuthController::adminVerifyLogin(const drogon::HttpRequestPtr req,
+                                                std::function<void(const drogon::HttpResponsePtr&)> callback)
+{
+    callback(co_await bank::auth::verifyLoginChallenge(req, "ADMIN"));
     co_return;
 }
 

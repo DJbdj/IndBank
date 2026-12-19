@@ -67,6 +67,18 @@ export interface LoginResult {
   };
 }
 
+/** 异常登录环境（新 IP / 新 UA）触发的模拟手机验证码二次校验响应 */
+export interface LoginChallengeResult {
+  challenge_required: true;
+  challenge_id: string;
+  reason: 'NEW_IP' | 'NEW_UA' | 'NEW_IP_AND_UA';
+  masked_phone: string;
+  expires_in: number;
+  mock_sms_code?: string;
+}
+
+export type LoginResponse = LoginResult | LoginChallengeResult;
+
 export interface Profile extends SessionUser {
   status: string;
   last_login_at: string | null;

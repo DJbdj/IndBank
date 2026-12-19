@@ -30,8 +30,10 @@ export default function AdminUsersPage() {
 
   const toggleStatus = (r: AdminUserItem) => {
     const target = r.status === 'ACTIVE' ? 'DISABLED' : 'ACTIVE';
+    const isUnfreeze = r.status === 'LOCKED';
+    const actionLabel = target === 'DISABLED' ? '停用' : isUnfreeze ? '解冻' : '启用';
     confirm({
-      title: target === 'DISABLED' ? `停用用户 ${r.username}？` : `启用用户 ${r.username}？`,
+      title: `${actionLabel}用户 ${r.username}？`,
       content: (
         <Space orientation="vertical" size={4}>
           <span>姓名：{r.real_name}</span>
@@ -39,12 +41,17 @@ export default function AdminUsersPage() {
           {target === 'DISABLED' && (
             <Typography.Text type="danger">停用后该用户全部会话立即失效，禁止登录与资金操作。</Typography.Text>
           )}
+          {isUnfreeze && (
+            <Typography.Text type="secondary">
+              解冻后将恢复账号正常状态，并允许该用户以当前登录环境重建安全基线。
+            </Typography.Text>
+          )}
         </Space>
       ),
-      okText: target === 'DISABLED' ? '确认停用' : '确认启用',
+      okText: `确认${actionLabel}`,
       onOk: async () => {
         await adminApi.userStatus(r.public_id, target);
-        message.success(target === 'DISABLED' ? '已停用' : '已启用');
+        message.success(`已${actionLabel}`);
         setRefreshKey((k) => k + 1);
       },
     });
@@ -101,7 +108,7 @@ export default function AdminUsersPage() {
       render: (_, r) => (
         <Space size={4}>
           <Button size="small" danger={r.status === 'ACTIVE'} onClick={() => toggleStatus(r)}>
-            {r.status === 'ACTIVE' ? '停用' : '启用'}
+            {r.status === 'ACTIVE' ? '停用' : r.status === 'LOCKED' ? '解冻' : '启用'}
           </Button>
           <Button size="small" onClick={() => resetPassword(r)}>
             重置密码
@@ -141,7 +148,7 @@ export default function AdminUsersPage() {
               options={[
                 { value: 'ACTIVE', label: '正常' },
                 { value: 'DISABLED', label: '已停用' },
-                { value: 'LOCKED', label: '已锁定' },
+                { value: 'LOCKED', label: '已冻结/锁定' },
               ]}
             />
           </Space>

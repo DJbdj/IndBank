@@ -1,5 +1,5 @@
 import { api } from '@/services/http';
-import type { Endpoint, LoginResult, ProfileFull, RegisterResult } from '@/types/api';
+import type { Endpoint, LoginResponse, LoginResult, ProfileFull, RegisterResult } from '@/types/api';
 
 /**
  * 认证与会话接口（接口清单 §3.1，B3 最小闭环）。
@@ -9,9 +9,16 @@ import type { Endpoint, LoginResult, ProfileFull, RegisterResult } from '@/types
  */
 export const authApi = {
   login: (username: string, password: string, endpoint: Endpoint = 'USER') =>
-    api.post<LoginResult>(
+    api.post<LoginResponse>(
       endpoint === 'ADMIN' ? '/v1/admin/auth/login' : '/v1/auth/login',
       { username, password },
+    ),
+
+  /** 异常登录环境模拟手机验证码二次核验 */
+  verifyLogin: (challengeId: string, smsCode: string, endpoint: Endpoint = 'USER') =>
+    api.post<LoginResult>(
+      endpoint === 'ADMIN' ? '/v1/admin/auth/login/verify' : '/v1/auth/login/verify',
+      { challenge_id: challengeId, sms_code: smsCode },
     ),
 
   logout: () => api.post<{ logged_out: boolean }>('/v1/auth/logout'),

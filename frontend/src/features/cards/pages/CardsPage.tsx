@@ -1,6 +1,6 @@
-import { useCallback, useEffect, useState } from 'react';
-import { App, Button, Card, Col, Row, Space, Table, Typography } from 'antd';
-import { LockOutlined, RetweetOutlined } from '@ant-design/icons';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { App, Button, Card, Col, Input, Modal, Row, Space, Table, Typography } from 'antd';
+import { EyeInvisibleOutlined, EyeOutlined, LockOutlined, RetweetOutlined } from '@ant-design/icons';
 import type { TableProps } from 'antd';
 import CurrencyBadge from '@/components/CurrencyBadge';
 import PageHeader from '@/components/PageHeader';
@@ -24,6 +24,60 @@ export default function CardsPage() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [flipped, setFlipped] = useState<Record<string, boolean>>({});
+  const [revealed, setRevealed] = useState<Record<string, { card_no: string; account_no: string }>>({});
+  const [revealTarget, setRevealTarget] = useState<CardItem | null>(null);
+  const [tradePwd, setTradePwd] = useState('');
+  const [revealing, setRevealing] = useState(false);
+  const hideTimers = useRef<Record<string, ReturnType<typeof setTimeout>>>({});
+
+  useEffect(() => {
+    const timers = hideTimers.current;
+    return () => {
+      Object.values(timers).forEach((t) => clearTimeout(t));
+    };
+  }, []);
+
+  const hideCard = (publicId: string) => {
+    if (hideTimers.current[publicId]) {
+      clearTimeout(hideTimers.current[publicId]);
+      delete hideTimers.current[publicId];
+    }
+    setRevealed((prev) => {
+      const next = { ...prev };
+      delete next[publicId];
+      return next;
+    });
+  };
+
+  const openRevealModal = (c: CardItem) => {
+    setRevealTarget(c);
+    setTradePwd('');
+  };
+
+  const submitReveal = async () => {
+    if (!revealTarget) return;
+    if (!/^\d{6}$/.test(tradePwd)) {
+      message.warning('请输入 6 位数字交易密码');
+      return;
+    }
+    setRevealing(true);
+    try {
+      const res = await cardsApi.reveal(revealTarget.public_id, tradePwd);
+      const id = revealTarget.public_id;
+      setRevealed((prev) => ({ ...prev, [id]: { card_no: res.card_no, account_no: res.account_no } }));
+      if (hideTimers.current[id]) clearTimeout(hideTimers.current[id]);
+      hideTimers.current[id] = setTimeout(() => hideCard(id), 60_000);
+      setRevealTarget(null);
+      setTradePwd('');
+      message.success('验证通过，完整卡号与账号将在 60 秒后自动隐藏');
+    } catch (e) {
+      message.error(e instanceof BizError ? e.message : '验证失败，请稍后重试');
+    } finally {
+      setRevealing(false);
+    }
+  };
+
+  const formatCardNumber = (no: string) => no.replace(/(\d{4})(?=\d)/g, '$1 ');
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -79,30 +133,70 @@ export default function CardsPage() {
   };
 
   const columns: TableProps<CardItem>['columns'] = [
-    { title: '卡号（脱敏）', dataIndex: 'card_no', width: 240, render: (v: string) => <Typography.Text code>{v}</Typography.Text> },
+    {
+      title: '卡号',
+      dataIndex: 'card_no',
+      width: 260,
+      render: (v: string, c) => {
+        const full = revealed[c.public_id]?.card_no;
+        return full ? (
+          <Typography.Text code copyable={{ text: full }}>
+            {formatCardNumber(full)}
+          </Typography.Text>
+        ) : (
+          <Typography.Text code>{v}</Typography.Text>
+        );
+      },
+    },
     { title: '状态', dataIndex: 'status', width: 96, render: (v: string) => <StatusTag status={v} /> },
-    { title: '关联账户', dataIndex: 'account_no', width: 200 },
+    {
+      title: '关联账户',
+      dataIndex: 'account_no',
+      width: 220,
+      render: (v: string, c) => {
+        const full = revealed[c.public_id]?.account_no;
+        return full ? (
+          <Typography.Text code copyable={{ text: full }}>
+            {full}
+          </Typography.Text>
+        ) : (
+          <span>{v}</span>
+        );
+      },
+    },
     { title: '币种', dataIndex: 'currency_code', width: 100, render: (v: string) => <CurrencyBadge code={v} size={18} /> },
     { title: '账户状态', dataIndex: 'account_status', width: 96, render: (v: string) => <StatusTag status={v} /> },
     { title: '发卡时间', dataIndex: 'issued_at', width: 170, render: (v: string) => formatDateTime(v) },
     {
       title: '操作',
       key: 'op',
-      width: 140,
-      render: (_, c) => (
-        <Space size={6}>
-          {c.status === 'ACTIVE' && (
-            <Button size="small" danger onClick={() => doLoss(c)}>
-              挂失
-            </Button>
-          )}
-          {c.status === 'LOST' && (
-            <Button size="small" onClick={() => doUnloss(c)}>
-              解挂申请
-            </Button>
-          )}
-        </Space>
-      ),
+      width: 210,
+      render: (_, c) => {
+        const isShown = Boolean(revealed[c.public_id]);
+        return (
+          <Space size={6}>
+            {isShown ? (
+              <Button size="small" icon={<EyeInvisibleOutlined />} onClick={() => hideCard(c.public_id)}>
+                隐藏
+              </Button>
+            ) : (
+              <Button size="small" icon={<EyeOutlined />} onClick={() => openRevealModal(c)}>
+                查看卡号
+              </Button>
+            )}
+            {c.status === 'ACTIVE' && (
+              <Button size="small" danger onClick={() => doLoss(c)}>
+                挂失
+              </Button>
+            )}
+            {c.status === 'LOST' && (
+              <Button size="small" onClick={() => doUnloss(c)}>
+                解挂申请
+              </Button>
+            )}
+          </Space>
+        );
+      },
     },
   ];
 
@@ -138,6 +232,12 @@ export default function CardsPage() {
                             extra={
                               <Space size={6}>
                                 <StatusTag status={c.status} />
+                                <Button
+                                  size="small"
+                                  icon={revealed[c.public_id] ? <EyeInvisibleOutlined /> : <EyeOutlined />}
+                                  aria-label={revealed[c.public_id] ? `隐藏卡号 ${c.card_no}` : `查看完整卡号 ${c.card_no}`}
+                                  onClick={() => (revealed[c.public_id] ? hideCard(c.public_id) : openRevealModal(c))}
+                                />
                                 <Button
                                   size="small"
                                   icon={<RetweetOutlined />}
@@ -179,10 +279,37 @@ export default function CardsPage() {
                                   color: 'var(--ib-forest)',
                                 }}
                               >
-                                {c.card_no}
+                                {revealed[c.public_id] ? (
+                                  <Typography.Text
+                                    copyable={{ text: revealed[c.public_id].card_no }}
+                                    style={{
+                                      fontFamily: 'var(--ib-font-mono)',
+                                      fontSize: 16,
+                                      fontWeight: 700,
+                                      letterSpacing: '0.06em',
+                                      color: 'var(--ib-forest)',
+                                    }}
+                                  >
+                                    {formatCardNumber(revealed[c.public_id].card_no)}
+                                  </Typography.Text>
+                                ) : (
+                                  c.card_no
+                                )}
                               </div>
                               <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 12, color: 'rgba(22, 51, 0, 0.72)', fontWeight: 500 }}>
-                                <span>关联账户：{c.account_no}</span>
+                                <span>
+                                  关联账户：
+                                  {revealed[c.public_id] ? (
+                                    <Typography.Text
+                                      copyable={{ text: revealed[c.public_id].account_no }}
+                                      style={{ fontSize: 12, color: 'var(--ib-forest)', fontWeight: 600 }}
+                                    >
+                                      {revealed[c.public_id].account_no}
+                                    </Typography.Text>
+                                  ) : (
+                                    c.account_no
+                                  )}
+                                </span>
                                 <span>{formatDateTime(c.issued_at).slice(0, 10)}</span>
                               </div>
                             </Space>
@@ -240,6 +367,33 @@ export default function CardsPage() {
           </div>
         </Space>
       </PageState>
+      <Modal
+        open={Boolean(revealTarget)}
+        title="验证交易密码查看完整卡号"
+        okText="确认查看"
+        cancelText="取消"
+        confirmLoading={revealing}
+        onOk={() => void submitReveal()}
+        onCancel={() => {
+          setRevealTarget(null);
+          setTradePwd('');
+        }}
+        destroyOnHidden
+      >
+        <Space orientation="vertical" size={12} style={{ width: '100%' }}>
+          <Typography.Text type="secondary">
+            当前卡片：{revealTarget?.card_no}。验证通过后将同时展示完整卡号与关联账号，并记入安全审计日志，60 秒后自动隐藏。
+          </Typography.Text>
+          <Input.Password
+            placeholder="请输入 6 位数字交易密码"
+            maxLength={6}
+            value={tradePwd}
+            onChange={(e) => setTradePwd(e.target.value.replace(/\D/g, '').slice(0, 6))}
+            onPressEnter={() => void submitReveal()}
+            autoFocus
+          />
+        </Space>
+      </Modal>
     </Space>
   );
 }

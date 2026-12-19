@@ -1,12 +1,18 @@
 import { useState } from 'react';
 import { Alert, App, Button, Card, ConfigProvider, Form, Input, Space, Tag, Typography } from 'antd';
-import { LockOutlined, UserOutlined } from '@ant-design/icons';
+import { LockOutlined, SafetyCertificateOutlined, UserOutlined } from '@ant-design/icons';
 import { useNavigate } from 'react-router-dom';
 import CurrencyBadge from '@/components/CurrencyBadge';
 import { useAuthStore } from '@/features/auth/store';
 import { BizError } from '@/services/http';
 import { adminTheme, userTheme } from '@/styles/antdTheme';
-import type { Endpoint } from '@/types/api';
+import type { Endpoint, LoginChallengeResult, SessionUser } from '@/types/api';
+
+const CHALLENGE_REASON_LABEL: Record<LoginChallengeResult['reason'], string> = {
+  NEW_IP: '检测到新 IP 地址登录',
+  NEW_UA: '检测到新设备或浏览器登录',
+  NEW_IP_AND_UA: '检测到登录 IP 与设备环境均发生变更',
+};
 
 /**
  * 登录页（用户端 /login 与管理端 /admin/login 共用，浅色建筑排版 + 真产品 UI 预览窗）。
@@ -18,23 +24,48 @@ export default function LoginPage({ endpoint }: { endpoint: Endpoint }) {
   // antd v6：静态 message 不消费主题上下文，统一走 App.useApp()
   const { message } = App.useApp();
   const login = useAuthStore((s) => s.login);
+  const verifyLogin = useAuthStore((s) => s.verifyLogin);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [challenge, setChallenge] = useState<LoginChallengeResult | null>(null);
   const isAdmin = endpoint === 'ADMIN';
+
+  const completeLogin = (user: SessionUser) => {
+    message.success(`欢迎，${user.username}`);
+    if (user.must_change_password) {
+      navigate(isAdmin ? '/admin/password' : '/portal/password', { replace: true });
+      return;
+    }
+    navigate(isAdmin ? '/admin/dashboard' : '/portal/accounts', { replace: true });
+  };
 
   const onFinish = async (values: { username: string; password: string }) => {
     setSubmitting(true);
     setError(null);
     try {
-      const user = await login(values.username, values.password, endpoint);
-      message.success(`欢迎，${user.username}`);
-      if (user.must_change_password) {
-        navigate(isAdmin ? '/admin/password' : '/portal/password', { replace: true });
+      const res = await login(values.username, values.password, endpoint);
+      if ('challenge_required' in res) {
+        setChallenge(res);
+        message.info('检测到登录环境变化，请完成模拟手机验证码校验');
         return;
       }
-      navigate(isAdmin ? '/admin/dashboard' : '/portal/accounts', { replace: true });
+      completeLogin(res.user);
     } catch (e) {
       setError(e instanceof BizError ? e.message : '登录失败，请稍后重试');
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  const onVerifyFinish = async (values: { sms_code: string }) => {
+    if (!challenge) return;
+    setSubmitting(true);
+    setError(null);
+    try {
+      const user = await verifyLogin(challenge.challenge_id, values.sms_code.trim(), endpoint);
+      completeLogin(user);
+    } catch (e) {
+      setError(e instanceof BizError ? e.message : '验证码校验失败，请重试');
     } finally {
       setSubmitting(false);
     }
@@ -182,34 +213,98 @@ export default function LoginPage({ endpoint }: { endpoint: Endpoint }) {
                 </div>
               )}
 
-              <Form
-                layout="vertical"
-                onFinish={onFinish}
-                disabled={submitting}
-                initialValues={{ username: '', password: '' }}
-              >
-                <Form.Item
-                  name="username"
-                  label="用户名 / 手机号"
-                  rules={[{ required: true, message: '请输入用户名或手机号' }]}
-                >
-                  <Input prefix={<UserOutlined />} placeholder="用户名或手机号" autoComplete="username" />
-                </Form.Item>
-                <Form.Item
-                  name="password"
-                  label="登录密码"
-                  rules={[{ required: true, message: '请输入登录密码' }]}
-                >
-                  <Input.Password
-                    prefix={<LockOutlined />}
-                    placeholder="登录密码"
-                    autoComplete="current-password"
+              {challenge ? (
+                <Space orientation="vertical" size={14} style={{ width: '100%' }}>
+                  <Alert
+                    type="warning"
+                    showIcon
+                    title={CHALLENGE_REASON_LABEL[challenge.reason]}
+                    description={`已向绑定手机 ${challenge.masked_phone} 发送模拟 6 位验证码，${Math.floor(challenge.expires_in / 60)} 分钟内有效。`}
                   />
-                </Form.Item>
-                <Button type="primary" htmlType="submit" block size="large" loading={submitting}>
-                  登 录
-                </Button>
-              </Form>
+                  {challenge.mock_sms_code && (
+                    <div
+                      style={{
+                        background: 'var(--ib-neutral)',
+                        borderRadius: 12,
+                        padding: '10px 14px',
+                        fontSize: 13,
+                        color: 'var(--ib-ink)',
+                      }}
+                    >
+                      模拟手机短信：您的登录验证码为{' '}
+                      <Typography.Text strong copyable={{ text: challenge.mock_sms_code }} style={{ fontFamily: 'monospace', fontSize: 15 }}>
+                        {challenge.mock_sms_code}
+                      </Typography.Text>
+                    </div>
+                  )}
+                  <Form
+                    layout="vertical"
+                    onFinish={onVerifyFinish}
+                    disabled={submitting}
+                    initialValues={{ sms_code: '' }}
+                  >
+                    <Form.Item
+                      name="sms_code"
+                      label="手机验证码"
+                      rules={[
+                        { required: true, message: '请输入 6 位手机验证码' },
+                        { pattern: /^\d{6}$/, message: '请输入 6 位数字验证码' },
+                      ]}
+                    >
+                      <Input
+                        prefix={<SafetyCertificateOutlined />}
+                        placeholder="请输入 6 位模拟手机验证码"
+                        maxLength={6}
+                        autoComplete="one-time-code"
+                      />
+                    </Form.Item>
+                    <Space orientation="vertical" size={8} style={{ width: '100%' }}>
+                      <Button type="primary" htmlType="submit" block size="large" loading={submitting}>
+                        验证并登录
+                      </Button>
+                      <Button
+                        block
+                        disabled={submitting}
+                        onClick={() => {
+                          setChallenge(null);
+                          setError(null);
+                        }}
+                      >
+                        返回重新登录
+                      </Button>
+                    </Space>
+                  </Form>
+                </Space>
+              ) : (
+                <Form
+                  layout="vertical"
+                  onFinish={onFinish}
+                  disabled={submitting}
+                  initialValues={{ username: '', password: '' }}
+                >
+                  <Form.Item
+                    name="username"
+                    label="用户名 / 手机号"
+                    rules={[{ required: true, message: '请输入用户名或手机号' }]}
+                  >
+                    <Input prefix={<UserOutlined />} placeholder="用户名或手机号" autoComplete="username" />
+                  </Form.Item>
+                  <Form.Item
+                    name="password"
+                    label="登录密码"
+                    rules={[{ required: true, message: '请输入登录密码' }]}
+                  >
+                    <Input.Password
+                      prefix={<LockOutlined />}
+                      placeholder="登录密码"
+                      autoComplete="current-password"
+                    />
+                  </Form.Item>
+                  <Button type="primary" htmlType="submit" block size="large" loading={submitting}>
+                    登 录
+                  </Button>
+                </Form>
+              )}
 
               <div
                 style={{

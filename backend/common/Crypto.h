@@ -136,4 +136,21 @@ inline bool constantTimeEquals(std::string_view a, std::string_view b)
     return CRYPTO_memcmp(a.data(), b.data(), a.size()) == 0;
 }
 
+// 密码学安全随机数字串（用于模拟手机验证码，拒绝采样消除模偏差）
+inline std::string randomDigits(size_t n = 6)
+{
+    std::string out;
+    out.reserve(n);
+    while (out.size() < n) {
+        const std::string buf = randomBytes(n * 2);
+        for (char ch : buf) {
+            const unsigned char b = static_cast<unsigned char>(ch);
+            if (b >= 250) continue;  // 250 是 10 的倍数，避免模偏差
+            out.push_back(static_cast<char>('0' + (b % 10)));
+            if (out.size() == n) break;
+        }
+    }
+    return out;
+}
+
 }  // namespace bank::crypto

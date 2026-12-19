@@ -24,6 +24,8 @@ drogon::Task<drogon::HttpResponsePtr> detail(const drogon::HttpRequestPtr& req,
 drogon::Task<drogon::HttpResponsePtr> setDefaultAlias(const drogon::HttpRequestPtr& req,
                                                       const std::string& publicId);
 drogon::Task<drogon::HttpResponsePtr> listCards(const drogon::HttpRequestPtr& req);
+drogon::Task<drogon::HttpResponsePtr> revealCard(const drogon::HttpRequestPtr& req,
+                                                 const std::string& cardPublicId);
 drogon::Task<drogon::HttpResponsePtr> lossCard(const drogon::HttpRequestPtr& req,
                                                const std::string& cardPublicId);
 drogon::Task<drogon::HttpResponsePtr> applyUnloss(const drogon::HttpRequestPtr& req,
